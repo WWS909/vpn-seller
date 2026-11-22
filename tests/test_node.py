@@ -343,6 +343,52 @@ def test_cdn_way_in_keys_and_settings(agents):
     assert not any(i["tag"] == "vless-cdn" for i in a.config()["inbounds"])
 
 
+def test_cdn_check_walks_the_way_and_names_each_problem(agents, monkeypatch):
+    a, _ = agents
+    from app.providers import PanelError
+    from app.providers import node as nodes
+    p = _panel(a)
+    p.settings({"cdn_enabled": True, "cdn_host": "abc.selcdn.net", "cdn_port": _free_port(),
+                "cdn_provider": "selectel"})
+    real = nodes.socket.getaddrinfo
+    monkeypatch.setattr(nodes.socket, "getaddrinfo", lambda host, *x, **k: [
+        (nodes.socket.AF_INET, nodes.socket.SOCK_STREAM, 6, "", ("92.223.1.1", 443))]
+        if host == "abc.selcdn.net" else real(host, *x, **k))
+    answers, seen = {}, []
+    try:
+        _cdn_check_cases(a, nodes, answers, seen, monkeypatch)
+    finally:
+        p.settings({"cdn_enabled": False})
+    with pytest.raises(PanelError, match="turn the CDN way in on"):
+        nodes.cdn_check(_server(a))
+
+
+def _cdn_check_cases(a, nodes, answers, seen, monkeypatch):
+    def fake(method, url, timeout):
+        seen.append((method, url))
+        return answers["origin"] if url.startswith("http://") else answers[method]
+    monkeypatch.setattr(nodes, "_probe", fake)
+
+    answers.update(origin=(400, {}, ""), GET=(400, {"x-cache": "MISS"}, ""), POST=(400, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    assert r["ok"] and [s["step"] for s in r["steps"]] == ["origin", "dns", "cdn", "cache", "post"]
+    assert seen[0][1].startswith("http://127.0.0.1:") and "/upload.m3u8?_=" in seen[0][1]
+    assert seen[1][1].startswith("https://abc.selcdn.net/assets/")
+    assert seen[1][1] != seen[2][1]                      # a fresh query each time: no cache hit by chance
+
+    answers.update(GET=(502, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    assert not r["ok"] and next(s for s in r["steps"] if s["step"] == "cdn")["code"] == 502
+    answers.update(GET=(400, {"x-cache": "HIT from edge"}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "cache")["ok"]
+    answers.update(GET=(400, {}, ""), POST=(405, {}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "post")["ok"]
+    answers.update(origin=(None, {}, "ConnectTimeout"), POST=(400, {}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "origin")["ok"]
+    # the Yandex preset's random padding lives in X-Cache: not a cache verdict
+    assert not nodes._cached({"x-cache": "?_rupl=2o13htZN7LzS4EML"}) and nodes._cached({"age": "12"})
+
+
 def test_old_node_state_gets_the_cdn_part():
     import importlib.util
     spec = importlib.util.spec_from_file_location("bn_agent_upgrade", AGENT)

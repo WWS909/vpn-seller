@@ -323,6 +323,78 @@ def cdn_link(ib: dict, uid: str, remark: str) -> str:
            f"{urlencode(q, quote_via=quote)}#{quote(remark)}"
 
 
+CACHE_HEADERS = ("x-cache", "cache-status", "x-cache-status", "x-proxy-cache", "cdn-cache",
+                 "x-cdn-cache", "x-cache-lookup")
+
+
+def _probe(method: str, url: str, timeout: float) -> tuple[int | None, dict, str]:
+    """One plain request: (status, headers, error). Xray answers 400 on its
+    own XHTTP path (a request without a session) and 404 anywhere else —
+    that tells "it reached our server" from "it reached something"."""
+    import httpx
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=False, verify=True,
+                          headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"}) as c:
+            r = c.request(method, url, content=b"0" if method == "POST" else None)
+            return r.status_code, {k.lower(): v for k, v in r.headers.items()}, ""
+    except httpx.HTTPError as e:
+        return None, {}, (e.__class__.__name__ + (f": {e}" if str(e) else ""))[:160]
+
+
+def _cached(headers: dict) -> bool:
+    for k in CACHE_HEADERS:
+        v = str(headers.get(k, "")).lower()
+        # Yandex's preset puts random padding into X-Cache itself: only a
+        # real cache verdict counts.
+        if v.split(",")[0].strip().startswith(("hit", "stale")) or "; hit" in v:
+            return True
+    age = str(headers.get("age", "")).strip()
+    return age.isdigit() and int(age) > 0
+
+
+def cdn_check(server, timeout: float = 8.0) -> dict:
+    """Walk the way a customer's request takes, from the shop: the node
+    answers on its origin port, the CDN name resolves, the CDN brings the
+    request to the node, nothing is cached, and (Selectel) POST passes.
+    Every step is {"step", "ok", ...details}; the admin page words them."""
+    import secrets
+    p = NodePanel(server, timeout=timeout)
+    info = p.info(fresh=True)
+    cdn = next((ib for ib in info.get("inbounds") or [] if ib.get("id") == "vless-cdn"), None)
+    if not cdn:
+        raise PanelError("the server's agent is too old for a CDN — update it first")
+    origin = cdn.get("origin") or {}
+    host, port = str(cdn.get("address") or ""), int(origin.get("port") or 80)
+    if not host or not origin.get("on"):
+        raise PanelError("turn the CDN way in on and enter its domain first")
+    steps = []
+
+    node_ip = str(info.get("host") or p.host)
+    h = f"[{node_ip}]" if ":" in node_ip else node_ip
+    code, _hdr, err = _probe("GET", f"http://{h}:{port}{origin.get('path')}?_={secrets.token_hex(4)}", timeout)
+    steps.append({"step": "origin", "ok": code == 400, "code": code, "error": err,
+                  "url": f"http://{h}:{port}"})
+
+    try:
+        ips = sorted({a[4][0] for a in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)})
+        steps.append({"step": "dns", "ok": True, "ips": ips[:4]})
+    except OSError as e:
+        steps.append({"step": "dns", "ok": False, "error": e.__class__.__name__})
+        return {"ok": False, "steps": steps, "host": host}
+
+    url = f"https://{host}{cdn.get('path')}"
+    code, hdr, err = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout)
+    steps.append({"step": "cdn", "ok": code == 400, "code": code, "error": err})
+    if code is not None:
+        code2, hdr2, _e = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout)
+        steps.append({"step": "cache", "ok": not (_cached(hdr) or _cached(hdr2))})
+    if cdn.get("provider") == "selectel" and code == 400:
+        code, _hdr, err = _probe("POST", f"{url}?_={secrets.token_hex(6)}", timeout)
+        steps.append({"step": "post", "ok": code == 400, "code": code, "error": err})
+    return {"ok": all(s["ok"] for s in steps), "steps": steps, "host": host,
+            "provider": cdn.get("provider")}
+
+
 def link_chain(bridge, exit_server, timeout: float = 20.0) -> dict:
     """Make `bridge` send its customers' traffic on to `exit_server`. Both
     are VPN Seller Nodes. On the exit, a service client "chain-<bridge id>"

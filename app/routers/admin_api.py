@@ -1086,6 +1086,16 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
     return {"ok": True, "info": info}
 
 
+@router.post("/servers/{server_id}/node/cdn-check")
+def node_cdn_check(server_id: int, db: Session = Depends(get_db), _=A):
+    """Follow a customer's request through the CDN to the node, from here."""
+    s = _node(db, server_id)
+    try:
+        return nodes.cdn_check(s)
+    except PanelError as e:
+        raise HTTPException(400, str(e))
+
+
 class ChainBody(BaseModel):
     exit_id: int | None = None          # None = stop being a bridge
 

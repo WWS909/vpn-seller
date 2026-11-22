@@ -1043,9 +1043,20 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeCdnHostHint:"Имя, которое CDN выдал вашему ресурсу, например abc123.cdn.twcstorage.ru. Только имя, без https:// и пути.",
   nodeCdnSetup:"В кабинете CDN создайте ресурс: источник (origin) — http://{ip}:{port}, протокол HTTP. Если IP не принимают, направьте свой поддомен на этот сервер и укажите его. {note}",
   nodeCdnOld:"Чтобы включить вход через CDN, обновите агент на сервере (кнопка «Обновить» выше).",
-  cdnNote_timeweb:"Кэширование выключите.", cdnNote_yandex:"Выключите кэширование и игнорирование параметров запроса.",
+  cdnNote_timeweb:"Timeweb: источник — IP-адрес, опцию «Использовать HTTPS-соединение для источника» выключите; порт у Timeweb не задаётся, поэтому оставьте здесь 80. Кэширование выключите.",
+  cdnNote_yandex:"Яндекс: протокол до источника — HTTP. Выключите кэширование и игнорирование параметров запроса.",
   cdnNote_selectel:"Разрешите POST, выключите кэширование, Gzip и буферизацию запросов.", cdnNote_vk:"Выключите кэширование. Долгие загрузки VK может ограничивать.",
   cdnNote_cdnvideo:"Выключите кэширование и игнорирование параметров запроса.",
+  cdnUnmetered:"Этот сервер продаётся без лимита трафика, значит и ключ «CDN» будет безлимитным — а CDN берёт деньги за каждый гигабайт. Включайте CDN на отдельном сервере с отметкой «Обход белых списков»: тогда его трафик клиенты покупают гигабайтами.",
+  cdnCheck:"Проверить CDN", cdnChecking:"Проверяем путь через CDN…", cdnAllOk:"Всё в порядке: запросы через CDN доходят до сервера. Проверьте ключ «CDN» с телефона, когда включат белые списки.",
+  cdnStep_origin_ok:"Сервер отвечает CDN на {url}.", cdnStep_origin_bad:"Сервер не отвечает на {url} ({e}). Проверьте, что порт открыт в фаерволе хостера.",
+  cdnStep_dns_ok:"Домен CDN находится: {ips}.", cdnStep_dns_bad:"Домен {host} не находится. Проверьте имя или подождите, пока ресурс в CDN заработает.",
+  cdnStep_cdn_ok:"CDN доводит запросы до сервера.", cdnStep_cdn_404:"CDN отвечает 404: источник указан не на этот сервер или CDN меняет путь запроса.",
+  cdnStep_cdn_403:"CDN отвечает 403: ресурс ещё не активен или доступ к нему закрыт.", cdnStep_cdn_405:"CDN не пропускает этот метод запроса.",
+  cdnStep_cdn_5xx:"CDN не может достучаться до сервера (код {c}). В кабинете: источник — IP этого сервера, без HTTPS, порт как здесь.",
+  cdnStep_cdn_other:"CDN ответил кодом {c} — ожидался 400 от сервера.", cdnStep_cdn_err:"Не удалось подключиться к CDN по HTTPS: {e}",
+  cdnStep_cache_ok:"Кэша не видно.", cdnStep_cache_bad:"CDN кэширует ответы — выключите кэширование, иначе соединение не заработает.",
+  cdnStep_post_ok:"POST проходит.", cdnStep_post_bad:"CDN не пропускает POST (код {c}) — разрешите его в настройках ресурса.",
   panelUrlRw:"Адрес панели Remnawave", panelUrlHintRw:"Адрес, по которому открывается панель, например https://panel.example.com/",
   apiTokenRw:"API-токен Remnawave", apiTokenHintRw:"Remnawave → API-токены → Создать. Без токена можно указать логин и пароль администратора ниже.",
   squads:"Внутренние сквады", inboundsHintRw:"Клиенты получают доступ через выбранные сквады. Нажмите «Проверить», чтобы выбрать из списка.", members:"участников: {n}", inbN:"инбаундов: {n}", squadsN:"сквадов: {n}", noInb:"инбаунды не выбраны",
@@ -1535,9 +1546,20 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeCdnHostHint:"The name the CDN gave your resource, e.g. abc123.cdn.twcstorage.ru. Name only, no https:// or path.",
   nodeCdnSetup:"In the CDN dashboard create a resource: origin http://{ip}:{port}, protocol HTTP. If an IP is not accepted, point a subdomain of yours at this server and use it. {note}",
   nodeCdnOld:"To turn on the CDN way in, update the agent on the server (the Update button above).",
-  cdnNote_timeweb:"Turn caching off.", cdnNote_yandex:"Turn off caching and ignoring of query parameters.",
+  cdnNote_timeweb:"Timeweb: origin is the IP address, switch off \"Use HTTPS connection for the origin\"; Timeweb has no origin port setting, so keep 80 here. Turn caching off.",
+  cdnNote_yandex:"Yandex: protocol to the origin — HTTP. Turn off caching and ignoring of query parameters.",
   cdnNote_selectel:"Allow POST, turn off caching, Gzip and request buffering.", cdnNote_vk:"Turn caching off. VK may still limit long uploads.",
   cdnNote_cdnvideo:"Turn off caching and ignoring of query parameters.",
+  cdnUnmetered:"This server is sold without a traffic limit, so its \"CDN\" key will be unlimited too — while the CDN charges for every gigabyte. Turn the CDN on for a separate server marked \"Whitelist bypass\": customers then buy its traffic by the gigabyte.",
+  cdnCheck:"Check the CDN", cdnChecking:"Checking the way through the CDN…", cdnAllOk:"All good: requests through the CDN reach the server. Try the \"CDN\" key on a phone when the whitelists are on.",
+  cdnStep_origin_ok:"The server answers the CDN at {url}.", cdnStep_origin_bad:"The server does not answer at {url} ({e}). Check that the port is open in the hoster's firewall.",
+  cdnStep_dns_ok:"The CDN domain resolves: {ips}.", cdnStep_dns_bad:"The domain {host} does not resolve. Check the name or wait until the CDN resource is up.",
+  cdnStep_cdn_ok:"The CDN brings requests to the server.", cdnStep_cdn_404:"The CDN answers 404: its origin is not this server, or the CDN changes the path.",
+  cdnStep_cdn_403:"The CDN answers 403: the resource is not active yet or access is closed.", cdnStep_cdn_405:"The CDN does not let this request method through.",
+  cdnStep_cdn_5xx:"The CDN cannot reach the server (code {c}). In the dashboard: origin is this server's IP, no HTTPS, port as here.",
+  cdnStep_cdn_other:"The CDN answered {c}; the server's 400 was expected.", cdnStep_cdn_err:"Could not connect to the CDN over HTTPS: {e}",
+  cdnStep_cache_ok:"No caching seen.", cdnStep_cache_bad:"The CDN caches answers — turn caching off or the connection will not work.",
+  cdnStep_post_ok:"POST passes.", cdnStep_post_bad:"The CDN does not let POST through (code {c}) — allow it in the resource settings.",
   panelUrlRw:"Remnawave panel address", panelUrlHintRw:"The address the panel opens at, e.g. https://panel.example.com/",
   apiTokenRw:"Remnawave API token", apiTokenHintRw:"Remnawave → API tokens → Create. Without a token, the admin login and password below work too.",
   squads:"Internal squads", inboundsHintRw:"Customers get access through the selected squads. Press “Test” to pick from the list.", members:"members: {n}", inbN:"inbounds: {n}", squadsN:"squads: {n}", noInb:"no inbounds picked",
@@ -2655,7 +2677,10 @@ async function nodeModal(id){
       <div class="field"><label>${esc(t("nodeCdnPort"))}</label><input id="nCdnPort" type="number" min="1" max="65535" value="${cdn.origin.port}" oninput="nodeCdnHelp()"></div></div>
     <div class="field"><label>${esc(t("nodeCdnHost"))}</label><input id="nCdnHost" placeholder="abc123.cdn.twcstorage.ru" value="${esc(cdn.address || "")}">
       <div class="hint">${esc(t("nodeCdnHostHint"))}</div></div>
-    <div class="hint" id="nCdnHelp" style="margin-bottom:10px"></div>`
+    ${s.bypass ? "" : `<div class="hint" style="color:var(--warn);margin-bottom:10px">${esc(t("cdnUnmetered"))}</div>`}
+    <div class="hint" id="nCdnHelp" style="margin-bottom:10px"></div>
+    <div class="mf" style="margin-bottom:6px"><button class="btn ghost" onclick="nodeCdnCheck(this)">${ic("i-activity", "xs")}${esc(t("cdnCheck"))}</button></div>
+    <div id="nCdnRes" style="margin-bottom:12px"></div>`
     : `<div class="hint" style="margin:10px 0">${esc(t("nodeCdnOld"))}</div>`}
     <div class="rowtg"><div class="rt">${esc(t("nodeTorrent"))}</div>${tgl("nTor", !!i.options.block_torrent)}</div>
     <div class="rowtg"><div><div class="rt">${esc(t("nodeRuDirect"))}</div><div class="rs">${esc(t("nodeRuDirectHint"))}</div></div>${tgl("nRu", !!i.options.ru_direct)}</div>
@@ -2672,6 +2697,24 @@ async function nodeModal(id){
   if (cdn) nodeCdnHelp();
 }
 const CDN_PROVS = [["timeweb", "Timeweb"], ["yandex", "Яндекс (Yandex Cloud CDN)"], ["selectel", "Selectel"], ["vk", "VK Cloud"], ["cdnvideo", "CDNvideo / Beget"]];
+async function nodeCdnCheck(btn){
+  const box = $("nCdnRes");
+  box.innerHTML = `<div class="hint">${esc(t("cdnChecking"))}</div>`; btn.disabled = true;
+  try {
+    const r = await api(`/servers/${NODE.id}/node/cdn-check`, { method:"POST" });
+    const line = s => {
+      let k = "cdnStep_" + s.step + (s.ok ? "_ok" : "_bad");
+      if (s.step === "cdn" && !s.ok){
+        const c = s.code || 0;
+        k = !c ? "cdnStep_cdn_err" : [404, 403, 405].includes(c) ? "cdnStep_cdn_" + c : c >= 500 ? "cdnStep_cdn_5xx" : "cdnStep_cdn_other";
+      }
+      const txt = t(k, { url:s.url || "", e:s.error || ("HTTP " + (s.code || "?")), ips:(s.ips || []).join(", "), host:r.host, c:s.code || "" });
+      return `<div class="rowtg" style="padding:6px 0"><div class="rs" style="color:${s.ok ? "var(--ok)" : "var(--danger)"};display:flex;gap:8px;align-items:flex-start">${ic(s.ok ? "i-check" : "i-x", "xs")}<span>${esc(txt)}</span></div></div>`;
+    };
+    box.innerHTML = r.steps.map(line).join("") + (r.ok ? `<div class="hint" style="color:var(--ok);margin-top:6px">${esc(t("cdnAllOk"))}</div>` : "");
+  } catch (e){ box.innerHTML = `<div class="hint" style="color:var(--danger)">${esc(e.message)}</div>`; }
+  finally { btn.disabled = false; }
+}
 function nodeCdnHelp(){
   const box = $("nCdnHelp");
   if (!box || !NODE) return;
