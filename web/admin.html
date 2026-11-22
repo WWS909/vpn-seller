@@ -1037,6 +1037,15 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeRestart:"Перезапустить", nodeRestartQ:"Перезапустить Xray? Все клиенты переподключатся.", nodeRestarted:"Xray перезапущен",
   nodeChainT:"Цепочка (обход белых списков)", nodeChainLead:"Сервер в России работает как мост: клиент подключается к нему (его IP в белом списке), а мост отправляет трафик на выходной сервер за границей.",
   nodeNoChain:"— нет, это обычный выходной сервер —", nodeChainApply:"Применить", nodeChainOn:"Цепочка включена", nodeChainOff:"Цепочка выключена",
+  nodeCdnT:"Вход через CDN (белые списки без моста)", nodeCdnLead:"Телефон подключается к российскому CDN — его адреса в белом списке, — а CDN забирает трафик с этого сервера. Мост в России не нужен, сервер может стоять за границей.",
+  nodeCdnHint:"Клиенты получат ещё один ключ «CDN». Трафик через CDN платный у большинства провайдеров — продавайте его гигабайтами.",
+  nodeCdnProv:"CDN", nodeCdnPort:"Порт для CDN на этом сервере", nodeCdnHost:"Домен ресурса в CDN",
+  nodeCdnHostHint:"Имя, которое CDN выдал вашему ресурсу, например abc123.cdn.twcstorage.ru. Только имя, без https:// и пути.",
+  nodeCdnSetup:"В кабинете CDN создайте ресурс: источник (origin) — http://{ip}:{port}, протокол HTTP. Если IP не принимают, направьте свой поддомен на этот сервер и укажите его. {note}",
+  nodeCdnOld:"Чтобы включить вход через CDN, обновите агент на сервере (кнопка «Обновить» выше).",
+  cdnNote_timeweb:"Кэширование выключите.", cdnNote_yandex:"Выключите кэширование и игнорирование параметров запроса.",
+  cdnNote_selectel:"Разрешите POST, выключите кэширование, Gzip и буферизацию запросов.", cdnNote_vk:"Выключите кэширование. Долгие загрузки VK может ограничивать.",
+  cdnNote_cdnvideo:"Выключите кэширование и игнорирование параметров запроса.",
   panelUrlRw:"Адрес панели Remnawave", panelUrlHintRw:"Адрес, по которому открывается панель, например https://panel.example.com/",
   apiTokenRw:"API-токен Remnawave", apiTokenHintRw:"Remnawave → API-токены → Создать. Без токена можно указать логин и пароль администратора ниже.",
   squads:"Внутренние сквады", inboundsHintRw:"Клиенты получают доступ через выбранные сквады. Нажмите «Проверить», чтобы выбрать из списка.", members:"участников: {n}", inbN:"инбаундов: {n}", squadsN:"сквадов: {n}", noInb:"инбаунды не выбраны",
@@ -1520,6 +1529,15 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeRestart:"Restart", nodeRestartQ:"Restart Xray? Everyone reconnects.", nodeRestarted:"Xray restarted",
   nodeChainT:"Chain (whitelist bypass)", nodeChainLead:"A server in Russia works as a bridge: customers connect to it (its IP is whitelisted) and it sends the traffic on to an exit server abroad.",
   nodeNoChain:"— none, a plain exit server —", nodeChainApply:"Apply", nodeChainOn:"Chain on", nodeChainOff:"Chain off",
+  nodeCdnT:"Way in through a CDN (whitelists without a bridge)", nodeCdnLead:"The phone connects to a Russian CDN — its addresses are on the whitelists — and the CDN fetches the traffic from this server. No bridge in Russia is needed; the server can be abroad.",
+  nodeCdnHint:"Customers get one more key, \"CDN\". Most providers charge for CDN traffic — sell it by the gigabyte.",
+  nodeCdnProv:"CDN", nodeCdnPort:"Port for the CDN on this server", nodeCdnHost:"CDN resource domain",
+  nodeCdnHostHint:"The name the CDN gave your resource, e.g. abc123.cdn.twcstorage.ru. Name only, no https:// or path.",
+  nodeCdnSetup:"In the CDN dashboard create a resource: origin http://{ip}:{port}, protocol HTTP. If an IP is not accepted, point a subdomain of yours at this server and use it. {note}",
+  nodeCdnOld:"To turn on the CDN way in, update the agent on the server (the Update button above).",
+  cdnNote_timeweb:"Turn caching off.", cdnNote_yandex:"Turn off caching and ignoring of query parameters.",
+  cdnNote_selectel:"Allow POST, turn off caching, Gzip and request buffering.", cdnNote_vk:"Turn caching off. VK may still limit long uploads.",
+  cdnNote_cdnvideo:"Turn off caching and ignoring of query parameters.",
   panelUrlRw:"Remnawave panel address", panelUrlHintRw:"The address the panel opens at, e.g. https://panel.example.com/",
   apiTokenRw:"Remnawave API token", apiTokenHintRw:"Remnawave → API tokens → Create. Without a token, the admin login and password below work too.",
   squads:"Internal squads", inboundsHintRw:"Customers get access through the selected squads. Press “Test” to pick from the list.", members:"members: {n}", inbN:"inbounds: {n}", squadsN:"squads: {n}", noInb:"no inbounds picked",
@@ -2609,7 +2627,8 @@ async function nodeModal(id){
   if (!d.ok){ openModal(`${mh(s.name, "VPN Seller Node")}<div class="e" style="color:var(--danger)">${esc(d.error)}</div>
     <div class="mf"><button class="btn ghost" onclick="closeAll()">OK</button></div>`); return; }
   NODE = { id, info:d.info };
-  const i = d.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp");
+  const i = d.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp"),
+    cdn = i.inbounds.find(x => x.id === "vless-cdn");
   const exitName = i.chain ? (d.others.find(o => SERVERS.find(x => x.id === o.id && x.url.includes(i.chain.address))) || {}).name || i.chain.address : "";
   const role = i.role === "bridge" ? t("nodeRoleBridge", { n:exitName }) : t("nodeRoleExit");
   openModal(`${mh(s.name, role)}
@@ -2628,6 +2647,16 @@ async function nodeModal(id){
       <div class="field"><label>${esc(t("nodePath"))}</label><input id="nXhPath" value="${esc(xh.path || "/")}"></div></div>
     <div class="rowtg"><div><div class="rt">VLESS Reality TCP (Vision)</div><div class="rs">${esc(t("nodeTcpHint"))}</div></div>${tgl("nTcp", tcp.enable)}</div>
     <div class="field"><label>${esc(t("nodePort"))} TCP</label><input id="nTcpPort" type="number" min="1" max="65535" value="${tcp.port}"></div>
+    ${cdn ? `<h4 style="margin:14px 0 6px">${esc(t("nodeCdnT"))}</h4>
+    <div class="hint" style="margin-bottom:8px">${esc(t("nodeCdnLead"))}</div>
+    <div class="rowtg"><div><div class="rt">VLESS XHTTP · CDN</div><div class="rs">${esc(t("nodeCdnHint"))}</div></div>${tgl("nCdn", !!cdn.origin.on)}</div>
+    <div class="two"><div class="field"><label>${esc(t("nodeCdnProv"))}</label><select id="nCdnProv" onchange="nodeCdnHelp()">${CDN_PROVS.map(([k, l]) =>
+        `<option value="${k}" ${cdn.provider === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
+      <div class="field"><label>${esc(t("nodeCdnPort"))}</label><input id="nCdnPort" type="number" min="1" max="65535" value="${cdn.origin.port}" oninput="nodeCdnHelp()"></div></div>
+    <div class="field"><label>${esc(t("nodeCdnHost"))}</label><input id="nCdnHost" placeholder="abc123.cdn.twcstorage.ru" value="${esc(cdn.address || "")}">
+      <div class="hint">${esc(t("nodeCdnHostHint"))}</div></div>
+    <div class="hint" id="nCdnHelp" style="margin-bottom:10px"></div>`
+    : `<div class="hint" style="margin:10px 0">${esc(t("nodeCdnOld"))}</div>`}
     <div class="rowtg"><div class="rt">${esc(t("nodeTorrent"))}</div>${tgl("nTor", !!i.options.block_torrent)}</div>
     <div class="rowtg"><div><div class="rt">${esc(t("nodeRuDirect"))}</div><div class="rs">${esc(t("nodeRuDirectHint"))}</div></div>${tgl("nRu", !!i.options.ru_direct)}</div>
     <div class="hint" style="color:var(--warn);margin:6px 0 10px">${esc(t("nodeKeysWarn"))}</div>
@@ -2640,6 +2669,14 @@ async function nodeModal(id){
     <div class="field"><select id="nExit"><option value="">${esc(t("nodeNoChain"))}</option>${d.others.map(o =>
       `<option value="${o.id}" ${o.name === exitName ? "selected" : ""}>${flag(o.country)} ${esc(o.name)}</option>`).join("")}</select></div>
     <div class="mf"><button class="btn" onclick="nodeChain(this)">${ic("i-check", "xs")}${esc(t("nodeChainApply"))}</button></div>`);
+  if (cdn) nodeCdnHelp();
+}
+const CDN_PROVS = [["timeweb", "Timeweb"], ["yandex", "Яндекс (Yandex Cloud CDN)"], ["selectel", "Selectel"], ["vk", "VK Cloud"], ["cdnvideo", "CDNvideo / Beget"]];
+function nodeCdnHelp(){
+  const box = $("nCdnHelp");
+  if (!box || !NODE) return;
+  const p = val("nCdnProv");
+  box.textContent = t("nodeCdnSetup", { ip:NODE.info.host || "IP", port:val("nCdnPort") || 80, note:t("cdnNote_" + p) });
 }
 const gb = v => (v / 1073741824).toFixed(v >= 107374182400 ? 0 : 1);
 function nodeSys(m){
@@ -2662,12 +2699,18 @@ async function nodeUpdate(btn){
 }
 async function nodeSave(btn, newKeys){
   if (newKeys && !(await ask(t("nodeNewKeysQ")))) return;
-  const i = NODE.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp");
+  const i = NODE.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp"),
+    cdn = i.inbounds.find(x => x.id === "vless-cdn");
   const want = { sni:val("nSni").toLowerCase(), fp:val("nFp"), tcp_enabled:tglv("nTcp"), tcp_port:+val("nTcpPort"),
     xhttp_enabled:tglv("nXh"), xhttp_port:+val("nXhPort"), xhttp_path:val("nXhPath"),
     block_torrent:tglv("nTor"), ru_direct:tglv("nRu") };
   const had = { sni:tcp.sni, fp:tcp.fp, tcp_enabled:tcp.enable, tcp_port:tcp.port, xhttp_enabled:xh.enable,
     xhttp_port:xh.port, xhttp_path:xh.path, block_torrent:!!i.options.block_torrent, ru_direct:!!i.options.ru_direct };
+  if (cdn){
+    Object.assign(want, { cdn_enabled:tglv("nCdn"), cdn_provider:val("nCdnProv"), cdn_port:+val("nCdnPort"),
+      cdn_host:val("nCdnHost").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0] });
+    Object.assign(had, { cdn_enabled:!!cdn.origin.on, cdn_provider:cdn.provider, cdn_port:cdn.origin.port, cdn_host:cdn.address || "" });
+  }
   const body = {};
   Object.keys(want).forEach(k => { if (want[k] !== had[k]) body[k] = want[k]; });
   if (newKeys) body.new_keys = true;

@@ -33,6 +33,7 @@ import os
 import re
 import secrets
 import shlex
+import socket
 import ssl
 import subprocess
 import sys
@@ -45,7 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 STATE_DIR = os.environ.get("BN_STATE_DIR", "/etc/vpn-seller-node")
 XRAY_BIN = os.environ.get("BN_XRAY_BIN", "/usr/local/bin/xray")
@@ -62,7 +63,8 @@ KEY_FILE = os.path.join(STATE_DIR, "key.pem")
 VISION = "xtls-rprx-vision"
 TAG_TCP = "vless-tcp"
 TAG_XHTTP = "vless-xhttp"
-TAGS = (TAG_TCP, TAG_XHTTP)
+TAG_CDN = "vless-cdn"
+TAGS = (TAG_TCP, TAG_XHTTP, TAG_CDN)
 
 # Names Reality may borrow. They answer TLS 1.3 + h2 from most places and,
 # for a bridge in Russia, sit on the operators' whitelists.
@@ -116,7 +118,13 @@ def write_atomic(path: str, data: str, mode: int = 0o600) -> None:
 
 def load_state() -> dict:
     with open(STATE_FILE, encoding="utf-8") as f:
-        return json.load(f)
+        return upgrade_state(json.load(f))
+
+
+def upgrade_state(state: dict) -> dict:
+    """Servers installed by an older agent get the parts added since."""
+    state.setdefault("inbounds", {}).setdefault("cdn", new_cdn())
+    return state
 
 
 def save_state(state: dict) -> None:
@@ -171,6 +179,162 @@ def has_geo() -> bool:
         os.path.isfile(os.path.join(XRAY_ASSETS, "geosite.dat"))
 
 
+def port_busy(port: int) -> bool:
+    """Another program already listens on this TCP port. When the check
+    itself is not allowed (not root, port under 1024) — say no."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+        except PermissionError:
+            return False
+        except OSError:
+            return True
+    return False
+
+
+def open_port(port: int) -> None:
+    """Let the port through the firewall, only if ufw is on (best effort)."""
+    if not shutil.which("ufw"):
+        return
+    try:
+        st = subprocess.run(["ufw", "status"], capture_output=True, text=True, timeout=10)
+        if "Status: active" in st.stdout:
+            subprocess.run(["ufw", "allow", f"{port}/tcp"], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+# ---------------------------------------------------------------------------
+#  The way in through a CDN
+# ---------------------------------------------------------------------------
+# The phone talks to a Russian CDN (its addresses are on the operators'
+# whitelists); the CDN passes the requests on to this server over plain HTTP.
+# No bridge and no white IP are needed: the CDN is the bridge.
+#
+# A CDN edge only forwards what looks like ordinary file requests, and each
+# one has its own limits (GET only, header size, body size, buffering), so
+# every provider gets its own XHTTP framing and a file-like path.
+#
+# The presets are adapted from WEB PANEL PROXY 2.9.1 (wpp_cdn.py),
+# Copyright (c) 2026 POLESNIESOVETI12, MIT License — see THIRD-PARTY-NOTICES.md.
+# Timeweb: the shared server path stays ".../api/v2/sync/stream", the client
+# asks for ".../api/v2/sync/stream/index.json" — a file-like URL the edge
+# forwards; Xray matches the path by prefix and reads the session from the
+# query, so both work.
+
+CDN_PROVIDERS = ("timeweb", "yandex", "selectel", "vk", "cdnvideo")
+CDN_HOST_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
+CDN_ROOT_RE = re.compile(r"^/assets/[0-9a-f]{12}/[0-9a-f]{12}$")
+CDN_SUFFIX = {
+    "timeweb": "/api/v2/sync/stream",
+    "yandex": "/config.json",
+    "selectel": "/upload.m3u8",
+    "vk": "/media/hls/playlist.m3u8",
+    "cdnvideo": "/segment0.ts",
+}
+
+
+def new_cdn() -> dict:
+    return {"enabled": False, "port": 80, "provider": "timeweb", "host": "",
+            "root": f"/assets/{secrets.token_hex(6)}/{secrets.token_hex(6)}"}
+
+
+def cdn_server_path(cdn: dict) -> str:
+    return cdn["root"] + CDN_SUFFIX[cdn["provider"]]
+
+
+def cdn_client_path(cdn: dict) -> str:
+    path = cdn_server_path(cdn)
+    return path + "/index.json" if cdn["provider"] == "timeweb" else path
+
+
+def cdn_extra(provider: str) -> dict:
+    """The XHTTP settings the client gets in its link (and, mostly, the
+    server too: placement, keys and sizes must match at both ends)."""
+    if provider == "timeweb":            # GET-capable edge, big blocks, session in the query
+        return {
+            "mode": "packet-up", "uplinkHTTPMethod": "GET", "uplinkDataPlacement": "body",
+            "sessionIDPlacement": "query", "sessionIDKey": "session",
+            "seqPlacement": "query", "seqKey": "part",
+            "scMaxEachPostBytes": "400000-800000", "scMaxBufferedPosts": 48,
+            "scMinPostsIntervalMs": "50-100",
+            "xPaddingBytes": "550-1450", "xPaddingObfsMode": True, "xPaddingHeader": "X-Request-ID",
+            "xPaddingPlacement": "header", "xPaddingMethod": "tokenish",
+            "xmux": {"maxConcurrency": "4-8", "maxConnections": 0, "cMaxReuseTimes": 0,
+                     "hMaxRequestTimes": "600-900", "hMaxReusableSecs": "1800-3000",
+                     "hKeepAlivePeriod": 0},
+            "enableXmux": True,
+        }
+    if provider == "yandex":             # GET only; the upload rides in headers, 8 KB a request
+        return {
+            "mode": "packet-up", "seqKey": "page", "xPaddingKey": "_rupl", "seqPlacement": "query",
+            "sessionIDKey": "X-Auth-Token", "sessionIDTable": "base36", "xPaddingHeader": "X-Cache",
+            "xPaddingMethod": "tokenish", "sessionIDLength": "8-12", "uplinkChunkSize": "3000-4000",
+            "uplinkHTTPMethod": "GET", "xPaddingObfsMode": True, "xPaddingPlacement": "queryInHeader",
+            "scMaxEachPostBytes": 8192, "scMaxBufferedPosts": 64, "sessionIDPlacement": "header",
+            "uplinkDataPlacement": "header", "uplinkDataKey": "X-Data", "serverMaxHeaderBytes": 32768,
+            "xPaddingBytes": "100-1000",
+        }
+    if provider == "selectel":           # POST in short portions: long streams get buffered
+        return {
+            "mode": "packet-up", "xPaddingBytes": "80-240", "xPaddingObfsMode": True,
+            "xPaddingKey": "q", "xPaddingHeader": "X-Client-Version", "xPaddingPlacement": "query",
+            "xPaddingMethod": "tokenish", "seqPlacement": "query", "seqKey": "page",
+            "uplinkHTTPMethod": "POST", "uplinkDataPlacement": "body",
+            "scMaxEachPostBytes": "100000-300000", "scMaxBufferedPosts": 64,
+            "scMinPostsIntervalMs": "20-50",
+            "xmux": {"maxConcurrency": "16-32", "maxConnections": 0, "cMaxReuseTimes": 1000,
+                     "hMaxRequestTimes": "600-900", "hMaxReusableSecs": "100",
+                     "hKeepAlivePeriod": 20000},
+            "sessionIDPlacement": "query", "sessionIDKey": "sid",
+        }
+    if provider == "vk":                 # GET only, 100–300 KB blocks
+        return {
+            "mode": "packet-up", "uplinkHTTPMethod": "GET", "uplinkDataPlacement": "body",
+            "sessionIDPlacement": "query", "sessionIDKey": "session",
+            "seqPlacement": "query", "seqKey": "part",
+            "scMaxEachPostBytes": "100000-300000", "scMaxBufferedPosts": 64,
+            "scMinPostsIntervalMs": "20-45",
+            "xPaddingBytes": "550-1450", "xPaddingObfsMode": True, "xPaddingKey": "_t",
+            "xPaddingPlacement": "query", "xPaddingMethod": "tokenish",
+        }
+    if provider == "cdnvideo":           # CDNvideo / Beget CDN: GET, session in the query
+        return {
+            "mode": "packet-up", "xPaddingBytes": "4-10", "xPaddingObfsMode": True,
+            "xPaddingKey": "_token", "xPaddingHeader": "X-Client-Version",
+            "xPaddingPlacement": "query", "xPaddingMethod": "tokenish",
+            "sessionIDPlacement": "query", "sessionIDKey": "sid",
+            "sessionIDTable": "kdleowms............", "sessionIDLength": "16-24",
+            "seqPlacement": "query", "seqKey": "offset",
+            "uplinkDataPlacement": "body", "uplinkDataKey": "",
+            "scMaxEachPostBytes": "131072-262144", "noSSEHeader": False, "scMaxBufferedPosts": 64,
+            "scStreamUpServerSecs": "20-80", "serverMaxHeaderBytes": 0, "uplinkHTTPMethod": "GET",
+            "headers": {}, "scMinPostsIntervalMs": "20-40", "uplinkChunkSize": 0,
+            "noGRPCHeader": False,
+            "xmux": {"maxConcurrency": "0", "maxConnections": "4-8", "cMaxReuseTimes": "0",
+                     "hMaxRequestTimes": "300-600", "hMaxReusableSecs": "900-1800",
+                     "hKeepAlivePeriod": 0},
+            "enableXmux": True,
+        }
+    raise AgentError("unknown CDN")
+
+
+def cdn_server_xhttp(cdn: dict) -> dict:
+    out = {"path": cdn_server_path(cdn), "mode": "auto"}
+    out.update(cdn_extra(cdn["provider"]))
+    if cdn["provider"] == "selectel":
+        # Links cached on phones may still use stream-up: take both.
+        out["mode"] = "auto"
+        out.pop("uplinkHTTPMethod", None)
+    return out
+
+
+def cdn_on(state: dict) -> bool:
+    c = state["inbounds"].get("cdn") or {}
+    return bool(c.get("enabled") and c.get("host"))
+
+
 # ---------------------------------------------------------------------------
 #  State
 # ---------------------------------------------------------------------------
@@ -192,6 +356,7 @@ def new_state(host: str, sni: str, token: str | None = None) -> dict:
             "tcp": {"enabled": True, "port": 443},
             "xhttp": {"enabled": True, "port": 8443, "path": "/" + secrets.token_hex(6),
                       "mode": "auto"},
+            "cdn": new_cdn(),
         },
         "options": {"block_torrent": True, "ru_direct": True, "block_private": True},
         "chain": None,
@@ -224,6 +389,8 @@ def enabled_tags(state: dict) -> list[str]:
         out.append(TAG_TCP)
     if ib["xhttp"].get("enabled"):
         out.append(TAG_XHTTP)
+    if cdn_on(state):
+        out.append(TAG_CDN)
     return out
 
 
@@ -289,6 +456,17 @@ def build_config(state: dict, users: dict | None = None) -> dict:
                                "realitySettings": reality_server(state)},
             "sniffing": sniff,
         })
+    if cdn_on(state):
+        # Plain HTTP: TLS ends at the CDN, which fetches from here like from
+        # any website. The UUID still guards the way in.
+        inbounds.append({
+            "tag": TAG_CDN, "listen": "0.0.0.0", "port": int(ib["cdn"]["port"]), "protocol": "vless",
+            "settings": {"clients": [user_obj(TAG_CDN, e, u) for (t, e), u in sorted(users.items())
+                                     if t == TAG_CDN], "decryption": "none"},
+            "streamSettings": {"network": "xhttp", "security": "none",
+                               "xhttpSettings": cdn_server_xhttp(ib["cdn"])},
+            "sniffing": sniff,
+        })
 
     direct = {"tag": "direct", "protocol": "freedom", "settings": {"domainStrategy": "UseIPv4v6"}}
     block = {"tag": "block", "protocol": "blackhole"}
@@ -329,6 +507,16 @@ def build_config(state: dict, users: dict | None = None) -> dict:
         "outbounds": outbounds,
         "routing": {"domainStrategy": "IPIfNonMatch", "rules": rules},
     }
+
+
+def check_config(cfg: dict) -> None:
+    fd, tmp = tempfile.mkstemp(suffix=".json", dir=STATE_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(cfg, f)
+        xray("run", "-test", "-c", tmp, timeout=20)
+    finally:
+        os.unlink(tmp)
 
 
 def chain_outbound(c: dict) -> dict:
@@ -502,6 +690,19 @@ class Node:
                 row["path"] = ib["path"]
                 row["mode"] = ib.get("mode") or "auto"
             inbounds.append(row)
+        cdn = s["inbounds"]["cdn"]
+        extra = cdn_extra(cdn["provider"])
+        # What the customer's app connects to: the CDN's own name on 443.
+        inbounds.append({
+            "id": TAG_CDN, "remark": "VLESS XHTTP · CDN", "protocol": "vless", "network": "xhttp",
+            "security": "tls", "port": 443, "enable": cdn_on(s), "clients": counts[TAG_CDN],
+            "provider": cdn["provider"], "address": cdn["host"], "sni": cdn["host"],
+            "host": cdn["host"], "path": cdn_client_path(cdn), "mode": extra["mode"],
+            "fp": "chrome", "alpn": "h2", "extra": extra,
+            # What the CDN fetches from: this server over plain HTTP.
+            "origin": {"port": int(cdn["port"]), "path": cdn_server_path(cdn),
+                       "on": bool(cdn.get("enabled"))},
+        })
         chain = s.get("chain")
         return {
             "agent": VERSION, "xray": xray_version(), "host": s.get("host", ""),
@@ -603,10 +804,41 @@ class Node:
                 if body["xhttp_mode"] not in ("auto", "packet-up", "stream-up", "stream-one"):
                     raise AgentError("bad XHTTP mode")
                 ib["xhttp"]["mode"] = body["xhttp_mode"]
-            if not (ib["tcp"]["enabled"] or ib["xhttp"]["enabled"]):
+            cdn, was = ib["cdn"], self.state["inbounds"]["cdn"]
+            if "cdn_provider" in body:
+                if body["cdn_provider"] not in CDN_PROVIDERS:
+                    raise AgentError("unknown CDN")
+                cdn["provider"] = body["cdn_provider"]
+            if "cdn_host" in body:
+                host = str(body["cdn_host"] or "").strip().lower().rstrip(".")
+                for junk in ("https://", "http://"):
+                    if host.startswith(junk):
+                        host = host[len(junk):]
+                host = host.split("/", 1)[0]
+                if host and not CDN_HOST_RE.match(host):
+                    raise AgentError("bad CDN domain: only the name, like abc.cdn.twcstorage.ru")
+                cdn["host"] = host
+            if "cdn_port" in body:
+                port = int(body["cdn_port"])
+                if not 1 <= port <= 65535:
+                    raise AgentError("bad CDN port")
+                cdn["port"] = port
+            if body.get("cdn_new_path"):
+                cdn["root"] = new_cdn()["root"]
+            if "cdn_enabled" in body:
+                cdn["enabled"] = bool(body["cdn_enabled"])
+            if cdn["enabled"] and not cdn["host"]:
+                raise AgentError("enter the CDN domain first")
+            if not (ib["tcp"]["enabled"] or ib["xhttp"]["enabled"] or cdn_on(s)):
                 raise AgentError("at least one way in must stay on")
-            if ib["tcp"]["enabled"] and ib["xhttp"]["enabled"] and ib["tcp"]["port"] == ib["xhttp"]["port"]:
-                raise AgentError("TCP and XHTTP need different ports")
+            ports = [int(ib[k]["port"]) for k in ("tcp", "xhttp") if ib[k]["enabled"]]
+            if cdn_on(s):
+                ports.append(int(cdn["port"]))
+            if len(ports) != len(set(ports)):
+                raise AgentError("the ways in need different ports")
+            if cdn_on(s) and (not cdn_on(self.state) or int(was["port"]) != int(cdn["port"])) \
+                    and port_busy(int(cdn["port"])):
+                raise AgentError(f"port {cdn['port']} is taken by another program")
             for k in ("block_torrent", "ru_direct", "block_private"):
                 if k in body:
                     opts[k] = bool(body[k])
@@ -615,6 +847,11 @@ class Node:
                 if host and not HOST_RE.match(host):
                     raise AgentError("bad host")
                 s["host"] = host
+            # Xray must accept the new config before the running one is
+            # touched: a bad one would take every customer offline.
+            check_config(build_config(s))
+            if cdn_on(s):
+                open_port(int(s["inbounds"]["cdn"]["port"]))
             self.state = s
             self.apply_full()
             return self.info()

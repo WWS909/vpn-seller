@@ -1020,6 +1020,7 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
 
 # ---------------------------------------------------------------- VPN Seller Node
 NODE_KEYS = {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
+             "cdn_enabled", "cdn_provider", "cdn_host", "cdn_port", "cdn_new_path",
              "xhttp_port", "xhttp_path", "xhttp_mode", "block_torrent", "ru_direct",
              "block_private", "host"}
 

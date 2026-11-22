@@ -280,6 +280,81 @@ def test_settings_change_sni_ports_and_keys(agents):
     assert next(i for i in p.info(fresh=True)["inbounds"] if i["id"] == "vless-tcp")["port"] == 443
 
 
+def test_cdn_way_in_keys_and_settings(agents):
+    """The way in through a Russian CDN: plain-HTTP XHTTP on the node, a
+    TLS key to the CDN's name for the customer, framing per provider."""
+    a, b = agents
+    from app.providers import PanelError
+    from app.providers.node import link_chain, unlink_chain
+    p = _panel(a)
+    cdn = next(i for i in p.info(fresh=True)["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["enable"] is False and cdn["provider"] == "timeweb"
+    assert not any(i["tag"] == "vless-cdn" for i in a.config()["inbounds"])
+    with pytest.raises(PanelError, match="CDN domain first"):
+        p.settings({"cdn_enabled": True})
+    with pytest.raises(PanelError, match="bad CDN domain"):
+        p.settings({"cdn_enabled": True, "cdn_host": "bad host;"})
+    port = _free_port()
+    info = p.settings({"cdn_enabled": True, "cdn_host": "https://Abc123.cdn.twcstorage.ru/", "cdn_port": port})
+    cdn = next(i for i in info["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["enable"] and cdn["address"] == "abc123.cdn.twcstorage.ru" and cdn["origin"]["port"] == port
+    # Timeweb: the client asks for a file-like URL under the server path
+    assert cdn["origin"]["path"].endswith("/api/v2/sync/stream")
+    assert cdn["path"] == cdn["origin"]["path"] + "/index.json"
+    ib = next(i for i in a.config()["inbounds"] if i["tag"] == "vless-cdn")
+    assert ib["port"] == port and ib["listen"] == "0.0.0.0" and ib["streamSettings"]["security"] == "none"
+    xs = ib["streamSettings"]["xhttpSettings"]
+    assert xs["path"] == cdn["origin"]["path"] and xs["sessionIDPlacement"] == "query"
+
+    spec = _spec("tg558")
+    p.ensure(spec)
+    assert a.xray()["users"]["vless-cdn"]["tg558"] == spec.uuid
+    links = p.links(spec)
+    assert len(links) == 3
+    u = urlsplit(links[2])
+    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+    assert u.hostname == "abc123.cdn.twcstorage.ru" and u.port == 443 and u.username == spec.uuid
+    assert q["type"] == "xhttp" and q["security"] == "tls" and q["alpn"] == "h2"
+    assert q["sni"] == q["host"] == "abc123.cdn.twcstorage.ru" and "pbk" not in q
+    assert q["path"] == cdn["path"] and q["mode"] == "packet-up"
+    extra = json.loads(q["extra"])
+    assert extra == cdn["extra"] and extra["uplinkHTTPMethod"] == "GET"
+    assert unquote(u.fragment) == "🇱🇻 Latvia · CDN"
+
+    with pytest.raises(PanelError, match="different ports"):
+        p.settings({"cdn_port": 443})
+    # another CDN, another framing; the server takes both upload styles
+    info = p.settings({"cdn_provider": "selectel"})
+    cdn = next(i for i in info["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["path"].endswith("/upload.m3u8") and cdn["extra"]["uplinkHTTPMethod"] == "POST"
+    xs = next(i for i in a.config()["inbounds"] if i["tag"] == "vless-cdn")["streamSettings"]["xhttpSettings"]
+    assert xs["mode"] == "auto" and "uplinkHTTPMethod" not in xs
+    old_root = cdn["origin"]["path"].rsplit("/", 1)[0]
+    cdn = next(i for i in p.settings({"cdn_new_path": True})["inbounds"] if i["id"] == "vless-cdn")
+    assert not cdn["origin"]["path"].startswith(old_root)
+
+    # a bridge reaches its exit over Reality, never over the exit's CDN way in
+    link_chain(_server(b, 7201), _server(a, 7202))
+    assert b.config()["outbounds"][0]["streamSettings"]["security"] == "reality"
+    unlink_chain(_server(b, 7201), [_server(a, 7202)])
+
+    p.delete(spec)
+    p.settings({"cdn_enabled": False})
+    assert not any(i["tag"] == "vless-cdn" for i in a.config()["inbounds"])
+
+
+def test_old_node_state_gets_the_cdn_part():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bn_agent_upgrade", AGENT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    old = {"inbounds": {"tcp": {"enabled": True, "port": 443},
+                        "xhttp": {"enabled": True, "port": 8443, "path": "/x", "mode": "auto"}}}
+    st = mod.upgrade_state(old)
+    assert st["inbounds"]["cdn"]["enabled"] is False and mod.CDN_ROOT_RE.match(st["inbounds"]["cdn"]["root"])
+    assert mod.enabled_tags(st) == ["vless-tcp", "vless-xhttp"]
+
+
 def test_chain_bridge_to_exit(agents):
     a, b = agents
     from app.providers import PanelError

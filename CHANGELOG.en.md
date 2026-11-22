@@ -3,6 +3,15 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.10.0 — 2026-11-22
+- A way in through a CDN on an own server: past the whitelists without a bridge in Russia. The phone connects to a Russian CDN — its addresses are on the whitelists — and the CDN fetches the traffic from your server, which can be abroad. Turn it on in the Node window → Way in through a CDN: pick the CDN (Timeweb, Yandex, Selectel, VK Cloud, CDNvideo/Beget), enter the resource domain the CDN gave you, and customers get one more key, "CDN", in their subscription.
+- Each CDN gets its own XHTTP settings, matching what its edge lets through (GET only, header and request size limits). With Timeweb the client asks for a "file", `…/api/v2/sync/stream/index.json`: the CDN forwards such a URL, and the server takes it under the shared path.
+- The server gives the CDN its traffic over plain HTTP on a chosen port (80 by default): no domain or certificate is needed on the server. The Node window says what to set as the origin in the CDN dashboard.
+- Before applying settings the server checks the new config with the real Xray and that the port is free, so a mistake can no longer cut every customer off. When ufw is on, the CDN port is opened by itself.
+- A bridge in a chain reaches its exit over Reality only; the CDN way in is never used for that.
+- Server agent 1.2.0. Update it with the Update button in the Node window — the CDN section appears after that.
+- The CDN settings are adapted from WEB PANEL PROXY 2.9.1 (MIT), see THIRD-PARTY-NOTICES.md.
+
 ## 1.9.1 — 2026-11-22
 - An own server installs even when GitHub does not open from it (it happens with some hosters). The installer takes Xray from GitHub first and, failing that, from the shop: the shop keeps a copy of Xray and hands it to its servers. The file is checked against the release checksum.
 - The installer no longer downloads the official XTLS script: it installs Xray itself, with the same systemd service.

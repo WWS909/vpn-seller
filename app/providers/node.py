@@ -11,7 +11,9 @@ It is kept as url = https://1.2.3.4:23456/#<fingerprint> and api_token =
 TOKEN. The agent's certificate is its own (no domain needed); the shop
 checks its fingerprint on every connection instead of a CA.
 
-Inbounds are tags: "vless-tcp" and "vless-xhttp". None picked = all.
+Inbounds are tags: "vless-tcp", "vless-xhttp" and "vless-cdn" (the way in
+through a Russian CDN: the app talks TLS to the CDN's name, the CDN fetches
+from the node over HTTP). None picked = all that are on.
 
 A bridge (the chain for the whitelists) is a node that sends everything on
 to another node, the exit: link_chain() sets that up from the shop.
@@ -33,7 +35,9 @@ from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 from .xui import VISION, ClientSpec, PanelError
 
-TAGS = ("vless-xhttp", "vless-tcp")          # the order keys are given in
+TAGS = ("vless-xhttp", "vless-tcp", "vless-cdn")   # the order keys are given in
+REALITY_TAGS = ("vless-xhttp", "vless-tcp")         # what a bridge can use to reach its exit
+TAG_NAMES = {"vless-xhttp": "XHTTP", "vless-tcp": "TCP", "vless-cdn": "CDN"}
 AGENT_FILE = Path(__file__).resolve().parents[2] / "scripts" / "vpn-seller-node.py"
 _release: tuple[float, str, str] | None = None
 
@@ -206,9 +210,11 @@ class NodePanel:
         return v
 
     def inbounds(self) -> list[dict]:
+        # The CDN way in is listed once it is set up (a domain and on).
         return [{k: ib.get(k) for k in ("id", "remark", "protocol", "port", "enable", "network",
                                         "security", "clients")}
-                for ib in self.info().get("inbounds") or []]
+                for ib in self.info().get("inbounds") or []
+                if ib.get("id") != "vless-cdn" or ib.get("enable")]
 
     def online(self) -> int | None:
         return int(self.info(fresh=True).get("online") or 0)
@@ -259,8 +265,7 @@ class NodePanel:
             ib = by_id.get(tag)
             if not ib or not ib.get("enable") or (want and tag not in want):
                 continue
-            out.append(share_link(ib, spec.uuid, self.host,
-                                  f"{name} · {'XHTTP' if tag == 'vless-xhttp' else 'TCP'}".strip(" ·")))
+            out.append(share_link(ib, spec.uuid, self.host, f"{name} · {TAG_NAMES[tag]}".strip(" ·")))
         return out
 
     # ------------------------------------------------------------ server control
@@ -290,6 +295,8 @@ class NodePanel:
 
 
 def share_link(ib: dict, uid: str, host: str, remark: str) -> str:
+    if ib.get("id") == "vless-cdn":
+        return cdn_link(ib, uid, remark)
     q = {"type": "xhttp" if ib.get("network") == "xhttp" else "tcp",
          "security": "reality", "encryption": "none",
          "pbk": ib.get("pbk", ""), "fp": ib.get("fp") or "chrome",
@@ -301,6 +308,19 @@ def share_link(ib: dict, uid: str, host: str, remark: str) -> str:
         q["flow"] = ib.get("flow") or VISION
     h = f"[{host}]" if ":" in host else host
     return f"vless://{uid}@{h}:{int(ib['port'])}?{urlencode(q, quote_via=quote)}#{quote(remark)}"
+
+
+def cdn_link(ib: dict, uid: str, remark: str) -> str:
+    """The way in through a CDN: TLS to the CDN's own name; the XHTTP framing
+    the CDN lets through travels in "extra" (Xray share-link format)."""
+    q = {"type": "xhttp", "security": "tls", "encryption": "none",
+         "sni": ib.get("sni") or ib["address"], "host": ib.get("host") or ib["address"],
+         "fp": ib.get("fp") or "chrome", "alpn": ib.get("alpn") or "h2",
+         "path": ib.get("path") or "/", "mode": ib.get("mode") or "packet-up"}
+    if ib.get("extra"):
+        q["extra"] = json.dumps(ib["extra"], ensure_ascii=True, separators=(",", ":"))
+    return f"vless://{uid}@{ib['address']}:{int(ib.get('port') or 443)}?" \
+           f"{urlencode(q, quote_via=quote)}#{quote(remark)}"
 
 
 def link_chain(bridge, exit_server, timeout: float = 20.0) -> dict:
@@ -316,7 +336,7 @@ def link_chain(bridge, exit_server, timeout: float = 20.0) -> dict:
     if xinfo.get("role") == "bridge":
         raise PanelError("the exit server is itself a bridge — pick a plain one")
     by_id = {ib.get("id"): ib for ib in xinfo.get("inbounds") or []}
-    ib = next((by_id[t] for t in TAGS if by_id.get(t, {}).get("enable")), None)
+    ib = next((by_id[t] for t in REALITY_TAGS if by_id.get(t, {}).get("enable")), None)
     if not ib:
         raise PanelError("the exit server has no way in turned on")
     uid = str(uuidlib.uuid4())
