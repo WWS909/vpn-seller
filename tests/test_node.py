@@ -657,3 +657,41 @@ def test_shop_keeps_xray_for_servers_without_github(client, env, monkeypatch):
     fake_get.up = True
     monkeypatch.setattr(nodefiles, "_get", lambda url, limit: dgst if url.endswith(".dgst") else b"tampered")
     assert client.get("/node-files/Xray-linux-arm64-v8a.zip").status_code == 503
+
+
+def test_customer_networks_become_operators(client, admin, agents):
+    """The node keeps customers' networks (/24) in memory only; the shop
+    shows operators: the real test of a bridge under the white lists."""
+    a, _ = agents
+    p = _panel(a)
+    a.poke(online_ips={"tg9": ["2.59.80.5", "176.59.0.9", "10.1.2.3", "127.0.0.1"],
+                       "tg8": ["2.59.80.77"], "tg7": ["8.8.8.8", "2a00:1fa0:4:5::1"]})
+    p._call("POST", "/api/poll", {})
+    a.poke(online_ips={})
+    info = p.info(fresh=True)
+    nets = info["networks"]
+    assert nets["hour"] == {"2.59.80.0/24": 2, "176.59.0.0/24": 1, "8.8.8.0/24": 1, "2a00:1fa0:4::/48": 1}
+    assert nets["day"] == nets["hour"]
+    text = json.dumps(info)
+    assert "2.59.80.5" not in text and "10.1.2" not in text           # no full or private addresses
+    assert "2.59.80" not in (a.dir / "state" / "state.json").read_text()   # and nothing on disk
+
+    from app import operators
+    r = operators.summary(nets)
+    assert r["hour"] == {"mts": 2, "t2": 1, "other": 2} and r["credit"]["url"] == "https://db-ip.com"
+    assert operators.summary(None) is None and operators.summary({"hour": {"x": "y"}})["hour"] == {}
+
+    # in the shop: operators reach the Node window, the networks stay behind
+    sid = client.post("/api/admin/servers", headers=admin, json={
+        "name": "Bridge", "country": "RU", "kind": "node", "url": a.line}).json()["id"]
+    d = client.get(f"/api/admin/servers/{sid}/node", headers=admin).json()
+    assert d["ok"] and d["info"]["reach"]["day"]["mts"] == 2 and "networks" not in d["info"]
+    assert "2.59.80" not in json.dumps(d)
+
+
+@pytest.mark.parametrize("ip,op", [("2.59.80.5", "mts"), ("213.87.0.1", "mts"), ("83.149.0.1", "megafon"),
+                                   ("176.59.0.1", "t2"), ("95.167.10.7", "rostelecom"), ("8.8.8.8", "other"),
+                                   ("2a00::/48", "other"), ("junk", "other")])
+def test_operator_table(ip, op):
+    from app import operators
+    assert operators.operator(ip) == op

@@ -1039,6 +1039,9 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeNoChain:"— нет, это обычный выходной сервер —", nodeChainApply:"Применить", nodeChainOn:"Цепочка включена", nodeChainOff:"Цепочка выключена",
   nodeCdnConnect:"Адрес подключения (необязательно)", nodeCdnConnectPh:"пусто — домен CDN",
   nodeCdnConnectHint:"IP узла CDN из белого списка. Приложение подключается к нему, а имя сайта (SNI) и Host остаются доменом CDN. Нужно, когда домен CDN ведёт на адреса не из списка. «Проверить CDN» пройдёт через этот адрес.",
+  reachT:"Откуда подключаются клиенты", reach_hour:"За час", reach_day:"За сутки", reachNone:"никого",
+  op_mts:"МТС", op_megafon:"МегаФон", op_beeline:"Билайн", op_t2:"Т2", op_rostelecom:"Ростелеком", op_other:"другие",
+  reachHint:"Число клиентов по сетям операторов (мобильный и домашний интернет вместе). Если при белых списках через мост идут клиенты МегаФона — МегаФон его пропускает; если все операторы есть, а одного нет — этот режет. Адреса клиентов сервер держит только в памяти, сюда приходят лишь итоги. Сети операторов:",
   wlHead:"Белый список (сообщество, {d}):", wlIpYes:"IP {ip} в списке ({net}).", wlIpNo:"IP {ip} нет в списке — как мост для белых списков не подойдёт.",
   wlSniYes:"SNI {d} в списке.", wlSniNo:"SNI {d} нет в списке — МегаФон, который проверяет имя сайта, может не пропустить.", wlSniNear:"В списке есть: {l}.",
   wlNoList:"Белый список пока не скачан (нет доступа к GitHub).", wlWide:"Подсеть очень широкая — это слабый признак, проверьте с телефона.",
@@ -1558,6 +1561,9 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeNoChain:"— none, a plain exit server —", nodeChainApply:"Apply", nodeChainOn:"Chain on", nodeChainOff:"Chain off",
   nodeCdnConnect:"Connect address (optional)", nodeCdnConnectPh:"empty: the CDN domain",
   nodeCdnConnectHint:"A CDN node's IP that is on the white list. The app connects to it; the site name (SNI) and Host stay the CDN domain. Needed when the CDN domain leads to unlisted addresses. \"Check the CDN\" goes through this address.",
+  reachT:"Where customers connect from", reach_hour:"Last hour", reach_day:"Last day", reachNone:"nobody",
+  op_mts:"MTS", op_megafon:"MegaFon", op_beeline:"Beeline", op_t2:"T2", op_rostelecom:"Rostelecom", op_other:"others",
+  reachHint:"Customers by operator networks (mobile and home internet together). If MegaFon customers come through a bridge under the white lists, MegaFon lets it through; if every operator is there but one, that one cuts it. The server keeps customers' addresses in memory only; only the totals come here. Operator networks:",
   wlHead:"White list (community, {d}):", wlIpYes:"IP {ip} is listed ({net}).", wlIpNo:"IP {ip} is not listed: no use as a bridge for the whitelists.",
   wlSniYes:"SNI {d} is listed.", wlSniNo:"SNI {d} is not listed: MegaFon, which checks the site name, may block it.", wlSniNear:"Listed: {l}.",
   wlNoList:"The white list is not downloaded yet (no access to GitHub).", wlWide:"The network is very wide: a weak sign, check from a phone.",
@@ -2688,6 +2694,7 @@ async function nodeModal(id){
   openModal(`${mh(s.name, role)}
     <div class="u" style="margin-bottom:6px">${esc(t("nodeStats", { x:i.xray || "?", a:i.agent, o:i.online, c:i.active }))}${i.last_error ? ` · <span style="color:var(--danger)">${esc(i.last_error)}</span>` : ""}</div>
     ${nodeSys(i.system || {})}
+    ${nodeReach(i.reach)}
     ${d.outdated ? `<div class="rowtg" style="margin:4px 0 10px"><div><div class="rt">${esc(t("nodeUpdT", { v:d.latest }))}</div><div class="rs">${esc(t("nodeUpdHint"))}</div></div>
       <button class="btn sm" onclick="nodeUpdate(this)">${ic("i-sync", "xs")}${esc(t("nodeUpdBtn"))}</button></div>` : ""}
     <h4 style="margin:6px 0">${esc(t("nodeLookT"))}</h4>
@@ -2731,6 +2738,21 @@ async function nodeModal(id){
     <div class="mf"><button class="btn" onclick="nodeChain(this)">${ic("i-check", "xs")}${esc(t("nodeChainApply"))}</button></div>`);
   if (cdn) nodeCdnHelp();
   nodeWl();
+}
+/* Which operators' customers reach this server: the real test of a bridge
+   under the white lists (the agent keeps networks in memory, the shop
+   turns them into operators). */
+function nodeReach(r){
+  if (!r) return "";
+  const row = (period) => {
+    const c = r[period] || {};
+    const ops = Object.keys(c);
+    return `<div style="display:flex;gap:10px;align-items:baseline"><span class="u" style="min-width:64px">${esc(t("reach_" + period))}</span>
+      <span>${ops.length ? ops.map(o => `${esc(t("op_" + o))} <b>${c[o]}</b>`).join(" · ") : `<span class="u">${esc(t("reachNone"))}</span>`}</span></div>`;
+  };
+  return `<div class="rowtg" style="display:block;margin:4px 0 10px"><div class="rt" style="margin-bottom:4px">${esc(t("reachT"))}</div>
+    ${row("hour")}${row("day")}
+    <div class="hint" style="margin-top:4px">${esc(t("reachHint"))} <a href="${esc(r.credit.url)}" target="_blank" rel="noopener">${esc(r.credit.name)}</a></div></div>`;
 }
 /* Is the server's address and its SNI on the mobile white list: matters
    for a bridge in Russia (the community list, refreshed daily). */

@@ -1052,6 +1052,11 @@ def node_info(server_id: int, db: Session = Depends(get_db), _=A):
     except PanelError as e:
         return {"ok": False, "error": str(e), "others": others}
     latest = nodes.agent_release()[0]
+    # Customers' networks become operators here; the networks themselves
+    # do not leave the shop's server.
+    from .. import operators
+    info = dict(info)
+    info["reach"] = operators.summary(info.pop("networks", None))
     return {"ok": True, "info": info, "others": others, "latest": latest,
             "outdated": nodes.older(info.get("agent", ""), latest)}
 

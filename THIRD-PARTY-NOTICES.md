@@ -28,3 +28,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Operator networks (app/ru-operators.txt)
+
+The table of Russian operators' networks is built from
+[ip-location-db/asn](https://github.com/sapics/ip-location-db) (June 2026), which combines:
+
+- the IP to ASN Lite database by [DB-IP](https://db-ip.com), licensed under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);
+- the IP to AS Number data of [RouteViews](https://www.routeviews.org/routeviews/), CC BY 4.0;
+- AS data of the [NRO](https://www.nro.net/), CC BY 4.0.
+
+Changes: only the networks of five operators were kept (by the AS owner's name) and merged.
+The admin page credits DB-IP with a link wherever it shows the result.

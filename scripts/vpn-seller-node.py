@@ -134,6 +134,23 @@ def save_state(state: dict) -> None:
 # ---------------------------------------------------------------------------
 #  Xray command line
 # ---------------------------------------------------------------------------
+SEEN_KEEP = 24 * 3600
+SEEN_MAX = 3000
+
+
+def client_net(ip: str) -> str:
+    """A customer's address cut to its network: 1.2.3.4 → 1.2.3.0/24,
+    IPv6 → /48. Private and local addresses (a CDN or a proxy in front) → ""."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip.strip().strip("[]"))
+    except ValueError:
+        return ""
+    if a.is_private or a.is_loopback or a.is_link_local or a.is_unspecified:
+        return ""
+    return str(ipaddress.ip_network(f"{a}/{24 if a.version == 4 else 48}", strict=False))
+
+
 def xray(*args, timeout: float = 10, input_text: str | None = None) -> str:
     try:
         r = subprocess.run([XRAY_BIN, *args], capture_output=True, text=True,
@@ -552,6 +569,11 @@ class Node:
         self.last_error = ""
         self.fails = 0                  # stats calls that failed in a row (Xray down?)
         self.restarts = 0               # Xray restarted by the watchdog
+        # Where customers connect from, by network (/24, IPv6 /48): {net:
+        # {email: last seen}}. Memory only, never on disk, no full
+        # addresses: the shop turns it into "MTS 12, MegaFon 3" — which
+        # operators reach this server right now.
+        self.seen: dict[str, dict[str, float]] = {}
 
     # ---------------------------------------------------------- apply
     def write_config(self) -> dict:
@@ -654,6 +676,7 @@ class Node:
             except (AgentError, ValueError, AttributeError):
                 pass
             self.online = online
+            self.note_networks()
             self.last_poll = time.time()
             self.last_error = ""
             if touched:
@@ -662,6 +685,40 @@ class Node:
                 want = desired_users(self.state)
                 if any(k not in want for k in self.live):
                     self.apply_users()
+
+    def note_networks(self) -> None:
+        try:
+            out = json.loads(xray("api", "statsonlineiplist", f"--server={API_ADDR}", "-all",
+                                  timeout=5) or "{}")
+        except (AgentError, ValueError):
+            return                      # an older Xray without the call: nothing to show
+        now = time.time()
+        for u in (out.get("users") or []) if isinstance(out, dict) else []:
+            email = str(u.get("email") or "")
+            for row in u.get("ips") or []:
+                net = client_net(str(row.get("ip") or ""))
+                if net and email:
+                    self.seen.setdefault(net, {})[email] = now
+        old = now - SEEN_KEEP
+        for net in list(self.seen):
+            users = {e: t for e, t in self.seen[net].items() if t >= old}
+            if users:
+                self.seen[net] = users
+            else:
+                del self.seen[net]
+
+    def networks(self) -> dict:
+        """{"hour": {net: users}, "day": {net: users}} for the shop."""
+        now, out = time.time(), {"hour": {}, "day": {}}
+        for net, users in self.seen.items():
+            out["day"][net] = len(users)
+            hour = sum(1 for t in users.values() if t >= now - 3600)
+            if hour:
+                out["hour"][net] = hour
+        for k in out:                   # a big server: the busiest networks only
+            if len(out[k]) > SEEN_MAX:
+                out[k] = dict(sorted(out[k].items(), key=lambda kv: -kv[1])[:SEEN_MAX])
+        return out
 
     def poller(self) -> None:
         while True:
@@ -719,6 +776,7 @@ class Node:
             "last_poll": int(self.last_poll), "last_error": self.last_error,
             "geo": has_geo(),
             "watchdog_restarts": self.restarts,
+            "networks": self.networks(),
             "system": system_stats(),
         }
 
