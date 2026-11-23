@@ -321,6 +321,17 @@ def test_cdn_way_in_keys_and_settings(agents):
     assert extra == cdn["extra"] and extra["uplinkHTTPMethod"] == "GET"
     assert unquote(u.fragment) == "🇱🇻 Latvia · CDN"
 
+    # a CDN node picked by hand: the app connects to its IP, TLS name and Host stay the CDN's
+    with pytest.raises(PanelError, match="bad CDN address"):
+        p.settings({"cdn_connect": "1.2.3.4; rm"})
+    cdn = next(i for i in p.settings({"cdn_connect": "188.72.103.9"})["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["address"] == "188.72.103.9" and cdn["host"] == cdn["sni"] == "abc123.cdn.twcstorage.ru"
+    u = urlsplit(p.links(spec)[2])
+    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+    assert u.hostname == "188.72.103.9" and q["sni"] == q["host"] == "abc123.cdn.twcstorage.ru"
+    cdn = next(i for i in p.settings({"cdn_connect": ""})["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["address"] == "abc123.cdn.twcstorage.ru"
+
     with pytest.raises(PanelError, match="different ports"):
         p.settings({"cdn_port": 443})
     # another CDN, another framing; the server takes both upload styles
@@ -364,7 +375,7 @@ def test_cdn_check_walks_the_way_and_names_each_problem(agents, monkeypatch):
 
 
 def _cdn_check_cases(a, nodes, answers, seen, monkeypatch):
-    def fake(method, url, timeout):
+    def fake(method, url, timeout, name=""):
         seen.append((method, url))
         return answers["origin"] if url.startswith("http://") else answers[method]
     monkeypatch.setattr(nodes, "_probe", fake)
@@ -385,6 +396,31 @@ def _cdn_check_cases(a, nodes, answers, seen, monkeypatch):
     assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "post")["ok"]
     answers.update(origin=(None, {}, "ConnectTimeout"), POST=(400, {}, ""))
     assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "origin")["ok"]
+    # The white list: a soft step, there only when the shop has the list,
+    # never failing the check on its own.
+    from app import whitelist
+    monkeypatch.setattr(whitelist, "check_ip", lambda ip: {"ip": ip, "listed": ip == "92.223.1.1", "net": "92.223.1.0/24"})
+    monkeypatch.setattr(whitelist, "check_domain", lambda d: {"domain": d, "listed": False, "near": []})
+    answers.update(origin=(400, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    wl = r["steps"][-1]
+    assert r["ok"] and wl["step"] == "wl" and wl["soft"] and wl["ip_ok"] and not wl["sni_ok"] and not wl["ok"]
+    assert wl["nets"] == ["92.223.1.0/24"] and wl["ips"] == ["92.223.1.1"]
+    monkeypatch.setattr(whitelist, "check_ip", lambda ip: {"ip": ip, "listed": None, "net": None})
+    assert "wl" not in [s["step"] for s in nodes.cdn_check(_server(a))["steps"]]
+
+    # through a CDN node picked by hand: the request goes to its IP with the CDN name
+    names = []
+    monkeypatch.setattr(nodes, "_probe", lambda method, url, timeout, name="": names.append((url, name)) or
+                        ((400, {}, "") if url.startswith("http://") else answers[method]))
+    _panel(a).settings({"cdn_connect": "92.223.9.9"})
+    try:
+        r = nodes.cdn_check(_server(a))
+    finally:
+        _panel(a).settings({"cdn_connect": ""})
+    assert r["ok"] and r["host"] == "abc.selcdn.net"
+    assert next(s for s in r["steps"] if s["step"] == "dns")["ips"] == ["92.223.9.9"]
+    assert names[1][0].startswith("https://92.223.9.9/assets/") and names[1][1] == "abc.selcdn.net"
     # the Yandex preset's random padding lives in X-Cache: not a cache verdict
     assert not nodes._cached({"x-cache": "?_rupl=2o13htZN7LzS4EML"}) and nodes._cached({"age": "12"})
 

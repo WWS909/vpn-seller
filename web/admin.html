@@ -1028,7 +1028,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeInstallAfter:"2. В конце будет строка vsnode://… — вставьте её в поле ниже и нажмите «Проверить». Это ключ от сервера: не пересылайте её никому.",
   inboundsHintNode:"Пусто — клиенты получают оба входа (XHTTP и TCP). Нажмите «Проверить», чтобы выбрать.",
   nodeRoleBridge:"Мост → {n}", nodeRoleExit:"Выходной сервер", nodeStats:"Xray {x} · агент {a} · онлайн {o} · активных {c}",
-  nodeLookT:"Как сервер выглядит снаружи", nodeSniHint:"Чужой сайт, под который маскируется сервер. Для моста в России — сайт из белого списка (ya.ru, vk.com…).",
+  nodeLookT:"Как сервер выглядит снаружи", nodeSniHint:"Чужой сайт, под который маскируется сервер. Для моста в России — сайт из белого списка (ya.ru, max.ru…).",
   nodeXhttpHint:"Рекомендуется: TCP-Reality массово режут с 2026 года, XHTTP проходит лучше.", nodeTcpHint:"Классика, быстрее всего там, где не режут.",
   nodePort:"Порт", nodePath:"Путь XHTTP", nodeTorrent:"Блокировать торренты", nodeRuDirect:"Российские сайты напрямую",
   nodeRuDirectHint:"Только для моста: .ru, .рф и российские IP идут с моста сразу, не через выход.",
@@ -1037,7 +1037,15 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeRestart:"Перезапустить", nodeRestartQ:"Перезапустить Xray? Все клиенты переподключатся.", nodeRestarted:"Xray перезапущен",
   nodeChainT:"Цепочка (обход белых списков)", nodeChainLead:"Сервер в России работает как мост: клиент подключается к нему (его IP в белом списке), а мост отправляет трафик на выходной сервер за границей.",
   nodeNoChain:"— нет, это обычный выходной сервер —", nodeChainApply:"Применить", nodeChainOn:"Цепочка включена", nodeChainOff:"Цепочка выключена",
-  nodeCdnT:"Вход через CDN (белые списки без моста)", nodeCdnLead:"Телефон подключается к российскому CDN — его адреса в белом списке, — а CDN забирает трафик с этого сервера. Мост в России не нужен, сервер может стоять за границей.",
+  nodeCdnConnect:"Адрес подключения (необязательно)", nodeCdnConnectPh:"пусто — домен CDN",
+  nodeCdnConnectHint:"IP узла CDN из белого списка. Приложение подключается к нему, а имя сайта (SNI) и Host остаются доменом CDN. Нужно, когда домен CDN ведёт на адреса не из списка. «Проверить CDN» пройдёт через этот адрес.",
+  wlHead:"Белый список (сообщество, {d}):", wlIpYes:"IP {ip} в списке ({net}).", wlIpNo:"IP {ip} нет в списке — как мост для белых списков не подойдёт.",
+  wlSniYes:"SNI {d} в списке.", wlSniNo:"SNI {d} нет в списке — МегаФон, который проверяет имя сайта, может не пропустить.", wlSniNear:"В списке есть: {l}.",
+  wlNoList:"Белый список пока не скачан (нет доступа к GitHub).",
+  cdnStep_wl_ok:"Адрес CDN ({nets}) и домен {host} есть в белом списке: при белых списках на мобильном CDN должен открываться.",
+  cdnStep_wl_sni:"Адрес CDN в белом списке ({nets}), а домена {host} в нём нет. У операторов, которые смотрят только адрес, будет работать; у тех, что проверяют и имя сайта (по наблюдениям — МегаФон), может не пройти.",
+  cdnStep_wl_ip:"Адресов CDN ({ips}) нет в белом списке: когда на мобильном включены белые списки, этот CDN не откроется. Без белых списков работает. Адреса — те, что видит магазин; в других городах CDN может давать другие.",
+  nodeCdnT:"Вход через CDN (белые списки без моста)", nodeCdnLead:"Телефон подключается к российскому CDN, а CDN забирает трафик с этого сервера. Для белых списков адреса CDN должны быть в списке — это покажет «Проверить CDN». Мост в России не нужен, сервер может стоять за границей.",
   nodeCdnHint:"Клиенты получат ещё один ключ «CDN». Трафик через CDN платный у большинства провайдеров — продавайте его гигабайтами.",
   nodeCdnProv:"CDN", nodeCdnPort:"Порт для CDN на этом сервере", nodeCdnHost:"Домен ресурса в CDN",
   nodeCdnHostHint:"Имя, которое CDN выдал вашему ресурсу, например abc123.cdn.twcstorage.ru. Только имя, без https:// и пути.",
@@ -1539,7 +1547,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeInstallAfter:"2. At the end it prints a vsnode://… line — paste it below and press Test. It is the key to the server: do not send it to anyone.",
   inboundsHintNode:"Empty — customers get both ways in (XHTTP and TCP). Press Test to pick.",
   nodeRoleBridge:"Bridge → {n}", nodeRoleExit:"Exit server", nodeStats:"Xray {x} · agent {a} · online {o} · active {c}",
-  nodeLookT:"How the server looks from outside", nodeSniHint:"Someone else's site the server poses as. For a bridge in Russia, a whitelisted site (ya.ru, vk.com…).",
+  nodeLookT:"How the server looks from outside", nodeSniHint:"Someone else's site the server poses as. For a bridge in Russia, a whitelisted site (ya.ru, max.ru…).",
   nodeXhttpHint:"Recommended: TCP Reality is throttled widely since 2026, XHTTP gets through better.", nodeTcpHint:"The classic, fastest where it is not throttled.",
   nodePort:"Port", nodePath:"XHTTP path", nodeTorrent:"Block torrents", nodeRuDirect:"Russian sites directly",
   nodeRuDirectHint:"Bridge only: .ru, .рф and Russian IPs leave from the bridge itself, not via the exit.",
@@ -1548,7 +1556,15 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeRestart:"Restart", nodeRestartQ:"Restart Xray? Everyone reconnects.", nodeRestarted:"Xray restarted",
   nodeChainT:"Chain (whitelist bypass)", nodeChainLead:"A server in Russia works as a bridge: customers connect to it (its IP is whitelisted) and it sends the traffic on to an exit server abroad.",
   nodeNoChain:"— none, a plain exit server —", nodeChainApply:"Apply", nodeChainOn:"Chain on", nodeChainOff:"Chain off",
-  nodeCdnT:"Way in through a CDN (whitelists without a bridge)", nodeCdnLead:"The phone connects to a Russian CDN — its addresses are on the whitelists — and the CDN fetches the traffic from this server. No bridge in Russia is needed; the server can be abroad.",
+  nodeCdnConnect:"Connect address (optional)", nodeCdnConnectPh:"empty: the CDN domain",
+  nodeCdnConnectHint:"A CDN node's IP that is on the white list. The app connects to it; the site name (SNI) and Host stay the CDN domain. Needed when the CDN domain leads to unlisted addresses. \"Check the CDN\" goes through this address.",
+  wlHead:"White list (community, {d}):", wlIpYes:"IP {ip} is listed ({net}).", wlIpNo:"IP {ip} is not listed: no use as a bridge for the whitelists.",
+  wlSniYes:"SNI {d} is listed.", wlSniNo:"SNI {d} is not listed: MegaFon, which checks the site name, may block it.", wlSniNear:"Listed: {l}.",
+  wlNoList:"The white list is not downloaded yet (no access to GitHub).",
+  cdnStep_wl_ok:"The CDN address ({nets}) and the domain {host} are on the white list: the CDN should open on mobile under the whitelists.",
+  cdnStep_wl_sni:"The CDN address is on the white list ({nets}), the domain {host} is not. Operators that check only the address will let it through; those that check the site name too (MegaFon, as observed) may not.",
+  cdnStep_wl_ip:"The CDN addresses ({ips}) are not on the white list: while mobile internet runs on the whitelists, this CDN will not open. Without the whitelists it works. These are the addresses the shop sees; elsewhere the CDN may give others.",
+  nodeCdnT:"Way in through a CDN (whitelists without a bridge)", nodeCdnLead:"The phone connects to a Russian CDN, and the CDN fetches the traffic from this server. For the whitelists the CDN addresses must be listed: "Check the CDN" shows it. No bridge in Russia is needed; the server can be abroad.",
   nodeCdnHint:"Customers get one more key, \"CDN\". Most providers charge for CDN traffic — sell it by the gigabyte.",
   nodeCdnProv:"CDN", nodeCdnPort:"Port for the CDN on this server", nodeCdnHost:"CDN resource domain",
   nodeCdnHostHint:"The name the CDN gave your resource, e.g. abc123.cdn.twcstorage.ru. Name only, no https:// or path.",
@@ -2675,11 +2691,12 @@ async function nodeModal(id){
     ${d.outdated ? `<div class="rowtg" style="margin:4px 0 10px"><div><div class="rt">${esc(t("nodeUpdT", { v:d.latest }))}</div><div class="rs">${esc(t("nodeUpdHint"))}</div></div>
       <button class="btn sm" onclick="nodeUpdate(this)">${ic("i-sync", "xs")}${esc(t("nodeUpdBtn"))}</button></div>` : ""}
     <h4 style="margin:6px 0">${esc(t("nodeLookT"))}</h4>
-    <div class="two"><div class="field"><label>SNI</label><input id="nSni" list="nSniList" value="${esc(tcp.sni)}">
+    <div class="two"><div class="field"><label>SNI</label><input id="nSni" list="nSniList" value="${esc(tcp.sni)}" onchange="nodeWl()">
         <datalist id="nSniList">${SNI_HINTS.map(h => `<option value="${h}">`).join("")}</datalist>
         <div class="hint">${esc(t("nodeSniHint"))}</div></div>
       <div class="field"><label>Fingerprint</label><select id="nFp">${["chrome", "firefox", "safari", "edge", "ios", "android", "random"].map(f =>
         `<option ${tcp.fp === f ? "selected" : ""}>${f}</option>`).join("")}</select></div></div>
+    <div class="hint" id="nWl" style="margin:-4px 0 10px"></div>
     <div class="rowtg"><div><div class="rt">VLESS Reality XHTTP</div><div class="rs">${esc(t("nodeXhttpHint"))}</div></div>${tgl("nXh", xh.enable)}</div>
     <div class="two"><div class="field"><label>${esc(t("nodePort"))} XHTTP</label><input id="nXhPort" type="number" min="1" max="65535" value="${xh.port}"></div>
       <div class="field"><label>${esc(t("nodePath"))}</label><input id="nXhPath" value="${esc(xh.path || "/")}"></div></div>
@@ -2691,8 +2708,10 @@ async function nodeModal(id){
     <div class="two"><div class="field"><label>${esc(t("nodeCdnProv"))}</label><select id="nCdnProv" onchange="nodeCdnHelp()">${CDN_PROVS.map(([k, l]) =>
         `<option value="${k}" ${cdn.provider === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
       <div class="field"><label>${esc(t("nodeCdnPort"))}</label><input id="nCdnPort" type="number" min="1" max="65535" value="${cdn.origin.port}" oninput="nodeCdnHelp()"></div></div>
-    <div class="field"><label>${esc(t("nodeCdnHost"))}</label><input id="nCdnHost" placeholder="abc123.cdn.twcstorage.ru" value="${esc(cdn.address || "")}">
+    <div class="field"><label>${esc(t("nodeCdnHost"))}</label><input id="nCdnHost" placeholder="abc123.cdn.twcstorage.ru" value="${esc(cdn.host || cdn.address || "")}">
       <div class="hint">${esc(t("nodeCdnHostHint"))}</div></div>
+    <div class="field"><label>${esc(t("nodeCdnConnect"))}</label><input id="nCdnConnect" placeholder="${esc(t("nodeCdnConnectPh"))}" inputmode="decimal" value="${esc(cdn.address && cdn.address !== cdn.host ? cdn.address : "")}">
+      <div class="hint">${esc(t("nodeCdnConnectHint"))}</div></div>
     ${s.bypass ? "" : `<div class="hint" style="color:var(--warn);margin-bottom:10px">${esc(t("cdnUnmetered"))}</div>`}
     <div class="hint" id="nCdnHelp" style="margin-bottom:10px"></div>
     <div class="mf" style="margin-bottom:6px"><button class="btn ghost" onclick="nodeCdnCheck(this)">${ic("i-activity", "xs")}${esc(t("cdnCheck"))}</button></div>
@@ -2711,6 +2730,25 @@ async function nodeModal(id){
       `<option value="${o.id}" ${o.name === exitName ? "selected" : ""}>${flag(o.country)} ${esc(o.name)}</option>`).join("")}</select></div>
     <div class="mf"><button class="btn" onclick="nodeChain(this)">${ic("i-check", "xs")}${esc(t("nodeChainApply"))}</button></div>`);
   if (cdn) nodeCdnHelp();
+  nodeWl();
+}
+/* Is the server's address and its SNI on the mobile white list: matters
+   for a bridge in Russia (the community list, refreshed daily). */
+async function nodeWl(){
+  const box = $("nWl"); if (!box || !NODE) return;
+  const ip = NODE.info.host || "", sni = val("nSni");
+  let r;
+  try { r = await api(`/whitelist?ip=${encodeURIComponent(ip)}&domain=${encodeURIComponent(sni)}`); } catch (e){ return; }
+  if (!$("nWl")) return;
+  const dl = $("nSniList");
+  if (dl && r.hints) for (const h of r.hints) if (!dl.querySelector(`option[value="${h}"]`)) dl.insertAdjacentHTML("beforeend", `<option value="${h}">`);
+  if (!r.list || !r.list.ok){ box.textContent = t("wlNoList"); return; }
+  const part = (ok, txt) => `<span style="color:${ok ? "var(--ok)" : "var(--warn)"}">${esc(txt)}</span>`;
+  const out = [];
+  if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) : t("wlIpNo", { ip })));
+  if (r.domain && r.domain.listed !== null) out.push(part(r.domain.listed, r.domain.listed ? t("wlSniYes", { d:sni })
+    : t("wlSniNo", { d:sni }) + (r.domain.near.length ? " " + t("wlSniNear", { l:r.domain.near.join(", ") }) : "")));
+  box.innerHTML = `${esc(t("wlHead", { d:new Date(r.list.date * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "ru-RU") }))} ${out.join(" · ")}`;
 }
 const CDN_PROVS = [["timeweb", "Timeweb"], ["yandex", "Яндекс (Yandex Cloud CDN)"], ["selectel", "Selectel"], ["vk", "VK Cloud"], ["cdnvideo", "CDNvideo / Beget"]];
 async function nodeCdnCheck(btn){
@@ -2720,12 +2758,13 @@ async function nodeCdnCheck(btn){
     const r = await api(`/servers/${NODE.id}/node/cdn-check`, { method:"POST" });
     const line = s => {
       let k = "cdnStep_" + s.step + (s.ok ? "_ok" : "_bad");
+      if (s.step === "wl") k = s.ok ? "cdnStep_wl_ok" : s.ip_ok ? "cdnStep_wl_sni" : "cdnStep_wl_ip";
       if (s.step === "cdn" && !s.ok){
         const c = s.code || 0;
         k = !c ? "cdnStep_cdn_err" : [404, 403, 405].includes(c) ? "cdnStep_cdn_" + c : c >= 500 ? "cdnStep_cdn_5xx" : "cdnStep_cdn_other";
       }
-      const txt = t(k, { url:s.url || "", e:s.error || ("HTTP " + (s.code || "?")), ips:(s.ips || []).join(", "), host:r.host, c:s.code || "" });
-      return `<div class="rowtg" style="padding:6px 0"><div class="rs" style="color:${s.ok ? "var(--ok)" : "var(--danger)"};display:flex;gap:8px;align-items:flex-start">${ic(s.ok ? "i-check" : "i-x", "xs")}<span>${esc(txt)}</span></div></div>`;
+      const txt = t(k, { url:s.url || "", e:s.error || ("HTTP " + (s.code || "?")), ips:(s.ips || []).join(", "), host:r.host, c:s.code || "", nets:(s.nets || []).join(", ") });
+      return `<div class="rowtg" style="padding:6px 0"><div class="rs" style="color:${s.ok ? "var(--ok)" : s.soft ? "var(--warn)" : "var(--danger)"};display:flex;gap:8px;align-items:flex-start">${ic(s.ok ? "i-check" : s.soft ? "i-alert" : "i-x", "xs")}<span>${esc(txt)}</span></div></div>`;
     };
     box.innerHTML = r.steps.map(line).join("") + (r.ok ? `<div class="hint" style="color:var(--ok);margin-top:6px">${esc(t("cdnAllOk"))}</div>` : "");
   } catch (e){ box.innerHTML = `<div class="hint" style="color:var(--danger)">${esc(e.message)}</div>`; }
@@ -2767,8 +2806,10 @@ async function nodeSave(btn, newKeys){
     xhttp_port:xh.port, xhttp_path:xh.path, block_torrent:!!i.options.block_torrent, ru_direct:!!i.options.ru_direct };
   if (cdn){
     Object.assign(want, { cdn_enabled:tglv("nCdn"), cdn_provider:val("nCdnProv"), cdn_port:+val("nCdnPort"),
-      cdn_host:val("nCdnHost").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0] });
-    Object.assign(had, { cdn_enabled:!!cdn.origin.on, cdn_provider:cdn.provider, cdn_port:cdn.origin.port, cdn_host:cdn.address || "" });
+      cdn_host:val("nCdnHost").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0],
+      cdn_connect:val("nCdnConnect").trim().toLowerCase() });
+    Object.assign(had, { cdn_enabled:!!cdn.origin.on, cdn_provider:cdn.provider, cdn_port:cdn.origin.port, cdn_host:cdn.host || cdn.address || "",
+      cdn_connect:cdn.address && cdn.address !== cdn.host ? cdn.address : "" });
   }
   const body = {};
   Object.keys(want).forEach(k => { if (want[k] !== had[k]) body[k] = want[k]; });

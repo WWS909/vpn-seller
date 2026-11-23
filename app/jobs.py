@@ -64,6 +64,7 @@ def start() -> list[asyncio.Task]:
         (60, job_updates, 30),
         (300, job_report, 100),
         (21600, job_node_files, 900),
+        (21600, job_whitelist, 240),
     ]
     from .config import settings as env
     if env.tunnel_metrics_url:
@@ -268,6 +269,15 @@ def job_tg_only(db: Session) -> None:
             end = access.tg_until(db, user)
             if end and int(user.tg_only_until or 0) != end:
                 access.push(db, user)
+
+
+def job_whitelist(db: Session) -> None:
+    """The mobile white list (app/whitelist.py), once a day, for shops with
+    servers of their own: the Node window checks bridges and CDNs by it."""
+    from . import whitelist
+    from .models import Server
+    if db.query(Server.id).filter(Server.kind == "node").first():
+        whitelist.refresh()
 
 
 def job_blacklist(db: Session) -> None:

@@ -123,7 +123,7 @@ def load_state() -> dict:
 
 def upgrade_state(state: dict) -> dict:
     """Servers installed by an older agent get the parts added since."""
-    state.setdefault("inbounds", {}).setdefault("cdn", new_cdn())
+    state.setdefault("inbounds", {}).setdefault("cdn", new_cdn()).setdefault("connect", "")
     return state
 
 
@@ -224,6 +224,7 @@ def open_port(port: int) -> None:
 # query, so both work.
 
 CDN_PROVIDERS = ("timeweb", "yandex", "selectel", "vk", "cdnvideo")
+IPV4_RE = re.compile(r"^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$")
 CDN_HOST_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")
 CDN_ROOT_RE = re.compile(r"^/assets/[0-9a-f]{12}/[0-9a-f]{12}$")
 CDN_SUFFIX = {
@@ -237,6 +238,7 @@ CDN_SUFFIX = {
 
 def new_cdn() -> dict:
     return {"enabled": False, "port": 80, "provider": "timeweb", "host": "",
+            "connect": "",          # optional: where the app connects (a CDN node's IP on the white list)
             "root": f"/assets/{secrets.token_hex(6)}/{secrets.token_hex(6)}"}
 
 
@@ -696,7 +698,7 @@ class Node:
         inbounds.append({
             "id": TAG_CDN, "remark": "VLESS XHTTP · CDN", "protocol": "vless", "network": "xhttp",
             "security": "tls", "port": 443, "enable": cdn_on(s), "clients": counts[TAG_CDN],
-            "provider": cdn["provider"], "address": cdn["host"], "sni": cdn["host"],
+            "provider": cdn["provider"], "address": cdn.get("connect") or cdn["host"], "sni": cdn["host"],
             "host": cdn["host"], "path": cdn_client_path(cdn), "mode": extra["mode"],
             "fp": "chrome", "alpn": "h2", "extra": extra,
             # What the CDN fetches from: this server over plain HTTP.
@@ -818,6 +820,13 @@ class Node:
                 if host and not CDN_HOST_RE.match(host):
                     raise AgentError("bad CDN domain: only the name, like abc.cdn.twcstorage.ru")
                 cdn["host"] = host
+            if "cdn_connect" in body:
+                # A CDN node picked by hand (its IP is on the white list): the
+                # app connects there, the TLS name and Host stay the CDN's.
+                addr = str(body["cdn_connect"] or "").strip().lower().rstrip(".")
+                if addr and not (CDN_HOST_RE.match(addr) or IPV4_RE.match(addr)):
+                    raise AgentError("bad CDN address: an IPv4 address or a name")
+                cdn["connect"] = addr
             if "cdn_port" in body:
                 port = int(body["cdn_port"])
                 if not 1 <= port <= 65535:

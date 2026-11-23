@@ -327,15 +327,20 @@ CACHE_HEADERS = ("x-cache", "cache-status", "x-cache-status", "x-proxy-cache", "
                  "x-cdn-cache", "x-cache-lookup")
 
 
-def _probe(method: str, url: str, timeout: float) -> tuple[int | None, dict, str]:
+def _probe(method: str, url: str, timeout: float, name: str = "") -> tuple[int | None, dict, str]:
     """One plain request: (status, headers, error). Xray answers 400 on its
     own XHTTP path (a request without a session) and 404 anywhere else —
-    that tells "it reached our server" from "it reached something"."""
+    that tells "it reached our server" from "it reached something".
+    `name`: the URL holds a CDN node's address, and this is the CDN name
+    for TLS (SNI, certificate) and the Host header — as the app does it."""
     import httpx
+    hdrs = {"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"}
+    ext = {}
+    if name:
+        hdrs["Host"], ext["sni_hostname"] = name, name
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=False, verify=True,
-                          headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"}) as c:
-            r = c.request(method, url, content=b"0" if method == "POST" else None)
+        with httpx.Client(timeout=timeout, follow_redirects=False, verify=True, headers=hdrs) as c:
+            r = c.request(method, url, content=b"0" if method == "POST" else None, extensions=ext)
             return r.status_code, {k.lower(): v for k, v in r.headers.items()}, ""
     except httpx.HTTPError as e:
         return None, {}, (e.__class__.__name__ + (f": {e}" if str(e) else ""))[:160]
@@ -364,7 +369,7 @@ def cdn_check(server, timeout: float = 8.0) -> dict:
     if not cdn:
         raise PanelError("the server's agent is too old for a CDN — update it first")
     origin = cdn.get("origin") or {}
-    host, port = str(cdn.get("address") or ""), int(origin.get("port") or 80)
+    host, port = str(cdn.get("host") or cdn.get("address") or ""), int(origin.get("port") or 80)
     if not host or not origin.get("on"):
         raise PanelError("turn the CDN way in on and enter its domain first")
     steps = []
@@ -375,23 +380,38 @@ def cdn_check(server, timeout: float = 8.0) -> dict:
     steps.append({"step": "origin", "ok": code == 400, "code": code, "error": err,
                   "url": f"http://{h}:{port}"})
 
+    # The app connects to the CDN name, or to a CDN node picked by hand
+    # (`address` differs from `host` then); TLS and Host are the CDN name.
+    addr = str(cdn.get("address") or host)
     try:
-        ips = sorted({a[4][0] for a in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)})
+        ips = sorted({a[4][0] for a in socket.getaddrinfo(addr, 443, proto=socket.IPPROTO_TCP)})
         steps.append({"step": "dns", "ok": True, "ips": ips[:4]})
     except OSError as e:
         steps.append({"step": "dns", "ok": False, "error": e.__class__.__name__})
         return {"ok": False, "steps": steps, "host": host}
 
-    url = f"https://{host}{cdn.get('path')}"
-    code, hdr, err = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout)
+    name = host if addr != host else ""
+    target = (f"[{addr}]" if ":" in addr else addr) if name else host
+    url = f"https://{target}{cdn.get('path')}"
+    code, hdr, err = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout, name)
     steps.append({"step": "cdn", "ok": code == 400, "code": code, "error": err})
     if code is not None:
-        code2, hdr2, _e = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout)
+        code2, hdr2, _e = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout, name)
         steps.append({"step": "cache", "ok": not (_cached(hdr) or _cached(hdr2))})
     if cdn.get("provider") == "selectel" and code == 400:
-        code, _hdr, err = _probe("POST", f"{url}?_={secrets.token_hex(6)}", timeout)
+        code, _hdr, err = _probe("POST", f"{url}?_={secrets.token_hex(6)}", timeout, name)
         steps.append({"step": "post", "ok": code == 400, "code": code, "error": err})
-    return {"ok": all(s["ok"] for s in steps), "steps": steps, "host": host,
+    # The white list: does the phone on mobile internet reach this CDN at
+    # all. Only a hint ("soft"): the CDN may give other addresses elsewhere,
+    # and the list is the community's, not the operators'.
+    from .. import whitelist
+    listed = [r for r in (whitelist.check_ip(ip) for ip in ips[:4]) if r["listed"] is not None]
+    if listed:
+        dom = whitelist.check_domain(host)
+        steps.append({"step": "wl", "soft": True, "ok": any(r["listed"] for r in listed) and bool(dom["listed"]),
+                      "ip_ok": any(r["listed"] for r in listed), "sni_ok": bool(dom["listed"]),
+                      "nets": [r["net"] for r in listed if r["listed"]], "ips": ips[:4]})
+    return {"ok": all(s["ok"] for s in steps if not s.get("soft")), "steps": steps, "host": host,
             "provider": cdn.get("provider")}
 
 

@@ -1020,7 +1020,7 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
 
 # ---------------------------------------------------------------- VPN Seller Node
 NODE_KEYS = {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
-             "cdn_enabled", "cdn_provider", "cdn_host", "cdn_port", "cdn_new_path",
+             "cdn_enabled", "cdn_provider", "cdn_host", "cdn_port", "cdn_new_path", "cdn_connect",
              "xhttp_port", "xhttp_path", "xhttp_mode", "block_torrent", "ru_direct",
              "block_private", "host"}
 
@@ -1084,6 +1084,20 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
     _keys_changed(s.id)
     core.audit(db, "Node settings", admin, f"{s.name}: {', '.join(sorted(clean))}")
     return {"ok": True, "info": info}
+
+
+@router.get("/whitelist")
+def whitelist_check(ip: str = "", domain: str = "", _=A):
+    """Is an address / a site on the mobile operators' white list
+    (the community list, app/whitelist.py)."""
+    from .. import whitelist
+    whitelist.refresh_soon()
+    out = {"list": whitelist.info(), "hints": whitelist.sni_hints()}
+    if ip:
+        out["ip"] = whitelist.check_ip(ip)
+    if domain:
+        out["domain"] = whitelist.check_domain(domain)
+    return out
 
 
 @router.post("/servers/{server_id}/node/cdn-check")
