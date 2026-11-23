@@ -3,14 +3,18 @@ The mobile white list (app/whitelist.py): the copy, the checks, the admin
 endpoint, the daily refresh.
 """
 
+import json
 import os
 import time
 
 import pytest
 
-CIDR = "# networks\n2.63.0.0/17\n95.167.0.0/16\n95.167.10.0/24\n188.72.103.0/24\n2a00:1::/32\nnot-a-net\n"
-IPS = "2.78.58.1\n"
-DOMAINS = "ya.ru\nmax.ru\nm.vk.com\nsun1-1.userapi.com\n"
+CIDR = "# networks\n2.63.0.0/17\n95.167.0.0/16\n95.167.10.0/24\n188.72.103.0/24\n2.78.58.0/24\n2a00:1::/32\nnot-a-net\n"
+DOMAINS = "ya.ru\nmax.ru\nozon.ru\nm.vk.com\nuserapi.com\n"
+STATUS = json.dumps({"generated_at": "2026-11-21T01:38:17Z", "sources": [
+    {"name": "hxehex-cidr", "kind": "ip", "count": 30228, "updated_at": "2026-05-09T10:41:42Z"},
+    {"name": "d010b", "kind": "ip", "count": 876, "updated_at": "2026-11-20T13:22:35Z"},
+    {"name": "kirilllavrov", "kind": "sni", "count": 0, "updated_at": None}]})
 
 
 @pytest.fixture()
@@ -19,7 +23,7 @@ def wl(client, monkeypatch):
     from app.config import settings as env
     folder = whitelist._dir()
     folder.mkdir(parents=True, exist_ok=True)
-    for k, text in (("cidr", CIDR), ("ip", IPS), ("domains", DOMAINS)):
+    for k, text in (("cidr", CIDR), ("domains", DOMAINS), ("status", STATUS)):
         (folder / whitelist.FILES[k]).write_text(text)
     whitelist._mem.update(loaded=0.0, tried=0.0)
     calls = []
@@ -35,18 +39,23 @@ def test_addresses_and_names(wl):
     whitelist, calls = wl
     assert whitelist.check_ip("95.167.10.7") == {"ip": "95.167.10.7", "listed": True, "net": "95.167.10.0/24"}
     assert whitelist.check_ip("95.167.200.1")["net"] == "95.167.0.0/16"
-    assert whitelist.check_ip("2.78.58.1")["listed"] is True              # a single address
+    assert whitelist.check_ip("2.78.58.1")["net"] == "2.78.58.0/24"
     assert whitelist.check_ip("31.58.79.216")["listed"] is False
     assert whitelist.check_ip("2a00:1::5")["listed"] is None               # IPv6: no answer
     assert whitelist.check_ip("nonsense")["listed"] is None
 
     assert whitelist.check_domain("YA.ru.")["listed"] is True
+    assert whitelist.check_domain("sun1-1.userapi.com")["match"] == "userapi.com"   # a name and its subdomains
     vk = whitelist.check_domain("vk.com")
     assert vk["listed"] is False and vk["near"] == ["m.vk.com"]
-    assert whitelist.check_domain("abc.cdn.twcstorage.ru") == {"domain": "abc.cdn.twcstorage.ru", "listed": False, "near": []}
-    assert whitelist.sni_hints() == ["ya.ru", "max.ru"]
+    assert whitelist.check_domain("abc.cdn.twcstorage.ru") == {"domain": "abc.cdn.twcstorage.ru", "listed": False,
+                                                               "match": "", "near": []}
+    assert whitelist.check_domain("ru")["listed"] is False                   # a bare zone is never a match
+    assert whitelist.sni_hints() == ["ya.ru", "max.ru", "ozon.ru", "www.ozon.ru"]
     i = whitelist.info()
-    assert i["ok"] and i["nets"] == 4 and i["ips"] == 1 and i["domains"] == 4
+    assert i["ok"] and i["nets"] == 5 and i["domains"] == 5
+    assert i["date"] == 1795225097 and i["oldest"] == 1778323302 and i["newest"] == 1795180955
+    assert [x["name"] for x in i["sources"]] == ["hxehex-cidr", "d010b", "kirilllavrov"]
     assert calls == []                      # a fresh copy is not downloaded again
 
 
@@ -71,11 +80,13 @@ def test_refresh_keeps_the_old_copy_on_a_bad_download(wl, monkeypatch):
     calls.clear()
     assert whitelist.refresh() is False and calls == []      # no new try right away
 
-    new = {"cidrwhitelist.txt": "10.0.0.0/8\n", "ipwhitelist.txt": "", "whitelist.txt": "gosuslugi.ru\n"}
+    new = {"ru-mobile-whitelist-ip.txt": "10.0.0.0/8\n", "ru-mobile-whitelist-sni.txt": "gosuslugi.ru\n",
+           "status.json": "not json"}
     monkeypatch.setattr(whitelist, "_download", lambda name: new[name])
     assert whitelist.refresh(force=True) is True
     assert whitelist.check_ip("10.1.2.3")["listed"] and not whitelist.check_ip("95.167.10.7")["listed"]
-    assert whitelist.check_domain("gosuslugi.ru")["listed"]
+    assert whitelist.check_domain("www.gosuslugi.ru")["listed"]
+    assert whitelist.info()["oldest"] == 0                     # a broken status.json: no dates, lists still work
 
 
 def test_no_copy_no_answer(client, monkeypatch):

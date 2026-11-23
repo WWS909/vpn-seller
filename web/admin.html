@@ -1044,7 +1044,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   reachT:"Откуда подключаются клиенты", reach_hour:"За час", reach_day:"За сутки", reachNone:"никого",
   op_mts:"МТС", op_megafon:"МегаФон", op_beeline:"Билайн", op_t2:"Т2", op_rostelecom:"Ростелеком", op_other:"другие",
   reachHint:"Число клиентов по сетям операторов (мобильный и домашний интернет вместе). Если при белых списках через мост идут клиенты МегаФона — МегаФон его пропускает; если все операторы есть, а одного нет — этот режет. Адреса клиентов сервер держит только в памяти, сюда приходят лишь итоги. Сети операторов:",
-  wlHead:"Белый список (сообщество, {d}):", wlIpYes:"IP {ip} в списке ({net}).", wlIpNo:"IP {ip} нет в списке — как мост для белых списков не подойдёт.",
+  wlHead:"Белый список (сообщество, {d}):", wlHeadSrc:"Белый список (сборка сообщества от {d}, данные источников с {o} по {n}):", wlIpYes:"IP {ip} в списке ({net}).", wlIpNo:"IP {ip} нет в списке — как мост для белых списков не подойдёт.",
   wlSniYes:"SNI {d} в списке.", wlSniNo:"SNI {d} нет в списке — МегаФон, который проверяет имя сайта, может не пропустить.", wlSniNear:"В списке есть: {l}.",
   wlNoList:"Белый список пока не скачан (нет доступа к GitHub).", wlWide:"Подсеть очень широкая — это слабый признак, проверьте с телефона.",
   cdnStep_wl_ok:"Адрес CDN ({nets}) и домен {host} есть в белом списке: при белых списках на мобильном CDN должен открываться.",
@@ -1568,7 +1568,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   reachT:"Where customers connect from", reach_hour:"Last hour", reach_day:"Last day", reachNone:"nobody",
   op_mts:"MTS", op_megafon:"MegaFon", op_beeline:"Beeline", op_t2:"T2", op_rostelecom:"Rostelecom", op_other:"others",
   reachHint:"Customers by operator networks (mobile and home internet together). If MegaFon customers come through a bridge under the white lists, MegaFon lets it through; if every operator is there but one, that one cuts it. The server keeps customers' addresses in memory only; only the totals come here. Operator networks:",
-  wlHead:"White list (community, {d}):", wlIpYes:"IP {ip} is listed ({net}).", wlIpNo:"IP {ip} is not listed: no use as a bridge for the whitelists.",
+  wlHead:"White list (community, {d}):", wlHeadSrc:"White list (community merge of {d}, source data from {o} to {n}):", wlIpYes:"IP {ip} is listed ({net}).", wlIpNo:"IP {ip} is not listed: no use as a bridge for the whitelists.",
   wlSniYes:"SNI {d} is listed.", wlSniNo:"SNI {d} is not listed: MegaFon, which checks the site name, may block it.", wlSniNear:"Listed: {l}.",
   wlNoList:"The white list is not downloaded yet (no access to GitHub).", wlWide:"The network is very wide: a weak sign, check from a phone.",
   cdnStep_wl_ok:"The CDN address ({nets}) and the domain {host} are on the white list: the CDN should open on mobile under the whitelists.",
@@ -2758,7 +2758,7 @@ function nodeReach(r){
   };
   return `<div class="rowtg" style="display:block;margin:4px 0 10px"><div class="rt" style="margin-bottom:4px">${esc(t("reachT"))}</div>
     ${row("hour")}${row("day")}
-    <div class="hint" style="margin-top:4px">${esc(t("reachHint"))} <a href="${esc(r.credit.url)}" target="_blank" rel="noopener">${esc(r.credit.name)}</a></div></div>`;
+    <div class="hint" style="margin-top:4px">${esc(t("reachHint"))} <a href="${esc(r.credit.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(r.credit.name)}</a></div></div>`;
 }
 /* Is the server's address and its SNI on the mobile white list: matters
    for a bridge in Russia (the community list, refreshed daily). */
@@ -2776,7 +2776,9 @@ async function nodeWl(){
   if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) + (+(r.ip.net.split("/")[1] || 32) < 17 ? " " + t("wlWide") : "") : t("wlIpNo", { ip })));
   if (r.domain && r.domain.listed !== null) out.push(part(r.domain.listed, r.domain.listed ? t("wlSniYes", { d:sni })
     : t("wlSniNo", { d:sni }) + (r.domain.near.length ? " " + t("wlSniNear", { l:r.domain.near.join(", ") }) : "")));
-  box.innerHTML = `${esc(t("wlHead", { d:new Date(r.list.date * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "ru-RU") }))} ${out.join(" · ")}`;
+  const day = (x) => new Date(x * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "ru-RU");
+  const head = r.list.oldest ? t("wlHeadSrc", { d:day(r.list.date), o:day(r.list.oldest), n:day(r.list.newest) }) : t("wlHead", { d:day(r.list.date) });
+  box.innerHTML = `<a href="${esc(r.list.source)}" target="_blank" rel="noopener" style="color:inherit">${esc(head)}</a> ${out.join(" · ")}`;
 }
 const CDN_PROVS = [["timeweb", "Timeweb"], ["yandex", "Яндекс (Yandex Cloud CDN)"], ["selectel", "Selectel"], ["vk", "VK Cloud"], ["cdnvideo", "CDNvideo / Beget"]];
 async function nodeCdnCheck(btn){
