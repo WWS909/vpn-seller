@@ -1041,7 +1041,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeCdnConnectHint:"IP узла CDN из белого списка. Приложение подключается к нему, а имя сайта (SNI) и Host остаются доменом CDN. Нужно, когда домен CDN ведёт на адреса не из списка. «Проверить CDN» пройдёт через этот адрес.",
   wlHead:"Белый список (сообщество, {d}):", wlIpYes:"IP {ip} в списке ({net}).", wlIpNo:"IP {ip} нет в списке — как мост для белых списков не подойдёт.",
   wlSniYes:"SNI {d} в списке.", wlSniNo:"SNI {d} нет в списке — МегаФон, который проверяет имя сайта, может не пропустить.", wlSniNear:"В списке есть: {l}.",
-  wlNoList:"Белый список пока не скачан (нет доступа к GitHub).",
+  wlNoList:"Белый список пока не скачан (нет доступа к GitHub).", wlWide:"Подсеть очень широкая — это слабый признак, проверьте с телефона.",
   cdnStep_wl_ok:"Адрес CDN ({nets}) и домен {host} есть в белом списке: при белых списках на мобильном CDN должен открываться.",
   cdnStep_wl_sni:"Адрес CDN в белом списке ({nets}), а домена {host} в нём нет. У операторов, которые смотрят только адрес, будет работать; у тех, что проверяют и имя сайта (по наблюдениям — МегаФон), может не пройти.",
   cdnStep_wl_ip:"Адресов CDN ({ips}) нет в белом списке: когда на мобильном включены белые списки, этот CDN не откроется. Без белых списков работает. Адреса — те, что видит магазин; в других городах CDN может давать другие.",
@@ -1560,7 +1560,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeCdnConnectHint:"A CDN node's IP that is on the white list. The app connects to it; the site name (SNI) and Host stay the CDN domain. Needed when the CDN domain leads to unlisted addresses. \"Check the CDN\" goes through this address.",
   wlHead:"White list (community, {d}):", wlIpYes:"IP {ip} is listed ({net}).", wlIpNo:"IP {ip} is not listed: no use as a bridge for the whitelists.",
   wlSniYes:"SNI {d} is listed.", wlSniNo:"SNI {d} is not listed: MegaFon, which checks the site name, may block it.", wlSniNear:"Listed: {l}.",
-  wlNoList:"The white list is not downloaded yet (no access to GitHub).",
+  wlNoList:"The white list is not downloaded yet (no access to GitHub).", wlWide:"The network is very wide: a weak sign, check from a phone.",
   cdnStep_wl_ok:"The CDN address ({nets}) and the domain {host} are on the white list: the CDN should open on mobile under the whitelists.",
   cdnStep_wl_sni:"The CDN address is on the white list ({nets}), the domain {host} is not. Operators that check only the address will let it through; those that check the site name too (MegaFon, as observed) may not.",
   cdnStep_wl_ip:"The CDN addresses ({ips}) are not on the white list: while mobile internet runs on the whitelists, this CDN will not open. Without the whitelists it works. These are the addresses the shop sees; elsewhere the CDN may give others.",
@@ -2745,7 +2745,7 @@ async function nodeWl(){
   if (!r.list || !r.list.ok){ box.textContent = t("wlNoList"); return; }
   const part = (ok, txt) => `<span style="color:${ok ? "var(--ok)" : "var(--warn)"}">${esc(txt)}</span>`;
   const out = [];
-  if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) : t("wlIpNo", { ip })));
+  if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) + (+(r.ip.net.split("/")[1] || 32) < 20 ? " " + t("wlWide") : "") : t("wlIpNo", { ip })));
   if (r.domain && r.domain.listed !== null) out.push(part(r.domain.listed, r.domain.listed ? t("wlSniYes", { d:sni })
     : t("wlSniNo", { d:sni }) + (r.domain.near.length ? " " + t("wlSniNear", { l:r.domain.near.join(", ") }) : "")));
   box.innerHTML = `${esc(t("wlHead", { d:new Date(r.list.date * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "ru-RU") }))} ${out.join(" · ")}`;
