@@ -2745,7 +2745,7 @@ async function nodeWl(){
   if (!r.list || !r.list.ok){ box.textContent = t("wlNoList"); return; }
   const part = (ok, txt) => `<span style="color:${ok ? "var(--ok)" : "var(--warn)"}">${esc(txt)}</span>`;
   const out = [];
-  if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) + (+(r.ip.net.split("/")[1] || 32) < 20 ? " " + t("wlWide") : "") : t("wlIpNo", { ip })));
+  if (r.ip && r.ip.listed !== null) out.push(part(r.ip.listed, r.ip.listed ? t("wlIpYes", { ip, net:r.ip.net }) + (+(r.ip.net.split("/")[1] || 32) < 17 ? " " + t("wlWide") : "") : t("wlIpNo", { ip })));
   if (r.domain && r.domain.listed !== null) out.push(part(r.domain.listed, r.domain.listed ? t("wlSniYes", { d:sni })
     : t("wlSniNo", { d:sni }) + (r.domain.near.length ? " " + t("wlSniNear", { l:r.domain.near.join(", ") }) : "")));
   box.innerHTML = `${esc(t("wlHead", { d:new Date(r.list.date * 1000).toLocaleDateString(LANG === "en" ? "en-GB" : "ru-RU") }))} ${out.join(" · ")}`;
