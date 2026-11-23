@@ -23,7 +23,7 @@ from urllib.parse import quote, unquote
 
 from sqlalchemy.orm import Session
 
-from . import core
+from . import core, routing
 from .config import settings as env
 from .models import GB, Device, Server, User, now
 from .providers import ClientSpec, PanelError, normalize_url, panel_for
@@ -622,6 +622,12 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
             user.connected_at = now()           # the funnel: a client really connected
             db.commit()
 
+    # Split routing for Happ / INCY (app/routing.py): in a header; a long
+    # profile goes as a line of the body instead, which they read too.
+    route = routing.header(db, {k.lower(): v for k, v in headers.items()}.get("user-agent", ""))
+    if route and len(route) > routing.MAX_HEADER:
+        links, route = [route] + links, None
+
     body = base64.b64encode("\n".join(links).encode()).decode()
     out_headers = {
         "profile-title": "base64:" + base64.b64encode(brand.encode()).decode(),
@@ -636,6 +642,8 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
     if support.startswith("http"):
         out_headers["support-url"] = support
     out_headers["profile-web-page-url"] = env.public_url + "/app"
+    if route:
+        out_headers["routing"] = route
     return body, out_headers
 
 

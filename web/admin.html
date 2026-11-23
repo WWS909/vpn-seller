@@ -1089,6 +1089,14 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   apHwid:"передаёт ID устройства — считается в лимите", apNoHwid:"ID устройства не передаёт — в лимит не попадает", apFirst:"предлагается первым",
   apUp:"Выше", apOne:"Нужно хотя бы одно приложение",
   ipLimit:"Лимит IP на панелях", ipLimitN:"Дублировать лимит устройств в limitIp 3x-ui. Нужен fail2ban на сервере.",
+  rtT:"Маршрутизация", rtLead:"Приложение само решает, какие сайты открывать напрямую, а какие через VPN. Профиль приходит с подпиской и обновляется вместе с ней.",
+  rtMode:"Что отправлять", rt_none:"Ничего (как сейчас)", rt_whitelist:"Белый список напрямую", rt_ru:"Все российские сайты напрямую", rt_custom:"Свой профиль", rt_off:"Выключить у всех",
+  rtH_none:"Приложения клиентов работают со своими настройками.",
+  rtH_whitelist:"Напрямую идут только сайты из белого списка мобильных операторов (Госуслуги, банки, VK, Яндекс и т. п.), всё остальное — через VPN. Подходит для обхода белых списков: меньше трафика через сервер и мост или CDN, банки видят российский адрес.",
+  rtH_ru:"Напрямую идут все российские сайты. Хорошо для домашнего интернета. Когда на мобильном включены белые списки, российский сайт вне списка напрямую не откроется — для обхода лучше «Белый список».",
+  rtH_custom:"Вставьте свой профиль Happ: JSON или ссылку happ://routing/…",
+  rtH_off:"Отключает маршрутизацию в приложениях клиентов, если раньше её включали. Весь трафик снова идёт через VPN.",
+  rtCustom:"Профиль", rtCustomHint:"Формат Happ (happ.su → dev docs → routing). Обязателен Name. Ссылку happ:// или incy:// можно вставить как есть.",
   subHours:"Интервал обновления подписки, ч", remindDays:"Напоминать за, дней (0 — не напоминать)",
   adminLink:"Кнопка панели в приложении", alAll:"всем", alAdmins:"только ADMIN_TELEGRAM_IDS", alNone:"никому",
   giftsOn:"Подарки", reviewsOn:"Отзывы",
@@ -1592,6 +1600,14 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   apHwid:"sends a device ID — counted in the limit", apNoHwid:"does not send a device ID — not counted in the limit", apFirst:"suggested first",
   apUp:"Up", apOne:"Keep at least one app",
   ipLimit:"IP limit on panels", ipLimitN:"Mirror the device limit into 3x-ui limitIp. Needs fail2ban on the server.",
+  rtT:"Routing", rtLead:"The app itself decides which sites open directly and which go through the VPN. The profile comes with the subscription and is refreshed with it.",
+  rtMode:"What to send", rt_none:"Nothing (as now)", rt_whitelist:"White list directly", rt_ru:"All Russian sites directly", rt_custom:"Own profile", rt_off:"Turn off for everyone",
+  rtH_none:"Customers' apps keep their own settings.",
+  rtH_whitelist:"Only sites on the mobile operators' white list (Gosuslugi, banks, VK, Yandex and so on) go directly, everything else through the VPN. Made for whitelist bypass: less traffic through the server and the bridge or CDN, banks see a Russian address.",
+  rtH_ru:"Every Russian site goes directly. Good for home internet. While a mobile network keeps only the white list open, a Russian site outside it will not open directly; for bypass pick «White list».",
+  rtH_custom:"Paste your own Happ profile: JSON or a happ://routing/… link.",
+  rtH_off:"Turns routing off in customers' apps if it was on before. All traffic goes through the VPN again.",
+  rtCustom:"Profile", rtCustomHint:"Happ format (happ.su → dev docs → routing). Name is required. A happ:// or incy:// link can be pasted as it is.",
   subHours:"Subscription refresh interval, h", remindDays:"Remind before end, days (0 — never)",
   adminLink:"Admin button in the app", alAll:"everyone", alAdmins:"ADMIN_TELEGRAM_IDS only", alNone:"nobody",
   giftsOn:"Gifts", reviewsOn:"Reviews",
@@ -3247,6 +3263,13 @@ async function pSettings(){
         ${["all", "admins", "none"].map(k => `<option value="${k}" ${v.admin_link === k ? "selected" : ""}>${esc(t({ all:"alAll", admins:"alAdmins", none:"alNone" }[k]))}</option>`).join("")}</select></div>
       <div style="margin-top:8px">${f("sub_update_hours", t("subHours"), "", "number", 'min="1"')}</div>
     </div>
+    <div class="card"><h3>${esc(t("rtT"))}<span class="mini">Happ, INCY</span></h3>
+      <div class="hint" style="margin-bottom:8px">${esc(t("rtLead"))}</div>
+      <div class="field"><label>${esc(t("rtMode"))}</label><select data-k="happ_routing" id="rtMode" onchange="rtHelp()">
+        ${["", "whitelist", "ru", "custom", "off"].map(k => `<option value="${k}" ${v.happ_routing === k ? "selected" : ""}>${esc(t("rt_" + (k || "none")))}</option>`).join("")}</select>
+        <div class="hint" id="rtHint"></div></div>
+      <div class="field" id="rtCustom"><label>${esc(t("rtCustom"))}</label><textarea data-k="happ_routing_custom" rows="6" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:12px" placeholder='{"Name": "…", "DirectSites": ["geosite:category-ru"]}'>${esc(v.happ_routing_custom)}</textarea>
+        <div class="hint">${esc(t("rtCustomHint"))}</div></div></div>
     <div class="card" id="appsCard"><h3>${esc(t("apT"))}</h3>
       <div class="hint" style="margin-bottom:6px">${esc(t("apHint"))}</div>
       <input type="hidden" data-k="connect_apps" id="appsVal" value="${esc(v.connect_apps)}">
@@ -3283,7 +3306,7 @@ async function pSettings(){
       ${e.nalog.on ? `<button class="btn ghost sm" onclick="checkNalog(this)">${ic("i-check2", "xs")}${esc(t("rcCheck"))}</button>
         <span id="rcRes" class="usub" style="margin-left:8px"></span>` : ""}
     </div></div></div>`;
-  APPS_ALL = d.apps || []; drawApps(); chLoad(v); loadBackups(); loadBlacklist();
+  APPS_ALL = d.apps || []; drawApps(); rtHelp(); chLoad(v); loadBackups(); loadBlacklist();
 }
 async function loadBlacklist(){
   let d; try { d = await api("/blacklist"); } catch (e){ return; }
@@ -3339,6 +3362,11 @@ function toggleApp(k){
   if (on.includes(k)){ if (on.length === 1) return toast(t("apOne")); on = on.filter(x => x !== k); }
   else on.push(k);
   $("appsVal").value = on.join(","); drawApps();
+}
+function rtHelp(){
+  const m = $("rtMode"); if (!m) return;
+  $("rtHint").textContent = t("rtH_" + (m.value || "none"));
+  $("rtCustom").style.display = m.value === "custom" ? "" : "none";
 }
 function moveApp(k){
   const on = appsOn(), i = on.indexOf(k);

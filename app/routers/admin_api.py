@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session
 
-from .. import access, auth, billing, clients, core, notify, payments
+from .. import access, auth, billing, clients, core, notify, payments, routing
 from ..config import settings as env
 from ..db import get_db
 from ..models import (GB, Broadcast, SupportMessage, Device, Gift, Log, Payout, Plan, Promo, Review,
@@ -1678,6 +1678,13 @@ def save_settings(data: dict, db: Session = Depends(get_db), admin=A):
             value = value.strip()[:120]           # Telegram's limit for the short description
         if key in ("bot_desc_ru", "bot_desc_en"):
             value = value.strip()[:512]           # and for the description
+        if key == "happ_routing" and value not in routing.MODES:
+            raise HTTPException(400, "happ_routing: " + " | ".join(m or '""' for m in routing.MODES))
+        if key == "happ_routing_custom" and value.strip():
+            try:
+                value = json.dumps(routing.parse_custom(value), ensure_ascii=False, indent=2)
+            except ValueError as e:
+                raise HTTPException(400, "happ_routing_custom: " + str(e))
         if key == "channel_mode" and value not in ("off", "trial", "all"):
             raise HTTPException(400, "channel_mode: off | trial | all")
         if key == "channel_id":

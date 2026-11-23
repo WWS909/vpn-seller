@@ -12,6 +12,7 @@ The shop reads this file to tell the owner what is new.
 - Hints for Timeweb and Yandex: the origin is the server's IP without HTTPS (with Timeweb switch off "Use HTTPS connection for the origin"), port 80.
 - Before applying settings the server checks the new config with the real Xray and that the port is free, so a mistake can no longer cut every customer off. When ufw is on, the CDN port is opened by itself.
 - A bridge in a chain reaches its exit over Reality only; the CDN way in is never used for that.
+- Routing for Happ and INCY: Settings → Routing. The shop sends a profile with the subscription, and the app itself opens some sites directly and the rest through the VPN. "White list directly" is for whitelist bypass: Gosuslugi, banks, VK, Yandex and the other sites on the white list skip the server, so less paid traffic through a CDN or a bridge, and banks see a Russian address. "All Russian sites directly" is for home internet. An own profile (JSON or a happ://routing/… link) can be pasted, or routing turned off for everyone. Site lists come from roscomvpn (hydraponique), rebuilt daily. Other apps do not get the profile.
 - Server agent 1.2.0. Update it with the Update button in the Node window — the CDN section appears after that.
 - The CDN settings are adapted from WEB PANEL PROXY 2.9.1 (MIT), see THIRD-PARTY-NOTICES.md.
 
