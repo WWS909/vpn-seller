@@ -265,7 +265,10 @@ class NodePanel:
             ib = by_id.get(tag)
             if not ib or not ib.get("enable") or (want and tag not in want):
                 continue
-            out.append(share_link(ib, spec.uuid, self.host, f"{name} · {TAG_NAMES[tag]}".strip(" ·")))
+            # The keys point to the node's own name when it has one (a
+            # domain: moving to a new address is one DNS change).
+            out.append(share_link(ib, spec.uuid, info.get("link_host") or self.host,
+                                  f"{name} · {TAG_NAMES[tag]}".strip(" ·")))
         return out
 
     # ------------------------------------------------------------ server control

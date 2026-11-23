@@ -765,6 +765,7 @@ class Node:
         chain = s.get("chain")
         return {
             "agent": VERSION, "xray": xray_version(), "host": s.get("host", ""),
+            "link_host": s.get("link_host", ""),
             "role": "bridge" if chain else "exit",
             "inbounds": inbounds,
             "chain": ({k: chain[k] for k in ("address", "port", "network", "sni")} if chain else None),
@@ -914,6 +915,14 @@ class Node:
                 if host and not HOST_RE.match(host):
                     raise AgentError("bad host")
                 s["host"] = host
+            if "link_host" in body:
+                # The name customers' keys point to (a domain whose A record
+                # is this server). A new white address then is one DNS change,
+                # not new keys for everybody.
+                lh = str(body["link_host"] or "").strip().lower().rstrip(".")
+                if lh and not (CDN_HOST_RE.match(lh) or IPV4_RE.match(lh)):
+                    raise AgentError("bad key address: a domain name or an IPv4 address")
+                s["link_host"] = lh
             # Xray must accept the new config before the running one is
             # touched: a bad one would take every customer offline.
             check_config(build_config(s))

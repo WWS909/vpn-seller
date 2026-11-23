@@ -1022,7 +1022,7 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
 NODE_KEYS = {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
              "cdn_enabled", "cdn_provider", "cdn_host", "cdn_port", "cdn_new_path", "cdn_connect",
              "xhttp_port", "xhttp_path", "xhttp_mode", "block_torrent", "ru_direct",
-             "block_private", "host"}
+             "block_private", "host", "link_host"}
 
 
 def _node(db: Session, server_id: int) -> Server:

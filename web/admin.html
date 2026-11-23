@@ -1039,6 +1039,8 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeNoChain:"— нет, это обычный выходной сервер —", nodeChainApply:"Применить", nodeChainOn:"Цепочка включена", nodeChainOff:"Цепочка выключена",
   nodeCdnConnect:"Адрес подключения (необязательно)", nodeCdnConnectPh:"пусто — домен CDN",
   nodeCdnConnectHint:"IP узла CDN из белого списка. Приложение подключается к нему, а имя сайта (SNI) и Host остаются доменом CDN. Нужно, когда домен CDN ведёт на адреса не из списка. «Проверить CDN» пройдёт через этот адрес.",
+  nodeLinkHost:"Адрес в ключах (необязательно)",
+  nodeLinkHostHint:"Домен, который указывает на этот сервер (A-запись). Ключи клиентов будут вести на домен, а не на IP. Нашли новый белый адрес — поменяйте A-запись, и ключи продолжат работать без замены. После сохранения клиенты получат новые ключи при обновлении подписки.",
   reachT:"Откуда подключаются клиенты", reach_hour:"За час", reach_day:"За сутки", reachNone:"никого",
   op_mts:"МТС", op_megafon:"МегаФон", op_beeline:"Билайн", op_t2:"Т2", op_rostelecom:"Ростелеком", op_other:"другие",
   reachHint:"Число клиентов по сетям операторов (мобильный и домашний интернет вместе). Если при белых списках через мост идут клиенты МегаФона — МегаФон его пропускает; если все операторы есть, а одного нет — этот режет. Адреса клиентов сервер держит только в памяти, сюда приходят лишь итоги. Сети операторов:",
@@ -1561,6 +1563,8 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeNoChain:"— none, a plain exit server —", nodeChainApply:"Apply", nodeChainOn:"Chain on", nodeChainOff:"Chain off",
   nodeCdnConnect:"Connect address (optional)", nodeCdnConnectPh:"empty: the CDN domain",
   nodeCdnConnectHint:"A CDN node's IP that is on the white list. The app connects to it; the site name (SNI) and Host stay the CDN domain. Needed when the CDN domain leads to unlisted addresses. \"Check the CDN\" goes through this address.",
+  nodeLinkHost:"Address in keys (optional)",
+  nodeLinkHostHint:"A domain pointing at this server (an A record). Customers' keys will lead to the domain instead of the IP. Found a new white address: change the A record and the keys keep working. After saving, customers get the new keys when their subscription refreshes.",
   reachT:"Where customers connect from", reach_hour:"Last hour", reach_day:"Last day", reachNone:"nobody",
   op_mts:"MTS", op_megafon:"MegaFon", op_beeline:"Beeline", op_t2:"T2", op_rostelecom:"Rostelecom", op_other:"others",
   reachHint:"Customers by operator networks (mobile and home internet together). If MegaFon customers come through a bridge under the white lists, MegaFon lets it through; if every operator is there but one, that one cuts it. The server keeps customers' addresses in memory only; only the totals come here. Operator networks:",
@@ -2704,6 +2708,8 @@ async function nodeModal(id){
       <div class="field"><label>Fingerprint</label><select id="nFp">${["chrome", "firefox", "safari", "edge", "ios", "android", "random"].map(f =>
         `<option ${tcp.fp === f ? "selected" : ""}>${f}</option>`).join("")}</select></div></div>
     <div class="hint" id="nWl" style="margin:-4px 0 10px"></div>
+    ${i.link_host !== undefined ? `<div class="field"><label>${esc(t("nodeLinkHost"))}</label><input id="nLinkHost" placeholder="${esc(i.host || "bridge.example.ru")}" value="${esc(i.link_host)}">
+      <div class="hint">${esc(t("nodeLinkHostHint"))}</div></div>` : ""}
     <div class="rowtg"><div><div class="rt">VLESS Reality XHTTP</div><div class="rs">${esc(t("nodeXhttpHint"))}</div></div>${tgl("nXh", xh.enable)}</div>
     <div class="two"><div class="field"><label>${esc(t("nodePort"))} XHTTP</label><input id="nXhPort" type="number" min="1" max="65535" value="${xh.port}"></div>
       <div class="field"><label>${esc(t("nodePath"))}</label><input id="nXhPath" value="${esc(xh.path || "/")}"></div></div>
@@ -2826,6 +2832,10 @@ async function nodeSave(btn, newKeys){
     block_torrent:tglv("nTor"), ru_direct:tglv("nRu") };
   const had = { sni:tcp.sni, fp:tcp.fp, tcp_enabled:tcp.enable, tcp_port:tcp.port, xhttp_enabled:xh.enable,
     xhttp_port:xh.port, xhttp_path:xh.path, block_torrent:!!i.options.block_torrent, ru_direct:!!i.options.ru_direct };
+  if (i.link_host !== undefined){
+    want.link_host = val("nLinkHost").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+    had.link_host = i.link_host || "";
+  }
   if (cdn){
     Object.assign(want, { cdn_enabled:tglv("nCdn"), cdn_provider:val("nCdnProv"), cdn_port:+val("nCdnPort"),
       cdn_host:val("nCdnHost").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0],

@@ -695,3 +695,24 @@ def test_customer_networks_become_operators(client, admin, agents):
 def test_operator_table(ip, op):
     from app import operators
     assert operators.operator(ip) == op
+
+
+def test_keys_can_point_to_a_domain(agents):
+    """A bridge's keys may lead to a domain: a new white address for the
+    server is then one DNS change, not new keys for everybody."""
+    from app.providers import PanelError
+    from urllib.parse import urlsplit
+    a, _ = agents
+    p = _panel(a)
+    spec = _spec("tg4242")
+    p.ensure(spec)
+    try:
+        with pytest.raises(PanelError, match="bad key address"):
+            p.settings({"link_host": "bridge example.ru"})
+        assert p.settings({"link_host": "Bridge.Example.RU."})["link_host"] == "bridge.example.ru"
+        hosts = {urlsplit(x).hostname for x in p.links(spec) if "security=reality" in x}
+        assert hosts == {"bridge.example.ru"}
+    finally:
+        assert p.settings({"link_host": ""})["link_host"] == ""
+        p.delete(spec)
+    assert {urlsplit(x).hostname for x in p.links(spec)} == {"127.0.0.1"}
