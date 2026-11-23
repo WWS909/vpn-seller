@@ -6,6 +6,8 @@ web server stays responsive while panels are slow.
 from __future__ import annotations
 
 import asyncio
+import json
+from urllib.parse import urlsplit
 
 from sqlalchemy.orm import Session
 
@@ -273,11 +275,37 @@ def job_tg_only(db: Session) -> None:
 
 def job_whitelist(db: Session) -> None:
     """The mobile white list (app/whitelist.py), once a day, for shops with
-    servers of their own: the Node window checks bridges and CDNs by it."""
+    servers of their own: the Node window checks bridges and CDNs by it.
+    A server whose address was on the list and is not any more (the lists
+    shrink: whole hosting pools leave them) — the admins hear of it."""
     from . import whitelist
     from .models import Server
-    if db.query(Server.id).filter(Server.kind == "node").first():
-        whitelist.refresh()
+    from .providers.node import parse_connect
+    nodes = db.query(Server).filter(Server.kind == "node").all()
+    if not nodes:
+        return
+    whitelist.refresh()
+    seen = core.get_json(db, "whitelist_seen", {})
+    if not isinstance(seen, dict):
+        seen = {}
+    now = {}
+    for s in nodes:
+        try:
+            host = urlsplit(parse_connect(s.url)[0]).hostname or ""
+        except Exception:  # noqa: BLE001 — a broken line is the servers page's business
+            continue
+        r = whitelist.check_ip(host)
+        if r["listed"] is None:
+            continue                    # no list or not IPv4: nothing to compare
+        now[str(s.id)] = bool(r["listed"])
+        if seen.get(str(s.id)) is True and not r["listed"]:
+            notify.admins(f"Белый список: адреса {host} больше нет в нём — {s.name} как мост может перестать "
+                          f"работать на мобильном. / White list: {host} ({s.name}) is no longer on it.")
+        elif seen.get(str(s.id)) is False and r["listed"]:
+            notify.admins(f"Белый список: адрес {host} ({s.name}) появился в нём. / "
+                          f"White list: {host} ({s.name}) is on it now.")
+    if now != seen:
+        core.put(db, "whitelist_seen", json.dumps(now))
 
 
 def job_blacklist(db: Session) -> None:

@@ -98,3 +98,30 @@ def test_no_copy_no_answer(client, monkeypatch):
     assert whitelist.check_ip("95.167.10.7")["listed"] is None
     assert whitelist.check_domain("ya.ru")["listed"] is None
     whitelist._mem.update(tried=0.0)
+
+
+def test_admins_hear_when_a_bridge_leaves_the_list(client, db, wl, monkeypatch):
+    from app import core, jobs, notify
+    from app.models import Server
+    said = []
+    monkeypatch.setattr(notify, "admins", said.append)
+    s = Server(name="Мост", country="RU", kind="node", url="https://188.72.103.9:8443/#" + "a" * 64,
+               api_token="t")
+    db.add(s)
+    db.add(Server(name="Panel", kind="3xui", url="https://95.167.10.7:2053/"))      # not a node: not watched
+    db.commit()
+    jobs.job_whitelist(db)
+    assert said == [] and core.get_json(db, "whitelist_seen", {}) == {str(s.id): True}
+
+    whitelist, _ = wl
+    (whitelist._dir() / whitelist.FILES["cidr"]).write_text("10.0.0.0/8\n")     # the bridge's network left
+    whitelist._mem.update(loaded=0.0)
+    jobs.job_whitelist(db)
+    assert len(said) == 1 and "188.72.103.9" in said[0] and "больше нет" in said[0]
+    jobs.job_whitelist(db)
+    assert len(said) == 1                                    # told once, not every day
+
+    (whitelist._dir() / whitelist.FILES["cidr"]).write_text(CIDR)
+    whitelist._mem.update(loaded=0.0)
+    jobs.job_whitelist(db)
+    assert len(said) == 2 and "появился" in said[1]
