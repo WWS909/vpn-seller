@@ -3,7 +3,7 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
-## 1.10.0 — 2026-11-22
+## 1.11.0 — 2026-11-29
 - A way in through a CDN on an own server: past the whitelists without a bridge in Russia. The phone connects to a Russian CDN, and the CDN fetches the traffic from your server, which can be abroad. Turn it on in the Node window → Way in through a CDN: pick the CDN (Timeweb, Yandex, Selectel, VK Cloud, CDNvideo/Beget), enter the resource domain the CDN gave you, and customers get one more key, "CDN", in their subscription.
 - Each CDN gets its own XHTTP settings, matching what its edge lets through (GET only, header and request size limits). With Timeweb the client asks for a "file", `…/api/v2/sync/stream/index.json`: the CDN forwards such a URL, and the server takes it under the shared path.
 - The server gives the CDN its traffic over plain HTTP on a chosen port (80 by default): no domain or certificate is needed on the server. The Node window says what to set as the origin in the CDN dashboard.
@@ -20,6 +20,18 @@ The shop reads this file to tell the owner what is new.
 - Routing for Happ and INCY: Settings → Routing. The shop sends a profile with the subscription, and the app itself opens some sites directly and the rest through the VPN. "White list directly" is for whitelist bypass: Gosuslugi, banks, VK, Yandex and the other sites on the white list skip the server, so less paid traffic through a CDN or a bridge, and banks see a Russian address. "All Russian sites directly" is for home internet. An own profile (JSON or a happ://routing/… link) can be pasted, or routing turned off for everyone. Site lists come from roscomvpn (hydraponique), rebuilt daily. Other apps do not get the profile.
 - Server agent 1.2.0. Update it with the Update button in the Node window — the CDN section appears after that.
 - The CDN settings are adapted from WEB PANEL PROXY 2.9.1 (MIT), see THIRD-PARTY-NOTICES.md.
+
+## 1.10.1 — 2026-11-23
+- Fixed: on PostgreSQL the shop owner's app opened with "the server answered 500", and the admin link was gone from the profile. The "no end" date of the owner's access did not fit the database; now it does, and if anything goes wrong with the owner's access the app opens anyway.
+
+## 1.10.0 — 2026-11-23
+- The free trial right on the home screen: a "Try for free" button next to "Choose a plan". When someone takes the trial, the days count up big in the middle of the screen with confetti, and the screen updates by itself — no need to reopen the app.
+- The app reads its state again when someone comes back from the bot, a channel or a payment page, and without a subscription also every 20 seconds: access given by the bot, an admin or a late payment shows up without a manual refresh.
+- Telegram's wide button at the bottom ("Choose a plan") is gone: the screens have their own buttons, and this one appeared on one tab and hid on the next, making the menu jump on every switch.
+- The header with the logo and profile is lower.
+- The owner's access: whoever's Telegram ID was given at install has a subscription with no end, no device and no traffic limit, on every server. It is not a plan — it cannot be bought, it is in no list and not counted as a customer; in the app the owner sees "∞" instead of days.
+- Moving customers in from a panel: Servers → "Move customers in". The shop reads the customers from 3x-ui, Marzban or Remnawave (the panel is not changed). Those with a Telegram ID get the subscription in the shop at once; for the rest the shop makes personal links — the days go to whoever opens the link, once. Exactly the days and traffic left are moved; a longer subscription in the shop is kept.
+- Two new styles: "Poster" (a Swiss poster: no cards, heavy rules, a huge figure of days) and "Notebook" (squared paper, hand-drawn outlines, handwritten titles, a highlighter). Two new home pictures: "Northern lights" and "Taiga".
 
 ## 1.9.1 — 2026-11-22
 - An own server installs even when GitHub does not open from it (it happens with some hosters). The installer takes Xray from GitHub first and, failing that, from the shop: the shop keeps a copy of Xray and hands it to its servers. The file is checked against the release checksum.
