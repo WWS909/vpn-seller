@@ -31,7 +31,7 @@ SECTION_OF = {
     "users": "people", "referrals": "people", "payouts": "people", "broadcasts": "people",
     "audiences": "people", "reviews": "people", "blacklist": "people",
     "support": "support",
-    "servers": "system", "theme": "system", "brand": "system", "templates": "system",
+    "servers": "system", "whitelist": "system", "theme": "system", "brand": "system", "templates": "system",
     "settings": "system", "logs": "system", "backups": "system", "emergency": "system",
     "diagnostics": "system", "probe": "system", "dpicheck": "system", "bot": "system",
     "channel": "system",

@@ -41,6 +41,8 @@ DEFAULTS: dict[str, str] = {
     "connect_apps": "happ,v2raytun,incy,onexray,karing,hiddify",  # VPN apps offered, first is suggested
     "panel_ip_limit": "0",             # also push the device limit as limitIp to panels
     "sub_update_hours": "12",
+    "happ_routing": "",                # routing pushed to Happ/INCY: "" | ru | whitelist | custom | off (app/routing.py)
+    "happ_routing_custom": "",         # the owner's profile when happ_routing is custom: JSON
     "admin_link": "all",               # who sees the admin entry in the app: all | admins | none
     "reviews_enabled": "1",
     "review_reward_days": "0",

@@ -11,7 +11,9 @@ It is kept as url = https://1.2.3.4:23456/#<fingerprint> and api_token =
 TOKEN. The agent's certificate is its own (no domain needed); the shop
 checks its fingerprint on every connection instead of a CA.
 
-Inbounds are tags: "vless-tcp" and "vless-xhttp". None picked = all.
+Inbounds are tags: "vless-tcp", "vless-xhttp" and "vless-cdn" (the way in
+through a Russian CDN: the app talks TLS to the CDN's name, the CDN fetches
+from the node over HTTP). None picked = all that are on.
 
 A bridge (the chain for the whitelists) is a node that sends everything on
 to another node, the exit: link_chain() sets that up from the shop.
@@ -33,7 +35,9 @@ from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 from .xui import VISION, ClientSpec, PanelError
 
-TAGS = ("vless-xhttp", "vless-tcp")          # the order keys are given in
+TAGS = ("vless-xhttp", "vless-tcp", "vless-cdn")   # the order keys are given in
+REALITY_TAGS = ("vless-xhttp", "vless-tcp")         # what a bridge can use to reach its exit
+TAG_NAMES = {"vless-xhttp": "XHTTP", "vless-tcp": "TCP", "vless-cdn": "CDN"}
 AGENT_FILE = Path(__file__).resolve().parents[2] / "scripts" / "vpn-seller-node.py"
 _release: tuple[float, str, str] | None = None
 
@@ -206,9 +210,11 @@ class NodePanel:
         return v
 
     def inbounds(self) -> list[dict]:
+        # The CDN way in is listed once it is set up (a domain and on).
         return [{k: ib.get(k) for k in ("id", "remark", "protocol", "port", "enable", "network",
                                         "security", "clients")}
-                for ib in self.info().get("inbounds") or []]
+                for ib in self.info().get("inbounds") or []
+                if ib.get("id") != "vless-cdn" or ib.get("enable")]
 
     def online(self) -> int | None:
         return int(self.info(fresh=True).get("online") or 0)
@@ -259,8 +265,10 @@ class NodePanel:
             ib = by_id.get(tag)
             if not ib or not ib.get("enable") or (want and tag not in want):
                 continue
-            out.append(share_link(ib, spec.uuid, self.host,
-                                  f"{name} · {'XHTTP' if tag == 'vless-xhttp' else 'TCP'}".strip(" ·")))
+            # The keys point to the node's own name when it has one (a
+            # domain: moving to a new address is one DNS change).
+            out.append(share_link(ib, spec.uuid, info.get("link_host") or self.host,
+                                  f"{name} · {TAG_NAMES[tag]}".strip(" ·")))
         return out
 
     # ------------------------------------------------------------ server control
@@ -290,6 +298,8 @@ class NodePanel:
 
 
 def share_link(ib: dict, uid: str, host: str, remark: str) -> str:
+    if ib.get("id") == "vless-cdn":
+        return cdn_link(ib, uid, remark)
     q = {"type": "xhttp" if ib.get("network") == "xhttp" else "tcp",
          "security": "reality", "encryption": "none",
          "pbk": ib.get("pbk", ""), "fp": ib.get("fp") or "chrome",
@@ -301,6 +311,111 @@ def share_link(ib: dict, uid: str, host: str, remark: str) -> str:
         q["flow"] = ib.get("flow") or VISION
     h = f"[{host}]" if ":" in host else host
     return f"vless://{uid}@{h}:{int(ib['port'])}?{urlencode(q, quote_via=quote)}#{quote(remark)}"
+
+
+def cdn_link(ib: dict, uid: str, remark: str) -> str:
+    """The way in through a CDN: TLS to the CDN's own name; the XHTTP framing
+    the CDN lets through travels in "extra" (Xray share-link format)."""
+    q = {"type": "xhttp", "security": "tls", "encryption": "none",
+         "sni": ib.get("sni") or ib["address"], "host": ib.get("host") or ib["address"],
+         "fp": ib.get("fp") or "chrome", "alpn": ib.get("alpn") or "h2",
+         "path": ib.get("path") or "/", "mode": ib.get("mode") or "packet-up"}
+    if ib.get("extra"):
+        q["extra"] = json.dumps(ib["extra"], ensure_ascii=True, separators=(",", ":"))
+    return f"vless://{uid}@{ib['address']}:{int(ib.get('port') or 443)}?" \
+           f"{urlencode(q, quote_via=quote)}#{quote(remark)}"
+
+
+CACHE_HEADERS = ("x-cache", "cache-status", "x-cache-status", "x-proxy-cache", "cdn-cache",
+                 "x-cdn-cache", "x-cache-lookup")
+
+
+def _probe(method: str, url: str, timeout: float, name: str = "") -> tuple[int | None, dict, str]:
+    """One plain request: (status, headers, error). Xray answers 400 on its
+    own XHTTP path (a request without a session) and 404 anywhere else —
+    that tells "it reached our server" from "it reached something".
+    `name`: the URL holds a CDN node's address, and this is the CDN name
+    for TLS (SNI, certificate) and the Host header — as the app does it."""
+    import httpx
+    hdrs = {"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"}
+    ext = {}
+    if name:
+        hdrs["Host"], ext["sni_hostname"] = name, name
+    try:
+        with httpx.Client(timeout=timeout, follow_redirects=False, verify=True, headers=hdrs) as c:
+            r = c.request(method, url, content=b"0" if method == "POST" else None, extensions=ext)
+            return r.status_code, {k.lower(): v for k, v in r.headers.items()}, ""
+    except httpx.HTTPError as e:
+        return None, {}, (e.__class__.__name__ + (f": {e}" if str(e) else ""))[:160]
+
+
+def _cached(headers: dict) -> bool:
+    for k in CACHE_HEADERS:
+        v = str(headers.get(k, "")).lower()
+        # Yandex's preset puts random padding into X-Cache itself: only a
+        # real cache verdict counts.
+        if v.split(",")[0].strip().startswith(("hit", "stale")) or "; hit" in v:
+            return True
+    age = str(headers.get("age", "")).strip()
+    return age.isdigit() and int(age) > 0
+
+
+def cdn_check(server, timeout: float = 8.0) -> dict:
+    """Walk the way a customer's request takes, from the shop: the node
+    answers on its origin port, the CDN name resolves, the CDN brings the
+    request to the node, nothing is cached, and (Selectel) POST passes.
+    Every step is {"step", "ok", ...details}; the admin page words them."""
+    import secrets
+    p = NodePanel(server, timeout=timeout)
+    info = p.info(fresh=True)
+    cdn = next((ib for ib in info.get("inbounds") or [] if ib.get("id") == "vless-cdn"), None)
+    if not cdn:
+        raise PanelError("the server's agent is too old for a CDN — update it first")
+    origin = cdn.get("origin") or {}
+    host, port = str(cdn.get("host") or cdn.get("address") or ""), int(origin.get("port") or 80)
+    if not host or not origin.get("on"):
+        raise PanelError("turn the CDN way in on and enter its domain first")
+    steps = []
+
+    node_ip = str(info.get("host") or p.host)
+    h = f"[{node_ip}]" if ":" in node_ip else node_ip
+    code, _hdr, err = _probe("GET", f"http://{h}:{port}{origin.get('path')}?_={secrets.token_hex(4)}", timeout)
+    steps.append({"step": "origin", "ok": code == 400, "code": code, "error": err,
+                  "url": f"http://{h}:{port}"})
+
+    # The app connects to the CDN name, or to a CDN node picked by hand
+    # (`address` differs from `host` then); TLS and Host are the CDN name.
+    addr = str(cdn.get("address") or host)
+    try:
+        ips = sorted({a[4][0] for a in socket.getaddrinfo(addr, 443, proto=socket.IPPROTO_TCP)})
+        steps.append({"step": "dns", "ok": True, "ips": ips[:4]})
+    except OSError as e:
+        steps.append({"step": "dns", "ok": False, "error": e.__class__.__name__})
+        return {"ok": False, "steps": steps, "host": host}
+
+    name = host if addr != host else ""
+    target = (f"[{addr}]" if ":" in addr else addr) if name else host
+    url = f"https://{target}{cdn.get('path')}"
+    code, hdr, err = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout, name)
+    steps.append({"step": "cdn", "ok": code == 400, "code": code, "error": err})
+    if code is not None:
+        code2, hdr2, _e = _probe("GET", f"{url}?_={secrets.token_hex(6)}", timeout, name)
+        steps.append({"step": "cache", "ok": not (_cached(hdr) or _cached(hdr2))})
+    if cdn.get("provider") == "selectel" and code == 400:
+        code, _hdr, err = _probe("POST", f"{url}?_={secrets.token_hex(6)}", timeout, name)
+        steps.append({"step": "post", "ok": code == 400, "code": code, "error": err})
+    # The white list: does the phone on mobile internet reach this CDN at
+    # all. Only a hint ("soft"): the CDN may give other addresses elsewhere,
+    # and the list is the community's, not the operators'.
+    from .. import whitelist
+    listed = [r for r in (whitelist.check_ip(ip) for ip in ips[:4]) if r["listed"] is not None]
+    if listed:
+        dom = whitelist.check_domain(host)
+        steps.append({"step": "wl", "soft": True, "ok": any(r["listed"] for r in listed) and bool(dom["listed"]),
+                      "ip_ok": any(r["listed"] for r in listed), "sni_ok": bool(dom["listed"]),
+                      "nets": [r["net"] for r in listed if r["listed"]], "ips": ips[:4]})
+    return {"ok": all(s["ok"] for s in steps if not s.get("soft")), "steps": steps, "host": host,
+            "provider": cdn.get("provider")}
 
 
 def link_chain(bridge, exit_server, timeout: float = 20.0) -> dict:
@@ -316,7 +431,7 @@ def link_chain(bridge, exit_server, timeout: float = 20.0) -> dict:
     if xinfo.get("role") == "bridge":
         raise PanelError("the exit server is itself a bridge — pick a plain one")
     by_id = {ib.get("id"): ib for ib in xinfo.get("inbounds") or []}
-    ib = next((by_id[t] for t in TAGS if by_id.get(t, {}).get("enable")), None)
+    ib = next((by_id[t] for t in REALITY_TAGS if by_id.get(t, {}).get("enable")), None)
     if not ib:
         raise PanelError("the exit server has no way in turned on")
     uid = str(uuidlib.uuid4())

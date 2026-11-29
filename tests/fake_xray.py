@@ -85,6 +85,10 @@ def main(argv):
             print(json.dumps({"stat": stat}))
         elif sub == "statsgetallonlineusers":
             print(json.dumps({"users": [f"user>>>{e}>>>online" for e in s.get("online", [])]}))
+        elif sub == "statsonlineiplist" and "-all" in argv:
+            # the shape of Xray 26: {"users": [{"email", "ips": [{"ip", "lastSeen"}]}]}
+            print(json.dumps({"users": [{"email": e, "ips": [{"ip": ip, "lastSeen": 1795427747} for ip in ips]}
+                                        for e, ips in s.get("online_ips", {}).items()]}, indent=4))
         else:
             return 1
     else:

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session
 
-from .. import access, auth, billing, clients, core, notify, payments
+from .. import access, auth, billing, clients, core, notify, payments, routing
 from ..config import settings as env
 from ..db import get_db
 from ..models import (GB, Broadcast, SupportMessage, Device, Gift, Log, Payout, Plan, Promo, Review,
@@ -1021,8 +1021,9 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
 
 # ---------------------------------------------------------------- VPN Seller Node
 NODE_KEYS = {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
+             "cdn_enabled", "cdn_provider", "cdn_host", "cdn_port", "cdn_new_path", "cdn_connect",
              "xhttp_port", "xhttp_path", "xhttp_mode", "block_torrent", "ru_direct",
-             "block_private", "host"}
+             "block_private", "host", "link_host"}
 
 
 def _node(db: Session, server_id: int) -> Server:
@@ -1052,6 +1053,11 @@ def node_info(server_id: int, db: Session = Depends(get_db), _=A):
     except PanelError as e:
         return {"ok": False, "error": str(e), "others": others}
     latest = nodes.agent_release()[0]
+    # Customers' networks become operators here; the networks themselves
+    # do not leave the shop's server.
+    from .. import operators
+    info = dict(info)
+    info["reach"] = operators.summary(info.pop("networks", None))
     return {"ok": True, "info": info, "others": others, "latest": latest,
             "outdated": nodes.older(info.get("agent", ""), latest)}
 
@@ -1084,6 +1090,30 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
     _keys_changed(s.id)
     core.audit(db, "Node settings", admin, f"{s.name}: {', '.join(sorted(clean))}")
     return {"ok": True, "info": info}
+
+
+@router.get("/whitelist")
+def whitelist_check(ip: str = "", domain: str = "", _=A):
+    """Is an address / a site on the mobile operators' white list
+    (the community list, app/whitelist.py)."""
+    from .. import whitelist
+    whitelist.refresh_soon()
+    out = {"list": whitelist.info(), "hints": whitelist.sni_hints()}
+    if ip:
+        out["ip"] = whitelist.check_ip(ip)
+    if domain:
+        out["domain"] = whitelist.check_domain(domain)
+    return out
+
+
+@router.post("/servers/{server_id}/node/cdn-check")
+def node_cdn_check(server_id: int, db: Session = Depends(get_db), _=A):
+    """Follow a customer's request through the CDN to the node, from here."""
+    s = _node(db, server_id)
+    try:
+        return nodes.cdn_check(s)
+    except PanelError as e:
+        raise HTTPException(400, str(e))
 
 
 class ChainBody(BaseModel):
@@ -1723,6 +1753,13 @@ def save_settings(data: dict, db: Session = Depends(get_db), admin=A):
             value = value.strip()[:120]           # Telegram's limit for the short description
         if key in ("bot_desc_ru", "bot_desc_en"):
             value = value.strip()[:512]           # and for the description
+        if key == "happ_routing" and value not in routing.MODES:
+            raise HTTPException(400, "happ_routing: " + " | ".join(m or '""' for m in routing.MODES))
+        if key == "happ_routing_custom" and value.strip():
+            try:
+                value = json.dumps(routing.parse_custom(value), ensure_ascii=False, indent=2)
+            except ValueError as e:
+                raise HTTPException(400, "happ_routing_custom: " + str(e))
         if key == "channel_mode" and value not in ("off", "trial", "all"):
             raise HTTPException(400, "channel_mode: off | trial | all")
         if key == "channel_id":

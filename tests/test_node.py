@@ -280,6 +280,163 @@ def test_settings_change_sni_ports_and_keys(agents):
     assert next(i for i in p.info(fresh=True)["inbounds"] if i["id"] == "vless-tcp")["port"] == 443
 
 
+def test_cdn_way_in_keys_and_settings(agents):
+    """The way in through a Russian CDN: plain-HTTP XHTTP on the node, a
+    TLS key to the CDN's name for the customer, framing per provider."""
+    a, b = agents
+    from app.providers import PanelError
+    from app.providers.node import link_chain, unlink_chain
+    p = _panel(a)
+    cdn = next(i for i in p.info(fresh=True)["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["enable"] is False and cdn["provider"] == "timeweb"
+    assert not any(i["tag"] == "vless-cdn" for i in a.config()["inbounds"])
+    with pytest.raises(PanelError, match="CDN domain first"):
+        p.settings({"cdn_enabled": True})
+    with pytest.raises(PanelError, match="bad CDN domain"):
+        p.settings({"cdn_enabled": True, "cdn_host": "bad host;"})
+    port = _free_port()
+    info = p.settings({"cdn_enabled": True, "cdn_host": "https://Abc123.cdn.twcstorage.ru/", "cdn_port": port})
+    cdn = next(i for i in info["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["enable"] and cdn["address"] == "abc123.cdn.twcstorage.ru" and cdn["origin"]["port"] == port
+    # Timeweb: the client asks for a file-like URL under the server path
+    assert cdn["origin"]["path"].endswith("/api/v2/sync/stream")
+    assert cdn["path"] == cdn["origin"]["path"] + "/index.json"
+    ib = next(i for i in a.config()["inbounds"] if i["tag"] == "vless-cdn")
+    assert ib["port"] == port and ib["listen"] == "0.0.0.0" and ib["streamSettings"]["security"] == "none"
+    xs = ib["streamSettings"]["xhttpSettings"]
+    assert xs["path"] == cdn["origin"]["path"] and xs["sessionIDPlacement"] == "query"
+
+    spec = _spec("tg558")
+    p.ensure(spec)
+    assert a.xray()["users"]["vless-cdn"]["tg558"] == spec.uuid
+    links = p.links(spec)
+    assert len(links) == 3
+    u = urlsplit(links[2])
+    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+    assert u.hostname == "abc123.cdn.twcstorage.ru" and u.port == 443 and u.username == spec.uuid
+    assert q["type"] == "xhttp" and q["security"] == "tls" and q["alpn"] == "h2"
+    assert q["sni"] == q["host"] == "abc123.cdn.twcstorage.ru" and "pbk" not in q
+    assert q["path"] == cdn["path"] and q["mode"] == "packet-up"
+    extra = json.loads(q["extra"])
+    assert extra == cdn["extra"] and extra["uplinkHTTPMethod"] == "GET"
+    assert unquote(u.fragment) == "🇱🇻 Latvia · CDN"
+
+    # a CDN node picked by hand: the app connects to its IP, TLS name and Host stay the CDN's
+    with pytest.raises(PanelError, match="bad CDN address"):
+        p.settings({"cdn_connect": "1.2.3.4; rm"})
+    cdn = next(i for i in p.settings({"cdn_connect": "188.72.103.9"})["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["address"] == "188.72.103.9" and cdn["host"] == cdn["sni"] == "abc123.cdn.twcstorage.ru"
+    u = urlsplit(p.links(spec)[2])
+    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+    assert u.hostname == "188.72.103.9" and q["sni"] == q["host"] == "abc123.cdn.twcstorage.ru"
+    cdn = next(i for i in p.settings({"cdn_connect": ""})["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["address"] == "abc123.cdn.twcstorage.ru"
+
+    with pytest.raises(PanelError, match="different ports"):
+        p.settings({"cdn_port": 443})
+    # another CDN, another framing; the server takes both upload styles
+    info = p.settings({"cdn_provider": "selectel"})
+    cdn = next(i for i in info["inbounds"] if i["id"] == "vless-cdn")
+    assert cdn["path"].endswith("/upload.m3u8") and cdn["extra"]["uplinkHTTPMethod"] == "POST"
+    xs = next(i for i in a.config()["inbounds"] if i["tag"] == "vless-cdn")["streamSettings"]["xhttpSettings"]
+    assert xs["mode"] == "auto" and "uplinkHTTPMethod" not in xs
+    old_root = cdn["origin"]["path"].rsplit("/", 1)[0]
+    cdn = next(i for i in p.settings({"cdn_new_path": True})["inbounds"] if i["id"] == "vless-cdn")
+    assert not cdn["origin"]["path"].startswith(old_root)
+
+    # a bridge reaches its exit over Reality, never over the exit's CDN way in
+    link_chain(_server(b, 7201), _server(a, 7202))
+    assert b.config()["outbounds"][0]["streamSettings"]["security"] == "reality"
+    unlink_chain(_server(b, 7201), [_server(a, 7202)])
+
+    p.delete(spec)
+    p.settings({"cdn_enabled": False})
+    assert not any(i["tag"] == "vless-cdn" for i in a.config()["inbounds"])
+
+
+def test_cdn_check_walks_the_way_and_names_each_problem(agents, monkeypatch):
+    a, _ = agents
+    from app.providers import PanelError
+    from app.providers import node as nodes
+    p = _panel(a)
+    p.settings({"cdn_enabled": True, "cdn_host": "abc.selcdn.net", "cdn_port": _free_port(),
+                "cdn_provider": "selectel"})
+    real = nodes.socket.getaddrinfo
+    monkeypatch.setattr(nodes.socket, "getaddrinfo", lambda host, *x, **k: [
+        (nodes.socket.AF_INET, nodes.socket.SOCK_STREAM, 6, "", ("92.223.1.1", 443))]
+        if host == "abc.selcdn.net" else real(host, *x, **k))
+    answers, seen = {}, []
+    try:
+        _cdn_check_cases(a, nodes, answers, seen, monkeypatch)
+    finally:
+        p.settings({"cdn_enabled": False})
+    with pytest.raises(PanelError, match="turn the CDN way in on"):
+        nodes.cdn_check(_server(a))
+
+
+def _cdn_check_cases(a, nodes, answers, seen, monkeypatch):
+    def fake(method, url, timeout, name=""):
+        seen.append((method, url))
+        return answers["origin"] if url.startswith("http://") else answers[method]
+    monkeypatch.setattr(nodes, "_probe", fake)
+
+    answers.update(origin=(400, {}, ""), GET=(400, {"x-cache": "MISS"}, ""), POST=(400, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    assert r["ok"] and [s["step"] for s in r["steps"]] == ["origin", "dns", "cdn", "cache", "post"]
+    assert seen[0][1].startswith("http://127.0.0.1:") and "/upload.m3u8?_=" in seen[0][1]
+    assert seen[1][1].startswith("https://abc.selcdn.net/assets/")
+    assert seen[1][1] != seen[2][1]                      # a fresh query each time: no cache hit by chance
+
+    answers.update(GET=(502, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    assert not r["ok"] and next(s for s in r["steps"] if s["step"] == "cdn")["code"] == 502
+    answers.update(GET=(400, {"x-cache": "HIT from edge"}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "cache")["ok"]
+    answers.update(GET=(400, {}, ""), POST=(405, {}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "post")["ok"]
+    answers.update(origin=(None, {}, "ConnectTimeout"), POST=(400, {}, ""))
+    assert not next(s for s in nodes.cdn_check(_server(a))["steps"] if s["step"] == "origin")["ok"]
+    # The white list: a soft step, there only when the shop has the list,
+    # never failing the check on its own.
+    from app import whitelist
+    monkeypatch.setattr(whitelist, "check_ip", lambda ip: {"ip": ip, "listed": ip == "92.223.1.1", "net": "92.223.1.0/24"})
+    monkeypatch.setattr(whitelist, "check_domain", lambda d: {"domain": d, "listed": False, "near": []})
+    answers.update(origin=(400, {}, ""))
+    r = nodes.cdn_check(_server(a))
+    wl = r["steps"][-1]
+    assert r["ok"] and wl["step"] == "wl" and wl["soft"] and wl["ip_ok"] and not wl["sni_ok"] and not wl["ok"]
+    assert wl["nets"] == ["92.223.1.0/24"] and wl["ips"] == ["92.223.1.1"]
+    monkeypatch.setattr(whitelist, "check_ip", lambda ip: {"ip": ip, "listed": None, "net": None})
+    assert "wl" not in [s["step"] for s in nodes.cdn_check(_server(a))["steps"]]
+
+    # through a CDN node picked by hand: the request goes to its IP with the CDN name
+    names = []
+    monkeypatch.setattr(nodes, "_probe", lambda method, url, timeout, name="": names.append((url, name)) or
+                        ((400, {}, "") if url.startswith("http://") else answers[method]))
+    _panel(a).settings({"cdn_connect": "92.223.9.9"})
+    try:
+        r = nodes.cdn_check(_server(a))
+    finally:
+        _panel(a).settings({"cdn_connect": ""})
+    assert r["ok"] and r["host"] == "abc.selcdn.net"
+    assert next(s for s in r["steps"] if s["step"] == "dns")["ips"] == ["92.223.9.9"]
+    assert names[1][0].startswith("https://92.223.9.9/assets/") and names[1][1] == "abc.selcdn.net"
+    # the Yandex preset's random padding lives in X-Cache: not a cache verdict
+    assert not nodes._cached({"x-cache": "?_rupl=2o13htZN7LzS4EML"}) and nodes._cached({"age": "12"})
+
+
+def test_old_node_state_gets_the_cdn_part():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bn_agent_upgrade", AGENT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    old = {"inbounds": {"tcp": {"enabled": True, "port": 443},
+                        "xhttp": {"enabled": True, "port": 8443, "path": "/x", "mode": "auto"}}}
+    st = mod.upgrade_state(old)
+    assert st["inbounds"]["cdn"]["enabled"] is False and mod.CDN_ROOT_RE.match(st["inbounds"]["cdn"]["root"])
+    assert mod.enabled_tags(st) == ["vless-tcp", "vless-xhttp"]
+
+
 def test_chain_bridge_to_exit(agents):
     a, b = agents
     from app.providers import PanelError
@@ -500,3 +657,62 @@ def test_shop_keeps_xray_for_servers_without_github(client, env, monkeypatch):
     fake_get.up = True
     monkeypatch.setattr(nodefiles, "_get", lambda url, limit: dgst if url.endswith(".dgst") else b"tampered")
     assert client.get("/node-files/Xray-linux-arm64-v8a.zip").status_code == 503
+
+
+def test_customer_networks_become_operators(client, admin, agents):
+    """The node keeps customers' networks (/24) in memory only; the shop
+    shows operators: the real test of a bridge under the white lists."""
+    a, _ = agents
+    p = _panel(a)
+    a.poke(online_ips={"tg9": ["2.59.80.5", "176.59.0.9", "10.1.2.3", "127.0.0.1"],
+                       "tg8": ["2.59.80.77"], "tg7": ["8.8.8.8", "2a00:1fa0:4:5::1"]})
+    p._call("POST", "/api/poll", {})
+    a.poke(online_ips={})
+    info = p.info(fresh=True)
+    nets = info["networks"]
+    assert nets["hour"] == {"2.59.80.0/24": 2, "176.59.0.0/24": 1, "8.8.8.0/24": 1, "2a00:1fa0:4::/48": 1}
+    assert nets["day"] == nets["hour"]
+    text = json.dumps(info)
+    assert "2.59.80.5" not in text and "10.1.2" not in text           # no full or private addresses
+    assert "2.59.80" not in (a.dir / "state" / "state.json").read_text()   # and nothing on disk
+
+    from app import operators
+    r = operators.summary(nets)
+    assert r["hour"] == {"mts": 2, "t2": 1, "other": 2} and r["credit"]["url"] == "https://db-ip.com"
+    assert operators.summary(None) is None and operators.summary({"hour": {"x": "y"}})["hour"] == {}
+
+    # in the shop: operators reach the Node window, the networks stay behind
+    sid = client.post("/api/admin/servers", headers=admin, json={
+        "name": "Bridge", "country": "RU", "kind": "node", "url": a.line}).json()["id"]
+    d = client.get(f"/api/admin/servers/{sid}/node", headers=admin).json()
+    assert d["ok"] and d["info"]["reach"]["day"]["mts"] == 2 and "networks" not in d["info"]
+    assert "2.59.80" not in json.dumps(d)
+
+
+@pytest.mark.parametrize("ip,op", [("2.59.80.5", "mts"), ("213.87.0.1", "mts"), ("83.149.0.1", "megafon"),
+                                   ("176.59.0.1", "t2"), ("95.167.10.7", "rostelecom"), ("8.8.8.8", "other"),
+                                   ("2a00::/48", "other"), ("junk", "other")])
+def test_operator_table(ip, op):
+    from app import operators
+    assert operators.operator(ip) == op
+
+
+def test_keys_can_point_to_a_domain(agents):
+    """A bridge's keys may lead to a domain: a new white address for the
+    server is then one DNS change, not new keys for everybody."""
+    from app.providers import PanelError
+    from urllib.parse import urlsplit
+    a, _ = agents
+    p = _panel(a)
+    spec = _spec("tg4242")
+    p.ensure(spec)
+    try:
+        with pytest.raises(PanelError, match="bad key address"):
+            p.settings({"link_host": "bridge example.ru"})
+        assert p.settings({"link_host": "Bridge.Example.RU."})["link_host"] == "bridge.example.ru"
+        hosts = {urlsplit(x).hostname for x in p.links(spec) if "security=reality" in x}
+        assert hosts == {"bridge.example.ru"}
+    finally:
+        assert p.settings({"link_host": ""})["link_host"] == ""
+        p.delete(spec)
+    assert {urlsplit(x).hostname for x in p.links(spec)} == {"127.0.0.1"}

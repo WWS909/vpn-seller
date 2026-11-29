@@ -399,7 +399,8 @@ def screen_node(db: Session, lang: str, server_id: int) -> tuple[str, list]:
     latest = nodes.agent_release()[0]
     sysm = i.get("system") or {}
     pct = lambda a, b: f"{round(100 * (a or 0) / b)}%" if b else "—"  # noqa: E731
-    ways = ", ".join(f"{'XHTTP' if ib['id'] == 'vless-xhttp' else 'TCP'} :{ib['port']}"
+    ways = ", ".join(f"CDN {ib.get('address', '')}" if ib["id"] == "vless-cdn"
+                     else f"{nodes.TAG_NAMES.get(ib['id'], ib['id'])} :{ib['port']}"
                      for ib in i.get("inbounds") or [] if ib.get("enable")) or "—"
     text = _t(lang, "node", flag=(flag + " ") if flag else "", name=E(s.name),
               role=_t(lang, "node_bridge", exit=E(exit_name)) if i.get("role") == "bridge" else _t(lang, "node_exit"),

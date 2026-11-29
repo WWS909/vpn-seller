@@ -3,6 +3,24 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.11.0 — 2026-11-29
+- A way in through a CDN on an own server: past the whitelists without a bridge in Russia. The phone connects to a Russian CDN, and the CDN fetches the traffic from your server, which can be abroad. Turn it on in the Node window → Way in through a CDN: pick the CDN (Timeweb, Yandex, Selectel, VK Cloud, CDNvideo/Beget), enter the resource domain the CDN gave you, and customers get one more key, "CDN", in their subscription.
+- Each CDN gets its own XHTTP settings, matching what its edge lets through (GET only, header and request size limits). With Timeweb the client asks for a "file", `…/api/v2/sync/stream/index.json`: the CDN forwards such a URL, and the server takes it under the shared path.
+- The server gives the CDN its traffic over plain HTTP on a chosen port (80 by default): no domain or certificate is needed on the server. The Node window says what to set as the origin in the CDN dashboard.
+- A "Check the CDN" button in the Node window: the shop walks a customer's request itself — does the server answer the CDN on its port, does the CDN domain resolve, do requests through the CDN reach the server, does the CDN cache answers, and for Selectel, does POST pass. For each problem it says what to fix in the CDN dashboard.
+- When the CDN is turned on for a server sold without a traffic limit, the window warns: the CDN charges by the gigabyte, so keep it on a separate server marked "Whitelist bypass".
+- Hints for Timeweb and Yandex: the origin is the server's IP without HTTPS (with Timeweb switch off "Use HTTPS connection for the origin"), port 80.
+- Before applying settings the server checks the new config with the real Xray and that the port is free, so a mistake can no longer cut every customer off. When ufw is on, the CDN port is opened by itself.
+- A bridge in a chain reaches its exit over Reality only; the CDN way in is never used for that.
+- A Telegram note when your VPN Seller Node server's address leaves the white list (or gets on it). The shop compares the addresses daily against the fresh merge.
+- "Address in keys" in the Node window (optional): a domain pointing at the server. Customers' keys lead to the domain instead of the IP, so moving a bridge to a new white address is one A-record change, no new keys.
+- "Where customers connect from" in the Node window: how many customers came in the last hour and day from the networks of MTS, MegaFon, Beeline, T2 and Rostelecom. A live test of a bridge under the white lists: which operator lets it through and which cuts it. The server keeps addresses in memory only, cut to /24, and gives the shop totals alone. Needs agent 1.2.0 and an Xray with statsonlineiplist (2026 versions).
+- A check against the mobile operators' white list (the community merge ancored/ru-mobile-whitelist: eight public sources minus networks already dropped from the white list; the shop downloads it once a day when it has servers of its own). Under the SNI field of the Node window: is the server's IP on the list, is the mask site, and if it is not, which names of the same site are. "Check the CDN" now says whether the CDN addresses and domain are listed: without that the CDN will not open on mobile under the whitelists. The SNI field suggests big Russian sites from the list.
+- A "connect address" for the CDN way in (optional): a CDN node's IP that is on the white list. The key goes to that address while the site name and Host stay the CDN domain, for when the CDN domain gives unlisted addresses. "Check the CDN" walks the same way.
+- Routing for Happ and INCY: Settings → Routing. The shop sends a profile with the subscription, and the app itself opens some sites directly and the rest through the VPN. "White list directly" is for whitelist bypass: Gosuslugi, banks, VK, Yandex and the other sites on the white list skip the server, so less paid traffic through a CDN or a bridge, and banks see a Russian address. "All Russian sites directly" is for home internet. An own profile (JSON or a happ://routing/… link) can be pasted, or routing turned off for everyone. Site lists come from roscomvpn (hydraponique), rebuilt daily. Other apps do not get the profile.
+- Server agent 1.2.0. Update it with the Update button in the Node window — the CDN section appears after that.
+- The CDN settings are adapted from WEB PANEL PROXY 2.9.1 (MIT), see THIRD-PARTY-NOTICES.md.
+
 ## 1.10.1 — 2026-11-23
 - Fixed: on PostgreSQL the shop owner's app opened with "the server answered 500", and the admin link was gone from the profile. The "no end" date of the owner's access did not fit the database; now it does, and if anything goes wrong with the owner's access the app opens anyway.
 
