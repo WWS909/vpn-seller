@@ -418,6 +418,8 @@ def look(db: Session) -> dict:
         "cards": _pick(core.get(db, "cards"), CARDS, "solid"),
         "layout": _pick(core.get(db, "layout"), LAYOUTS, "classic"),
         "home": _pick(core.get(db, "home"), HOMES, "classic"),
+        "home_locations": core.get(db, "home_locations") != "0",
+        "home_shortcuts": core.get(db, "home_shortcuts") != "0",
         "enter": _pick(core.get(db, "enter"), ENTERS, "rise"),
         "top": _pick(core.get(db, "top"), TOPS, "auto"),
         "top_color": core.get(db, "top_color") if HEX.match(core.get(db, "top_color") or "") else "",
@@ -449,6 +451,8 @@ def html_attrs(lk: dict) -> str:
             f' data-motion="{lk["motion"]}" data-effect="{lk["effect"]}"'
             f' data-cards="{lk.get("cards", "solid")}" data-splash="{lk.get("splash_kind", "auto")}"'
             f' data-layout="{lk.get("layout", "classic")}" data-home="{lk.get("home", "classic")}"'
+            f' data-home-locations="{int(lk.get("home_locations", True))}"'
+            f' data-home-shortcuts="{int(lk.get("home_shortcuts", True))}"'
             f' data-enter="{lk.get("enter", "rise")}" data-top="{_top_kind(lk)}" data-art="{_art_kind(lk)}"'
             f' data-buttons="{lk.get("buttons", "auto")}"')
 
@@ -525,6 +529,8 @@ def preview(params: dict) -> dict:
             "cards": _pick(str(params.get("cards")), CARDS, "solid"),
             "layout": _pick(str(params.get("layout")), LAYOUTS, "classic"),
             "home": _pick(str(params.get("home")), HOMES, "classic"),
+            "home_locations": "0" if str(params.get("home_locations")) == "0" else "1",
+            "home_shortcuts": "0" if str(params.get("home_shortcuts")) == "0" else "1",
             "enter": _pick(str(params.get("enter")), ENTERS, "rise"),
             "buttons": _pick(str(params.get("buttons")), BUTTONS, "auto"),
             "top": _top_kind(lk_top), "art": _art_kind(lk_top),

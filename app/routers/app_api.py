@@ -159,6 +159,14 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     history = (db.query(Transaction)
                .filter(Transaction.user_id == user.id, Transaction.status == "success")
                .order_by(Transaction.id.desc()).limit(20).all())
+    subscription_preparing = db.query(Transaction.id).filter(
+        Transaction.user_id == user.id,
+        Transaction.kind == "purchase",
+        Transaction.amount > 0,
+        Transaction.gateway.is_distinct_from("test"),
+        Transaction.status.in_(("paid", "processing")),
+        (Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"),
+    ).first() is not None
     from .. import team
     is_admin = user.tg_id in env.admin_telegram_ids or team.member(db, user.tg_id) is not None
     link_rule = core.get(db, "admin_link")
@@ -172,6 +180,7 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
         "lang": user.lang or core.lang_of(tg.get("language_code")),
         "active": user.is_active,
         "has_subscription": user.has_subscription,
+        "subscription_preparing": subscription_preparing,
         "blocked": bool(user.is_blocked),
         "traffic_blocked": bool(user.traffic_blocked),
         "expires_at": user.expires_at or 0,

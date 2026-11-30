@@ -66,11 +66,13 @@ DEFAULTS: dict[str, str] = {
     "theme_mode": "auto",               # auto (as in Telegram) | dark | light
     "logo": "",                         # set by uploading a file, not by this form
     "logo_info": "",                    # what the logo is like (shape, colour), worked out on upload
-    "tagline_ru": "",                   # the line under "Choose your access" on home
+    "tagline_ru": "",                   # the text above the purchase action on home
     "tagline_en": "",
     "font": "unbounded",                # a font pair from app/theme.py FONTS
     "layout": "classic",                # the style of the surfaces: app/theme.py LAYOUTS
     "home": "classic",                  # what the home screen is built around: app/theme.py HOMES
+    "home_locations": "1",
+    "home_shortcuts": "1",
     "enter": "rise",                    # how the blocks come in: app/theme.py ENTERS
     "top": "auto",                      # the header bar with the logo: app/theme.py TOPS
     "top_color": "",                    # its colour when top is "custom": #RRGGBB
