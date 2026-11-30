@@ -3,6 +3,11 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.11.0 — 2026-11-30
+- When a payment is confirmed and the VPN server has yet to grant access, the mini app shows the payment status even after reopening. The screen refreshes automatically when the subscription is ready.
+- The admin panel offers four design presets: Minimal, Poster, Ticket, and Notebook. Each sets a different home screen, accent, font, and button style.
+- Locations and quick actions can be hidden on the home screen independently. The live preview shows those changes and custom home screen copy as you edit.
+
 ## 1.10.1 — 2026-11-23
 - Fixed: on PostgreSQL the shop owner's app opened with "the server answered 500", and the admin link was gone from the profile. The "no end" date of the owner's access did not fit the database; now it does, and if anything goes wrong with the owner's access the app opens anyway.
 
