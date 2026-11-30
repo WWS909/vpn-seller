@@ -681,6 +681,9 @@ body.enter .meter i{animation:grow 1.1s .45s cubic-bezier(.16,1,.3,1) both}
 
 /* ------------------------------ tiles ------------------------------ */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+:root[data-home-locations="0"] #s-home .tiles{grid-template-columns:minmax(0,1fr)}
+:root[data-home-locations="0"] #homeLocations,
+:root[data-home-shortcuts="0"] #homeShortcuts{display:none}
 .tile{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r);
       padding:15px var(--pad);text-align:left;width:100%;
       display:flex;flex-direction:column;justify-content:flex-start}   /* both tiles line up at the top */
@@ -871,15 +874,17 @@ button.row:active{opacity:.6}
 .fine{color:var(--txt-3);font-size:12px;text-align:center;margin-top:12px;line-height:1.5}
 
 /* ------------------------------ bill ------------------------------ */
-.bill{text-align:center;padding:26px var(--pad)}
-.bill .ic{width:64px;height:64px;margin:0 auto 18px;border-radius:calc(var(--r) + 3px);background:var(--card-2);
-          border:1px solid var(--line);display:grid;place-items:center;color:var(--sig-txt)}
-.bill .over{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt-3)}
-.bill h2{font-family:var(--font-d);font-weight:500;font-size:24px;margin:9px 0 18px;
-         letter-spacing:-.02em}
-.bill h2 i{color:var(--sig-txt);font-style:normal}
-.bill .amt{font-family:var(--font-d);font-weight:300;font-size:42px;letter-spacing:-.03em}
-.bill .note{color:var(--txt-3);font-size:12.5px;margin-top:10px;line-height:1.5}
+.bill{padding:10px 0 4px}
+.bill h2{font-family:var(--font-d);font-weight:600;font-size:24px;margin:0 32px 12px 0;line-height:1.2}
+.bill .amt{font-size:26px;font-weight:650;letter-spacing:-.02em}
+.bill .note{color:var(--txt-2);font-size:14px;margin:4px 0 16px;line-height:1.45}
+.bill .wait{justify-content:flex-start;color:var(--txt-2);font-size:14px;line-height:1.45}
+.bill .wait i{flex:none}
+.purchase-status{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin:0 0 16px;display:flex;gap:12px;align-items:flex-start;color:var(--txt)}
+.purchase-status svg{flex:none;color:var(--sig-txt);margin-top:2px}
+.purchase-status h2{font-family:var(--font-b);font-size:16px;font-weight:650;line-height:1.3;margin:0}
+.purchase-status p{font-size:14px;line-height:1.45;color:var(--txt-2);margin:4px 0 0}
 .wait{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--txt-3);
       font-size:12.5px;margin-top:14px}
 .wait i{width:6px;height:6px;border-radius:50%;background:var(--sig);animation:pulse 1.2s infinite}
@@ -2187,6 +2192,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
    ============================================================ */
 #homeAlt{display:none}
 :root[data-home]:not([data-home="classic"]) #s-home :is(.head,.hero,.tiles,#secTraffic){display:none}
+:root #s-home.awaiting-subscription > :is(.head,.hero,.tiles,#homeAlt,#homeDeal){display:none}
 :root[data-home]:not([data-home="classic"]) #homeAlt{display:block}
 :root[data-home]:not([data-home="classic"]) #s-home .sec h3{text-transform:none;letter-spacing:0;font-size:13px;color:var(--txt-2);padding:0 4px}
 .ha-grp{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r);overflow:hidden}
@@ -2206,6 +2212,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .ha-ans p{color:var(--txt-2);font-size:15px;margin-top:8px;text-wrap:pretty}
 .ha-ans p .warn{color:var(--bad)}
 .ha-acts{display:grid;gap:8px}
+.ha-acts + .hc-devices{margin-top:12px}
 /* B — the term */
 .hb-cal{padding:16px}
 .hb-cal .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -2776,6 +2783,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="ticket"] :is(.row,.ha-row,.loc,.hc-dev) + :is(.row,.ha-row,.loc,.hc-dev)::before{transform:none;
   background:repeating-linear-gradient(90deg,var(--perf) 0 6px,transparent 6px 11px)}
 :root[data-layout="ticket"] .hero{background:var(--card)}
+:root[data-layout="ticket"] .purchase-status{mask:var(--notch);border:0;padding-inline:20px}
 :root[data-layout="ticket"] :is(.days b,.tile .v,.hb-cal .hd b,.total b,.bill .amt){font-family:var(--font-d);font-weight:600;letter-spacing:-.03em}
 :root[data-layout="ticket"] .days b{font-size:48px}
 :root[data-layout="ticket"] .tile + .tile{position:relative}
@@ -2839,6 +2847,8 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   background:none !important;border:0 !important;border-top:var(--rule) solid var(--line) !important;border-radius:0 !important;box-shadow:none !important}
 :root[data-layout="swiss"] :is(.card,.ha-grp,.hb-cal,.trial,.deal){padding-left:0;padding-right:0}
 :root[data-layout="swiss"] .hero{padding-top:14px}
+:root[data-layout="swiss"] .purchase-status{border:0;border-block-start:var(--rule) solid var(--line);padding-inline:0}
+:root[data-layout="swiss"] .purchase-status h2{font-family:var(--font-d);font-weight:800}
 :root[data-layout="swiss"] .hero .row1{margin-bottom:2px}
 :root[data-layout="swiss"] .days{display:flex;flex-direction:column;align-items:flex-start;gap:0}
 :root[data-layout="swiss"] .days b{font-family:var(--font-d);font-weight:800;font-size:104px;line-height:.86;letter-spacing:-.06em;margin-left:-4px}
@@ -2927,6 +2937,8 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   background:var(--card) !important;border:1.5px solid var(--pencil) !important;border-radius:var(--hand) !important;box-shadow:none !important}
 :root[data-layout="notebook"] :is(.tile + .tile,.plan:nth-child(2n),.pay:nth-child(2n),.ha-grp + .ha-grp){border-radius:var(--hand2) !important}
 :root[data-layout="notebook"] .hero{transform:rotate(-.6deg)}
+:root[data-layout="notebook"] .purchase-status{border:1.5px solid var(--pencil);border-radius:var(--hand)}
+:root[data-layout="notebook"] .purchase-status h2{font-family:var(--font-d);font-size:24px}
 :root[data-layout="notebook"] .tile{transform:rotate(.5deg)}
 :root[data-layout="notebook"] .tile + .tile{transform:rotate(-.7deg)}
 /* the days and the chosen price: a highlighter stroke */
@@ -2963,7 +2975,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="notebook"] .meter{height:12px;border-radius:var(--hand);background:var(--card);box-shadow:inset 0 0 0 1.5px var(--pencil)}
 :root[data-layout="notebook"] .meter i{border-radius:var(--hand);background:repeating-linear-gradient(-45deg,var(--sig) 0 3px,transparent 3px 6px)}
 :root[data-layout="notebook"] .nav{background:var(--ground);border-top:1.5px solid var(--pencil)}
-:root[data-layout="notebook"] .nav button{font-family:var(--font-d);font-size:15px;font-weight:600}
+:root[data-layout="notebook"] .nav button{min-width:0;font-family:var(--font-d);font-size:clamp(12px,3.8vw,15px);font-weight:600}
 :root[data-layout="notebook"] .nav button.on{color:var(--txt)}
 :root[data-layout="notebook"] .nav button.on .ni{background:var(--mark);border-radius:4px 10px 6px 9px}
 :root[data-layout="notebook"] .sheet{background:var(--ground);border-top:1.5px solid var(--pencil);border-radius:var(--hand) var(--hand) 0 0}
@@ -3434,10 +3446,10 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   <section class="screen on" id="s-home">
     <div class="art" id="homeArt" aria-hidden="true"></div>
     <div class="head">
-      <div class="over" data-t="homeOver"></div>
       <h1 id="homeTitle"></h1>
     </div>
 
+    <div id="homePurchaseStatus" role="status" hidden></div>
     <div id="homeDeal"></div>
     <div id="homeAlt"></div>
     <div class="card hero">
@@ -3459,7 +3471,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
         <span class="v" id="tDev">—</span>
         <span class="n" id="tDevN"></span>
       </button>
-      <button class="tile" onclick="go('locs')">
+      <button class="tile" id="homeLocations" onclick="go('locs')">
         <span class="t">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-globe"/></svg>
           <span data-t="locations"></span>
@@ -3476,7 +3488,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <div class="mcap"><span id="trafLeft"></span><button id="trafMore" onclick="sheetTraffic()" style="color:var(--sig-txt);font-weight:600" data-t="topUp"></button></div>
     </div>
 
-    <div class="sec">
+    <div class="sec" id="homeShortcuts">
       <h3 data-t="quick"></h3>
       <div class="rows" id="quickRows"></div>
     </div>
@@ -3575,7 +3587,7 @@ ru: {
   hcWorks:"Работает до {d}", hcTitle:"Ваши устройства", hcLead:"По подписке можно подключить {n} {w}.",
   hcLeadAll:"По подписке можно подключить сколько угодно устройств.", hcAdd:"Подключить ещё одно", hcFree:"свободно мест: {n}",
   hcNoFree:"мест не осталось, можно докупить", hcMore:"Нужно больше мест?", hcMoreBtn:"+1 место за {p} в месяц",
-  homeOver:"Личный кабинет", access:"Доступ", yourAccess:"Ваш доступ", letsStart:"Начнём",
+  access:"Доступ", yourAccess:"Моя подписка", letsStart:"Подписка на VPN",
   stActive:"Работает", stNone:"Нет подписки", stLoading:"Загрузка", stExpired:"Закончилась",
   stTgOnly:"Только Telegram", tgOnlySub:"Подписка закончилась, VPN отключён. До {t} работает только Telegram — чтобы вы успели продлить.",
   stGrace:"Скоро отключится", graceLeft:["день до отключения","дня до отключения","дней до отключения"],
@@ -3583,8 +3595,8 @@ ru: {
   emTitle:"Технические работы", emPaused:"Оплата на паузе", emSales:"Оплата временно недоступна — идут технические работы. Ваш доступ не пострадает.",
   stBlocked:"Заблокирован", stTraffic:"Трафик исчерпан",
   daysLeft:["день остался","дня осталось","дней осталось"],
-  until:"до {d}", chooseAccess:"Выберите<br>свой доступ",
-  oneSub:"Одна подписка на все ваши устройства.", from:"От\u00A0{p}.",
+  until:"до {d}",
+  from:"От\u00A0{p}",
   chooseSub:"Выбрать подписку", connectDevice:"Подключить устройство",
   connectNote:"ссылка, QR-код и телевизор", renew:"Продлить подписку",
   freeSlots:"свободно {n}", noSlots:"мест не осталось", afterBuy:"появятся после покупки",
@@ -3648,16 +3660,17 @@ ru: {
   promo:"Промокод", apply:"Применить", promoOk:"Промокод применён", promoPh:"Если есть", promoKept:"Скидка по акции больше — промокод не тратится, пригодится позже",
   promoDays:"+{n} дн. к подписке",
   payWith:"Способ оплаты", total:"Итого", continue:"Продолжить",
-  fineAuto:"Подписка включается сразу после оплаты. Автосписаний нет — продлеваете сами.",
+  fineAuto:"Без автопродления.",
   stars:"Stars", starsN:"внутри Telegram", card:"Карта", cardN:"и СБП", crypto:"Крипта", cryptoN:"USDT, TON…",
   noMethods:"Оплата пока не настроена",
   trialT:"Попробовать бесплатно", trialN:"{d} — без оплаты, один раз",
   trialOnT:"Пробный период включён", trialOnN:"Подключите устройство — это займёт минуту",
   vipT:"Работает без срока", vipN:"Без ограничений по времени, устройствам и трафику.", vipNoEnd:"без срока",
   dN:["день","дня","дней"],
-  billReady:"Счёт готов", toPay:"К оплате", goPay:"Перейти к оплате", later:"Позже",
-  billNote:"Оплатите на странице и вернитесь сюда — доступ откроется сам.",
-  waiting:"Ждём подтверждение оплаты…", activating:"Включаем доступ…", paidQueued:"Оплата получена. Доступ включится сам, как только сервер ответит — можно закрыть приложение.", orderCancelled:"Заказ отменён", paidOk:"Оплачено", payFailed:"Платёж не прошёл", payChecking:"Проверяем оплату",
+  billReady:"Оплата", goPay:"Перейти к оплате",
+  waiting:"Ждём подтверждение оплаты…", activating:"Включаем доступ…",
+  paymentReceived:"Оплата получена", purchasePreparing:"Готовим подписку. Повторно платить не нужно.",
+  paidQueued:"Продолжим автоматически. Можно закрыть приложение.", orderCancelled:"Заказ отменён", paidOk:"Оплачено", payFailed:"Платёж не прошёл", payChecking:"Проверяем оплату",
   subActive:"Подписка активна", starsOnlyTg:"Звёздами можно платить только внутри Telegram",
   returnAfter:"Вернитесь сюда после оплаты",
   moreDevT:"Больше устройств", moreDevLead:"Доплата за оставшийся срок подписки (не меньше месяца). Сейчас: {n}.",
@@ -3727,7 +3740,7 @@ en: {
   hcWorks:"Works until {d}", hcTitle:"Your devices", hcLead:"Your subscription covers {n} {w}.",
   hcLeadAll:"Your subscription covers any number of devices.", hcAdd:"Connect one more", hcFree:"free places: {n}",
   hcNoFree:"no places left, you can add one", hcMore:"Need more places?", hcMoreBtn:"+1 place for {p} a month",
-  homeOver:"Your account", access:"Access", yourAccess:"Your access", letsStart:"Let’s start",
+  access:"Access", yourAccess:"My subscription", letsStart:"VPN subscription",
   stActive:"Active", stNone:"No subscription", stLoading:"Loading", stExpired:"Expired",
   stTgOnly:"Telegram only", tgOnlySub:"Your subscription ended and the VPN is off. Until {t} only Telegram works — so you can renew.",
   stGrace:"Ends soon", graceLeft:["day until it stops","days until it stops"],
@@ -3735,8 +3748,8 @@ en: {
   emTitle:"Maintenance", emPaused:"Payment is paused", emSales:"Payment is paused for maintenance. Your access is not affected.",
   stBlocked:"Blocked", stTraffic:"Traffic used up",
   daysLeft:["day left","days left"],
-  until:"until {d}", chooseAccess:"Choose<br>your access",
-  oneSub:"One subscription for all your devices.", from:"From\u00A0{p}.",
+  until:"until {d}",
+  from:"From\u00A0{p}",
   chooseSub:"Choose a plan", connectDevice:"Connect a device",
   connectNote:"link, QR code and TV", renew:"Renew subscription",
   freeSlots:"{n} free", noSlots:"no free slots", afterBuy:"after purchase",
@@ -3800,16 +3813,17 @@ en: {
   promo:"Promo code", apply:"Apply", promoOk:"Promo code applied", promoPh:"If you have one", promoKept:"The sale gives more — the code is not used and stays for later",
   promoDays:"+{n} days to the subscription",
   payWith:"Payment method", total:"Total", continue:"Continue",
-  fineAuto:"Access starts right after payment. No auto-renewal — you renew yourself.",
+  fineAuto:"No automatic renewal.",
   stars:"Stars", starsN:"in Telegram", card:"Card", cardN:"& bank", crypto:"Crypto", cryptoN:"USDT, TON…",
   noMethods:"Payments are not set up yet",
   trialT:"Try for free", trialN:"{d} — free, once",
   trialOnT:"Your free trial is on", trialOnN:"Connect a device — it takes a minute",
   vipT:"Works with no end", vipN:"No limits on time, devices or traffic.", vipNoEnd:"no end",
   dN:["day","days"],
-  billReady:"Your bill", toPay:"To pay", goPay:"Go to payment", later:"Later",
-  billNote:"Pay on the page and come back — access opens by itself.",
-  waiting:"Waiting for payment confirmation…", activating:"Turning your access on…", paidQueued:"Payment received. Access turns on by itself as soon as a server responds — you can close the app.", orderCancelled:"The order was cancelled", paidOk:"Paid", payFailed:"Payment failed", payChecking:"Checking the payment",
+  billReady:"Payment", goPay:"Go to payment",
+  waiting:"Waiting for payment confirmation…", activating:"Setting up your access…",
+  paymentReceived:"Payment received", purchasePreparing:"We’re setting up your subscription. You don’t need to pay again.",
+  paidQueued:"We’ll finish automatically. You can close the app.", orderCancelled:"The order was cancelled", paidOk:"Paid", payFailed:"Payment failed", payChecking:"Checking the payment",
   subActive:"Subscription is active", starsOnlyTg:"Stars can only be paid inside Telegram",
   returnAfter:"Come back here after paying",
   moreDevT:"More devices", moreDevLead:"Paid for the rest of the term (at least a month). Now: {n}.",
@@ -3917,6 +3931,7 @@ function applyStaticTexts(){
    ========================================================== */
 const PREVIEW = /[?&]preview=/.test(location.search);   // the live preview in the panel
 let PREVIEW_STATE = "active";
+let previewTagline = null;
 let CFG = null;           // /api/app/config — public shop data
 let ME = null;            // /api/app/me — the person (only inside Telegram)
 let tg = null;
@@ -4474,13 +4489,21 @@ function drawHome(){
   const [cls, txt] = subState();
   $("state").className = "state " + cls;
   $("stateTxt").textContent = txt;
+  $("state").parentElement.hidden = !!(ME && !ME.expires_at && !ME.blocked);
   const has = ME && ME.has_subscription;
   const grace = ME && !has && ME.grace_until && !ME.blocked ? ME.grace_until : 0;
   const tgOnly = ME && !has && !grace && ME.tg_only_until && !ME.blocked ? ME.tg_only_until : 0;
-  $("homeTitle").innerHTML = esc(has || grace || tgOnly ? t("yourAccess") : t("letsStart")) + "<i>.</i>";
+  $("homeTitle").textContent = t(has || grace || tgOnly ? "yourAccess" : "letsStart");
 
-  const ps = paidPlans();
-  const min = ps.length ? Math.min(...ps.map(p => disc(p.price, autoDisc().percent))) : 0;
+  const preparing = !!ME?.subscription_preparing;
+  const status = $("homePurchaseStatus");
+  $("s-home").classList.toggle("awaiting-subscription", preparing && !ME.active);
+  if (preparing && (status.hidden || status.dataset.lang !== LANG)){
+    status.innerHTML = purchaseStatus();
+    status.dataset.lang = LANG;
+  }
+  status.hidden = !preparing;
+
   $("homeDeal").innerHTML = dealHtml();
   let body;
   if (tgOnly){
@@ -4512,10 +4535,10 @@ function drawHome(){
           : `<button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))}</button>`)
         : `<button class="btn pri wide" onclick="sheetConnect()">${esc(t("connectDevice"))}</button>`}`;
   } else {
-    body = `<h2>${t("chooseAccess")}<i>.</i></h2>
-      <div class="sub">${esc((CFG && CFG.tagline && CFG.tagline[LANG]) || t("oneSub"))}${min ? " " + esc(t("from", { p:money(min) })) : ""}</div>
-      ${homeTrial("pri")
-        ? homeTrial("pri") + `<button class="btn gho wide" style="margin-top:8px" onclick="go('sub')">${esc(t("chooseSub"))}</button>`
+    const summary = homePlanSummary(), trial = homeTrial("pri");
+    body = `${summary ? `<p class="sub">${esc(summary)}</p>` : ""}
+      ${trial
+        ? trial + `<button class="btn gho wide" style="margin-top:8px" onclick="go('sub')">${esc(t("chooseSub"))}</button>`
         : `<button class="btn pri wide" onclick="go('sub')">${esc(t("chooseSub"))} ${svg("i-arr", 17, 'class="ar"')}</button>`}`;
   }
   $("heroBody").innerHTML = body;
@@ -4565,18 +4588,24 @@ function drawHome(){
   }
   const inv = inviteRow();
   if (inv) rows.push(inv);
-  if (CFG && CFG.gifts)
-    rows.push(["sheetGift()", "i-gift", t("giftSub"), t("giftNote")]);
   rows.push(["sheetRedeem()", "i-key", t("redeemCode"), t("redeemNote")]);
-  if (CFG && CFG.reviews)
-    rows.push(["sheetReviews()", "i-star", t("reviews"), t("reviewsN")]);
+  $("quickRows").innerHTML = shortcutRows([...rows, ...extraHomeLinks()]);
+  drawHomeAlt();
+}
+
+function extraHomeLinks(){
+  const rows = [];
+  if (CFG?.gifts) rows.push(["sheetGift()", "i-gift", t("giftSub"), t("giftNote")]);
+  if (CFG?.reviews) rows.push(["sheetReviews()", "i-star", t("reviews"), t("reviewsN")]);
   rows.push(["sheetFaq()", "i-help", t("help"), t("faqN")]);
-  $("quickRows").innerHTML = rows.map(([fn, ic, b, s]) => `
+  return rows;
+}
+function shortcutRows(rows){
+  return rows.map(([fn, ic, b, s]) => `
     <button class="row" onclick="${fn}">
       <span class="ic">${svg(ic)}</span>
       <span class="t"><b>${esc(b)}</b><span>${esc(s)}</span></span>
       ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>`).join("");
-  drawHomeAlt();
 }
 
 /* ============================ home: answer / term / devices ============================
@@ -4598,7 +4627,12 @@ function homeMinPrice(){
   const ps = paidPlans();
   return ps.length ? Math.min(...ps.map(p => disc(p.price, autoDisc().percent))) : 0;
 }
+function homePlanSummary(){
+  const min = homeMinPrice();
+  return [(previewTagline || CFG?.tagline)?.[LANG], min ? t("from", { p:money(min) }) : ""].filter(Boolean).join(" · ");
+}
 function homeCountries(){
+  if (document.documentElement.dataset.homeLocations === "0") return [];
   const seen = new Set(), out = [];
   ((CFG && CFG.servers) || []).forEach(s => { if (s.country && !seen.has(s.country)){ seen.add(s.country); out.push(s.country); } });
   return out;
@@ -4617,10 +4651,7 @@ function homeWords(st){
   }
   if (st.grace) return [t("haEnded"), t("graceSub", { d:dateStr(ME.expires_at), g:dateStr(st.grace) }), true];
   if (!st.has && ME && ME.expires_at > 0) return [t("haEnded"), t("haEndedOn", { d:dateStr(ME.expires_at) }), true];
-  if (!st.has){
-    const min = homeMinPrice();
-    return [t("haNone"), ((CFG && CFG.tagline && CFG.tagline[LANG]) || t("oneSub")) + (min ? " " + t("from", { p:money(min) }) : ""), false];
-  }
+  if (!st.has) return [t("haNone"), homePlanSummary(), false];
   if (ME.vip) return [t("vipT"), t("vipN"), false];
   if (ME.traffic_blocked)
     return [t("haTraffic"), t((CFG.traffic_packs || []).length ? "trafficOutLead" : "trafficOutRenew"), true];
@@ -4637,14 +4668,17 @@ function homeMain(st){
     return (CFG.traffic_packs || []).length
       ? `<button class="btn pri wide" onclick="sheetTraffic()">${esc(t("topUp"))}</button>`
       : `<button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))}</button>`;
-  if (st.has && st.left <= 3 && !ME.vip)
-    return `<button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))}</button>
-      <button class="btn gho wide" onclick="sheetConnect()">${esc(t("connectDevice"))}</button>`;
-  if (st.has) return `<button class="btn pri wide" onclick="sheetConnect()">${svg("i-plus", 18, 'stroke-width="2"')}${esc(t("connectDevice"))}</button>`;
+  if (st.has && st.left <= 3 && !ME.vip && !ME.subscription_preparing)
+    return homeConnect() + `
+      <button class="btn gho wide" onclick="go('sub')">${esc(t("renew"))}</button>`;
+  if (st.has) return homeConnect();
   if (st.grace || st.tgOnly || (ME && ME.expires_at > 0)) return `<button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))}</button>`;
   const trial = homeTrial("pri");
   return trial ? trial + `<button class="btn gho wide" onclick="go('sub')">${esc(t("chooseSub"))}</button>`
                : `<button class="btn pri wide" onclick="go('sub')">${esc(t("chooseSub"))}</button>`;
+}
+function homeConnect(){
+  return `<button class="btn pri wide" onclick="sheetConnect()">${esc(t("connectDevice"))}</button>`;
 }
 /* The free trial for someone who never had a subscription, when the shop has one. */
 function homeTrial(cls){
@@ -4654,7 +4688,8 @@ function homeTrial(cls){
 }
 function homeAnswerHead(st){
   const [title, line, warn, more] = homeWords(st);
-  return `<section class="ha-ans"><h1>${esc(title)}</h1><p>${esc(line)}${more ? ` <span class="warn">${esc(more)}</span>` : ""}</p></section>`;
+  return `<section class="ha-ans"><h1>${esc(title)}</h1>${line || more
+    ? `<p>${esc(line)}${more ? ` <span class="warn">${esc(more)}</span>` : ""}</p>` : ""}</section>`;
 }
 function homeList(st){
   const rows = [];
@@ -4666,7 +4701,7 @@ function homeList(st){
   if (st.has && ME.traffic_limit > 0)
     rows.push(homeRow((CFG.traffic_packs || []).length ? "sheetTraffic()" : "go('sub')", "i-bolt", t("traffic"),
       esc(t("trafficOf", { u:gb(ME.traffic_used), l:gb(ME.traffic_limit) }))));
-  if (st.has && !salesPaused()){
+  if (st.has && !salesPaused() && !ME.subscription_preparing){
     const min = homeMinPrice();
     rows.push(homeRow("go('sub')", "i-card", t("haRenewRow"), min ? esc(t("haFrom", { p:money(min) })) : ""));
   }
@@ -4707,7 +4742,8 @@ function homeTerm(st){
     const trial = homeTrial("gho");
     if (trial) out += `<div class="ha-acts">${trial}</div>`;
   }
-  if (plans.length && !salesPaused() && !(ME && ME.blocked)){
+  if (ME?.active) out += `<div class="ha-acts hb-go">${homeConnect()}</div>`;
+  if (plans.length && !salesPaused() && !ME?.blocked && !ME?.subscription_preparing){
     if (pick.planId == null || !plans.some(p => p.id === pick.planId)){
       const best = bestOf(plans); pick.planId = best != null ? best : plans[0].id;
     }
@@ -4717,9 +4753,9 @@ function homeTerm(st){
       <div class="hb-pick">${plans.slice(0, 4).map(p => `<button class="${p.id === pick.planId ? "on" : ""}" onclick="homePickPlan(${Number(p.id)})">
         <b>${esc(planName(p))}</b><span>${esc(t("hbUntil", { d:shortDate(base + p.days * 86400) }))}</span><em>${esc(money(disc(p.price, pct)))}</em></button>`).join("")}</div>`;
     const sel = plans.find(p => p.id === pick.planId);
-    out += `<button class="btn pri wide hb-go" onclick="go('sub')">${esc(t(st.has || (ME && ME.expires_at > 0) ? "hbRenewFor" : "hbBuyFor", { p:money(disc(sel.price, pct)) }))}</button>`;
+    out += `<button class="btn ${ME?.active ? "gho" : "pri"} wide hb-go" onclick="go('sub')">${esc(t(st.has || (ME && ME.expires_at > 0) ? "hbRenewFor" : "hbBuyFor", { p:money(disc(sel.price, pct)) }))}</button>`;
   }
-  if (st.has) out += `<button class="btn gho wide hb-go" onclick="sheetConnect()">${svg("i-plus", 18, 'stroke-width="2"')}${esc(t("connectDevice"))}</button>`;
+  if (st.has && !ME.active) out += `<div class="ha-acts hb-go">${homeMain(st)}</div>`;
   return out;
 }
 
@@ -4728,19 +4764,21 @@ function homeDevices(st){
   const [title, , warn] = homeWords(st);
   const devs = ME.devices || [];
   const free = st.lim ? Math.max(0, st.lim - st.used) : 1;
+  const canConnect = ME.active && free > 0;
   let rows = devs.map(d => `<button class="hc-dev" onclick="go('devs')"><span class="ic">${svg(devIcon(d), 20)}</span>
       <span class="t"><b>${esc(d.model || d.app || t("deviceX"))}</b><span>${esc([d.model ? d.app : "", ago(d.last_seen)].filter(Boolean).join(", "))}</span></span></button>`).join("");
-  rows += `<button class="hc-dev free" onclick="${free ? "sheetConnect()" : "sheetDevices()"}"><span class="ic">${svg("i-plus", 20, 'stroke-width="2"')}</span>
+  if (!canConnect) rows += `<button class="hc-dev free" onclick="${free ? "sheetConnect()" : "sheetDevices()"}"><span class="ic">${svg("i-plus", 20, 'stroke-width="2"')}</span>
       <span class="t"><b>${esc(devs.length ? t("hcAdd") : t("connectDevice"))}</b><span>${esc(!st.lim ? t("unlimitedDev") : free ? t("hcFree", { n:free }) : t("hcNoFree"))}</span></span>
       ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>`;
   return `<div class="hc-top"><div class="hc-st${warn ? " warn" : ""}"><i></i><span>${warn ? esc(title) : t("hcWorks", { d:"<b>" + esc(dateStr(st.end)) + "</b>" })}</span></div>
     <h1 class="hc-h1">${esc(t("hcTitle"))}</h1>
     <p class="hc-lead">${esc(st.lim ? t("hcLead", { n:st.lim, w:pl(st.lim, "devN") }) : t("hcLeadAll"))}</p></div>
-    <div class="ha-grp">${rows}</div>
+    ${canConnect ? `<div class="ha-acts hb-go">${homeConnect()}</div>` : ""}
+    ${rows ? `<div class="ha-grp hc-devices">${rows}</div>` : ""}
     ${st.lim && CFG && CFG.device_price ? `<div class="hc-more"><span>${esc(t("hcMore"))}</span><button onclick="sheetDevices()">${esc(t("hcMoreBtn", { p:money(CFG.device_price) }))}</button></div>` : ""}
     ${homeCountriesBlock()}
-    ${salesPaused() ? "" : `<div class="ha-grp hc-renew"><div class="r"><span>${esc(t("haRenewRow"))}</span><b>${esc(t("haFrom", { p:money(homeMinPrice()) }))}</b></div>
-      <button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))}</button></div>`}`;
+    ${salesPaused() || ME.subscription_preparing ? "" : `<div class="ha-grp hc-renew"><div class="r"><span>${esc(t("haRenewRow"))}</span><b>${esc(t("haFrom", { p:money(homeMinPrice()) }))}</b></div>
+      <button class="btn gho wide" onclick="go('sub')">${esc(t("renew"))}</button></div>`}`;
 }
 /* A drawing for the kind of device, from what its VPN app reports. */
 function devIcon(d){
@@ -4893,6 +4931,11 @@ function methodsList(){
 
 function drawSub(){
   const box = $("subBody");
+  if (ME?.subscription_preparing){
+    $("subDeal").innerHTML = "";
+    box.innerHTML = `<div role="status">${purchaseStatus()}</div>`;
+    return;
+  }
   const plans = paidPlans();
   if (!plans.length){
     // Loaded and empty: the shop has no plans yet — not a network problem.
@@ -5024,6 +5067,7 @@ async function requote(loud){
 /* One entry point for every purchase: subscription, gift, devices, traffic. */
 async function order(body, title, after, trial){
   if (!ME) return toast(t("openInTg"), "bad");
+  if (body.kind === "purchase" && ME.subscription_preparing) return toast(t("purchasePreparing"));
   if (salesPaused()) return toast(t("emSales"), "bad");
   if (!body.method) body.method = pick.method || "stars";
   const btn = $("payBtn"); if (btn) btn.disabled = true;
@@ -5032,15 +5076,15 @@ async function order(body, title, after, trial){
     const pay = r.pay || {};
     if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after); return; }
     // Paid from the balance, access is on its way (no server answered yet).
-    if (pay.type === "paid"){ waitFor(r, title, after, true); return; }
+    if (pay.type === "paid"){ waitFor(r, after, true); return; }
     if (pay.type === "invoice"){
       if (!tg || !tg.openInvoice) return toast(t("starsOnlyTg"), "bad");
       tg.openInvoice(pay.link, async status => {
-        if (status === "paid"){ waitFor(r, title, after, true); }
+        if (status === "paid"){ waitFor(r, after, true); }
         // Telegram sometimes reports "failed" or "pending" for a payment
         // that went through (a slow network on the way back): the order
         // itself is asked before anything is said.
-        else if (status === "failed" || status === "pending") checkStars(r, title, after, status);
+        else if (status === "failed" || status === "pending") checkStars(r, after, status);
       });
       return;
     }
@@ -5154,45 +5198,45 @@ function doneHide(){
 /* A bill at an external page: the person goes to pay and comes back.
    The app asks the server about the order until it is closed. */
 let polling = null;
+function purchaseStatus(){
+  return `<div class="purchase-status">${svg("i-shield", 20, 'aria-hidden="true"')}
+    <div><h2>${esc(t("paymentReceived"))}</h2><p>${esc(t("purchasePreparing"))}</p></div></div>`;
+}
 function billSheet(r, title, after){
-  openSheet(`
-    <div class="bill">
-      <div class="ic">${svg(r.pay.url && r.pay.telegram ? "i-coin" : "i-card", 26)}</div>
-      <div class="over">${esc(title || "")}</div>
-      <h2>${esc(t("billReady"))}<i>.</i></h2>
-      <div class="over">${esc(t("toPay"))}</div>
+  openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
+    <h2>${esc(t("billReady"))}</h2>
+    <div class="bill-details">
       <div class="amt">${money(r.amount)}</div>
-      <div class="note">${esc(t("billNote"))}</div>
+      ${title ? `<p class="note">${esc(title)}</p>` : ""}
+      <button class="btn pri wide" onclick="openPay('${jsq(r.pay.url)}', ${r.pay.telegram ? "true" : "false"})">
+        ${esc(t("goPay"))}</button>
     </div>
-    <button class="btn pri wide" onclick="openPay('${jsq(r.pay.url)}', ${r.pay.telegram ? "true" : "false"})">
-      ${esc(t("goPay"))} ${svg("i-arr", 17, 'class="ar"')}</button>
-    <button class="btn gho wide" onclick="closeSheet()">${esc(t("later"))}</button>
-    <div class="wait" id="waitRow" hidden><i></i>${esc(t("waiting"))}</div>`);
+    <p class="wait" id="waitRow" role="status" hidden><i></i>${esc(t("waiting"))}</p></div>`);
   startPolling(r, after);
 }
-function waitFor(r, title, after, paid){
-  openSheet(`<div class="bill"><div class="ic">${svg("i-star", 26)}</div>
-    <h2>${esc(paid ? t("paidOk") : t("billReady"))}<i>.</i></h2>
-    <div class="wait" id="waitRow"><i></i>${esc(t(paid ? "activating" : "waiting"))}</div></div>`);
+function waitFor(r, after, paid){
+  openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
+    <h2>${esc(t(paid ? "paymentReceived" : "billReady"))}</h2>
+    <p class="wait" id="waitRow" role="status"><i></i>${esc(t(paid ? "activating" : "waiting"))}</p></div>`);
   startPolling(r, after);
   if (paid) guardClose(true);
 }
 /* After "failed"/"pending" from Telegram: ask the order for half a minute.
    Paid — as usual; still open — "failed" says so, "pending" keeps waiting. */
-function checkStars(r, title, after, status){
-  openSheet(`<div class="bill"><div class="ic">${svg("i-star", 26)}</div>
-    <h2>${esc(t("payChecking"))}<i>.</i></h2>
-    <div class="wait" id="waitRow"><i></i>${esc(t("waiting"))}</div></div>`);
+function checkStars(r, after, status){
+  openSheet(`<div class="bill">
+    <h2>${esc(t("payChecking"))}</h2>
+    <p class="wait" id="waitRow" role="status"><i></i>${esc(t("waiting"))}</p></div>`);
   stopPolling();
   let n = 0;
   const tick = async () => {
     n++;
     let s = null;
     try { s = await API.call(`/api/app/order/${r.order_id}`); } catch (e) {}
-    if (s && (s.status === "success" || s.status === "paid")){ waitFor(r, title, after, true); return; }
+    if (s && (s.status === "success" || s.status === "paid")){ waitFor(r, after, true); return; }
     if (n < 12){ polling = setTimeout(tick, 2500); return; }
     polling = null;
-    if (status === "pending"){ waitFor(r, title, after, false); return; }
+    if (status === "pending"){ waitFor(r, after, false); return; }
     closeSheet(); toast(t("payFailed"), "bad");
   };
   polling = setTimeout(tick, 1200);
@@ -5216,7 +5260,16 @@ function startPolling(r, after){
         // grants it by itself, the person does not have to wait here.
         queued = true;
         guardClose(false);
-        const w = $("waitRow"); if (w){ w.hidden = false; w.lastChild.textContent = t("paidQueued"); }
+        const sheet = document.querySelector(`#sheet.on .bill[data-order-id="${Number(r.order_id)}"]`);
+        if (sheet){
+          const details = sheet.querySelector(".bill-details");
+          if (details) details.hidden = true;
+          sheet.querySelector("h2").textContent = t("paymentReceived");
+          const w = sheet.querySelector(".wait");
+          w.hidden = false;
+          w.textContent = t("paidQueued");
+        }
+        if (s.kind === "purchase") await reload();
       }
     } catch (e) {}
     // About half an hour of checking; the server keeps checking after that.
@@ -5225,7 +5278,7 @@ function startPolling(r, after){
     const w = $("waitRow"); if (w && n > 1) w.hidden = false;
   };
   polling = setTimeout(tick, 2500);
-  onSheetClose = () => {};     // keep polling in the background after "Later"
+  onSheetClose = () => {};     // keep polling after the payment sheet closes
 }
 function stopPolling(){ if (polling){ clearTimeout(polling); polling = null; } guardClose(false); }
 
@@ -5455,6 +5508,7 @@ function sheetProfile(){
         <span class="ic">${svg("i-chat")}</span>
         <span class="t"><b>${esc(t("support"))}</b><span>${esc(t("supportN"))}</span></span>
         ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>
+      ${document.documentElement.dataset.homeShortcuts === "0" ? shortcutRows(extraHomeLinks()) : ""}
       ${CFG && CFG.docs ? `<button class="row" onclick="openPay(location.origin + '/legal?lang=${LANG}', false)">
         <span class="ic">${svg("i-doc")}</span>
         <span class="t"><b>${esc(t("docs"))}</b><span>${esc(t("docsN"))}</span></span>
@@ -5998,7 +6052,8 @@ window.addEventListener("focus", backAgain);
    access given by the bot, the admin or a late payment shows up without
    a manual refresh. */
 setInterval(() => {
-  if (document.visibilityState !== "visible" || loading || PREVIEW || !ME || ME.active || sheetOpen()) return;
+  if (document.visibilityState !== "visible" || loading || PREVIEW || !ME || sheetOpen()) return;
+  if (ME.active && !ME.subscription_preparing) return;
   lastSync = 0; backAgain();
 }, 20000);
 if (window.matchMedia)
@@ -6267,6 +6322,9 @@ function applyLook(m){
   }
   const a = m.attrs || {};
   ["backdrop", "icons", "motion", "effect", "cards", "splash", "layout", "home", "enter", "top", "art", "buttons"].forEach(k => { if (a[k]) root.setAttribute("data-" + k, a[k]); });
+  if (a.home_locations != null) root.dataset.homeLocations = a.home_locations;
+  if (a.home_shortcuts != null) root.dataset.homeShortcuts = a.home_shortcuts;
+  if (m.tagline) previewTagline = m.tagline;
   if (m.brand) Object.assign(BRAND, m.brand);
   ["art_image", "celebrate", "haptics"].forEach(k => { if (m[k] !== undefined) window.KV_BRAND[k] = m[k]; });
   if (m.name != null){ window.KV_BRAND = Object.assign(window.KV_BRAND || {}, { brand:m.name }); if (CFG) CFG.brand = m.name; $("spName").textContent = m.name; $("spName").setAttribute("data-full", m.name); }

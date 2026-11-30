@@ -328,16 +328,22 @@ def test_stubborn_paid_order_is_retried_slower_and_reported(client, admin, db):
 def test_second_charge_while_the_order_waits_for_servers_is_given_back(client, admin, db, server, monkeypatch):
     from app import access, billing
     o = _order(client, 7901, plan_id=_plan(client)["id"], method="stars")
+    assert client.get("/api/app/me", headers=tg(7901)).json()["subscription_preparing"] is False
     orig = access._parallel
     monkeypatch.setattr(access, "_parallel", lambda fn, items, timeout=40.0, **kw:
                         [access.PanelError("panel down") for _ in items])
     assert _pay(client, db, o["order_id"], 7901, charge="first").status == "paid"     # parked
+    me = client.get("/api/app/me", headers=tg(7901)).json()
+    assert me["subscription_preparing"] is True and me["active"] is False
+    assert client.get("/api/app/me", headers=tg(7902)).json()["subscription_preparing"] is False
     monkeypatch.setattr(access, "_parallel", orig)                                    # servers are back
     Fake.calls.clear()
     _pay(client, db, o["order_id"], 7901, charge="second")                            # the other phone
     assert [r["telegram_payment_charge_id"] for r in Fake.sent("refundStarPayment")] == ["second"]
     billing.retry_paid(db)
     assert 29.5 < _days_left(_user(db, 7901)) < 30.5                                 # granted once
+    me = client.get("/api/app/me", headers=tg(7901)).json()
+    assert me["subscription_preparing"] is False and me["active"] is True
 
 
 def test_traffic_job_does_not_undo_a_pack_bought_meanwhile(client, admin, db, server, monkeypatch):

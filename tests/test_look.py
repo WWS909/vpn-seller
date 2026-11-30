@@ -157,7 +157,7 @@ def test_bad_look_values_are_refused(client, admin):
                 {"motion": "crazy"}, {"effect": "rain"}, {"splash": "yes"}, {"font": "papyrus"},
                 {"cards": "metal"}, {"splash_kind": "fireworks"}, {"enter": "bounce"}, {"top": "rainbow"},
                 {"top_color": "red"}, {"art": "kitten"}, {"buttons": "round"}, {"celebrate": "party"},
-                {"haptics": "yes"}, {"layout": "retro"}):
+                {"haptics": "yes"}, {"layout": "retro"}, {"home_locations": "yes"}, {"home_shortcuts": "yes"}):
         assert client.post("/api/admin/settings", headers=admin, json=bad).status_code == 400, bad
 
 
@@ -197,6 +197,7 @@ def test_live_preview_gives_the_same_css_as_the_page(client, admin):
     assert "family=Comfortaa" in pv["font_href"]
     assert pv["attrs"] == {"backdrop": "aurora", "icons": "badge", "motion": "lively", "effect": "none",
                            "cards": "solid", "layout": "classic", "home": "classic", "splash": "auto",
+                           "home_locations": "1", "home_shortcuts": "1",
                            "enter": "rise", "buttons": "auto", "top": "auto", "art": "none"}
     client.post("/api/admin/settings", headers=admin, json=body)
     page = client.get("/app").text
@@ -479,10 +480,18 @@ def test_style_and_home_screen(client, admin):
     assert 'data-layout="classic"' in re.search(r"<html[^>]*>", client.get("/app").text).group(0)
     # the live preview; wrong values are refused
     r = client.post("/api/admin/theme/preview", headers=admin, json={
-        "theme_preset": "ocean", "font": "golos", "layout": "clean", "home": "answer", "backdrop": "stars", "cards": "neon"})
+        "theme_preset": "ocean", "font": "golos", "layout": "clean", "home": "answer", "backdrop": "stars", "cards": "neon",
+        "home_locations": "0", "home_shortcuts": "0"})
     assert r.status_code == 200, r.text
     a = r.json()["attrs"]
     assert a["layout"] == "clean" and a["home"] == "answer" and a["backdrop"] == "plain" and a["cards"] == "solid"
+    assert a["home_locations"] == a["home_shortcuts"] == "0"
+    r = client.post("/api/admin/settings", headers=admin, json={"home_locations": "0", "home_shortcuts": "0"})
+    assert r.status_code == 200, r.text
+    look = client.get("/api/admin/theme", headers=admin).json()["look"]
+    assert look["home_locations"] is False and look["home_shortcuts"] is False
+    tag = re.search(r"<html[^>]*>", client.get("/app").text).group(0)
+    assert 'data-home-locations="0"' in tag and 'data-home-shortcuts="0"' in tag
     for bad in ({"layout": "poster"}, {"home": "bento"}):
         assert client.post("/api/admin/settings", headers=admin, json=bad).status_code == 400, bad
     panel = client.get("/admin").text

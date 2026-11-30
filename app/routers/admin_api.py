@@ -1698,6 +1698,7 @@ def save_settings(data: dict, db: Session = Depends(get_db), admin=A):
         for opt, allowed in (("backdrop", theme.BACKDROPS), ("icons", theme.ICONS),
                              ("motion", theme.MOTIONS), ("effect", theme.EFFECTS),
                              ("cards", theme.CARDS), ("layout", theme.LAYOUTS), ("home", theme.HOMES), ("splash", ("0", "1")),
+                             ("home_locations", ("0", "1")), ("home_shortcuts", ("0", "1")),
                              ("enter", theme.ENTERS), ("top", theme.TOPS), ("art", theme.ARTS), ("buttons", theme.BUTTONS),
                              ("celebrate", theme.CELEBRATES), ("haptics", ("0", "1")),
                              ("splash_kind", theme.SPLASHES), *theme.SPLASH_OPTS.items()):

@@ -164,6 +164,8 @@ h1,h2,.h{font-family:var(--font-d);font-weight:500;letter-spacing:-.01em}
 .th.opt .ico.tl{border-radius:7px;color:#fff;background:var(--tl)}
 .th.opt .ico.rg{border-radius:50%;color:var(--acc);border:1.5px solid color-mix(in srgb,var(--acc) 55%,transparent);box-sizing:border-box}
 .lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.look-checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+.look-checks label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
 .lays.two-l{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .th.lay{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:8px 8px 10px;text-align:left;align-self:stretch}
 .lay .ph{display:block;height:128px;border-radius:9px;overflow:hidden;position:relative;margin-bottom:8px;border:1px solid var(--brd);background:#0b0b0c}
@@ -863,6 +865,12 @@ ru: {
   chAdminHint:"Добавьте бота в администраторы канала — иначе Telegram не покажет, кто подписан. Если сменили тип канала (публичный ↔ приватный), привяжите его заново.",
   chCheck:"Сохранить и проверить", chOk:"Работает: «{t}»", chAdd:"Добавить канал", chEmpty:"Каналов нет — нажмите «Добавить канал». Если каналов несколько, человек должен подписаться на каждый.", chCountN:"каналов: {n}",
   brandT:"Название", brandReset:"Сбросить название и логотип", brandResetQ:"Вернуть стандартное название и щит вместо логотипа?",
+  lookPresets:"Готовые оформления", lookPresetsHint:"Меняют стиль, главную, цвет, шрифт и кнопки. Каждый элемент можно перенастроить ниже.",
+  lookPresetClean:"Минимализм", lookPresetCleanN:"Статус и подключение на первом экране",
+  lookPresetPoster:"Плакат", lookPresetPosterN:"Крупный срок подписки и строгая сетка",
+  lookPresetTicket:"Билет", lookPresetTicketN:"Календарь подписки и отрывные тарифы",
+  lookPresetNotebook:"Тетрадь", lookPresetNotebookN:"Список устройств на бумаге в клетку",
+  lookHomeLocations:"Локации на главной", lookHomeShortcuts:"Быстрые действия на главной",
 cleanFont:"Для этого стиля поставил шрифт Golos — его можно сменить ниже", fkOdd:"Необычные", layPaper:"Газета", layPaperS:"чернила на газетной бумаге, линейки вместо карточек, тарифы — прайс с точками", layBrutal:"Брутал", layBrutalS:"толстые обводки, жёсткие тени, кнопки вдавливаются, подписи-наклейки", layTerminal:"Терминал", layTerminalS:"консоль: моноширинный шрифт, курсор, [ кнопки ] и прайс с точками", layTicket:"Билет", layTicketS:"посадочный талон: вырезы по краям, перфорация, цена на отрывном корешке", layPoster:"Плакат", layPosterS:"швейцарский плакат: без карточек, толстые линейки, огромная цифра дней", layNotebook:"Тетрадь", layNotebookS:"бумага в клетку, рисунок от руки, рукописные заголовки и маркер", styleFont:"Для этого стиля поставил шрифт {f} — его можно сменить ниже", topT:"Шапка", topSub:"полоса сверху с логотипом и названием", topAuto:"Как в стиле", topAccent:"Цвет магазина", topCustom:"Свой цвет", topGradient:"Градиент", topImage:"Картинка", topColor:"Цвет шапки", topNoImg:"Для шапки-картинки загрузите свою картинку — ниже, в «Картинке на главной».", topHint:"Цвет надписей подбирается сам, чтобы название читалось. Верх Telegram над приложением красится так же.", artT:"Картинка на главной", artSub:"над главным экраном", artNone:"Нет", artCity:"Город", artBauhaus:"Баухаус", artContours:"Карта высот", artWaves:"Волны", artStars:"Звёздная карта", artPeaks:"Горы", artLighthouse:"Маяк", artPlanet:"Планета", artDunes:"Дюны", artAurora:"Северное сияние", artTaiga:"Тайга", artOwn:"Своя", artUpload:"Загрузить свою", artHint:"Рисунки берут цвет магазина и меняются вместе со светлой и тёмной темой. Своя картинка — PNG, JPEG или WebP до 4 МБ; её же можно поставить в шапку.", artDone:"Картинка загружена", artGone:"Картинка удалена", btnT:"Кнопки", btnSub:"форма главных кнопок", bAuto:"Как в стиле", bKey:"Клавиша", bStamp:"Штамп", bArrow:"Со стрелкой", bNotch:"Билет", bPixel:"Пиксели", bOutline:"Двойной контур", bSample:"Продлить", hapT:"Отклик при нажатии", hapOn:"Вибрация", hapOff:"Без вибрации", hapHint:"Лёгкий толчок телефона при нажатии, как в приложениях банков. Работает в Telegram на телефоне.", enterT:"Появление", eRise:"Снизу", eSpring:"Пружина", eSlide:"Сбоку", eBlur:"Из размытия", eUnfold:"Раскрытие", enterHint:"Как блоки появляются при открытии и при смене вкладки, когда движение «Живые». Выбранное сразу проигрывается в телефоне справа.", efLeaves:"Листопад", efPetals:"Лепестки", efMeteors:"Звездопад", celT:"После оплаты", celCheck:"Галочка", celConfetti:"Конфетти", celHint:"Что видит человек, когда оплата прошла. Посмотреть — кнопка «Оплата прошла» под телефоном.", hmT:"Главный экран", hmSub:"с чего начинается приложение", hmAnswer:"Ответ", hmAnswerS:"«Работает до 26 декабря», кнопка и короткий список", hmTerm:"Срок", hmTermS:"календарь до конца подписки и продление сразу", hmDevices:"Устройства", hmDevicesS:"подключённые устройства и свободные места", hmClassic:"Классика", hmClassicS:"карточка с днями и две плитки", layT:"Стиль", laySub:"фон, карточки, шрифт заголовков", layClean:"Чистый", layCleanS:"светлый, как списки Telegram; тёмный, если Telegram тёмный", layTonal:"Мягкий", layTonalS:"фон в оттенке цвета магазина, круглые кнопки — как в Android", layBrand:"Фирменный", layBrandS:"цветная шапка в цвет магазина — как в приложениях банков", layLarge:"Крупный", layLargeS:"крупный текст, контраст и большие кнопки — легко читать", layCosmos:"Космос", layCosmosS:"ночной фон с подсветкой, стеклянные карточки и цены-градиенты — как на сайтах VPN", layClassic:"Тёмная классика", layClassicS:"тёмные карточки, свои фоны и особые наборы", layOwn:"В этом стиле фон и карточки свои — эти настройки работают в «Тёмной классике».", fontT:"Шрифт", fkSans:"Простые", fkSerif:"С засечками", fkChar:"С характером", fkFun:"Для особых оформлений", fkCustom:"Свой шрифт с Google Fonts", fCustomPh:"Название, например Lobster", fCustomHint:"Любое семейство с fonts.google.com для заголовков и цифр, текст останется в Golos. Выбирайте шрифт с кириллицей.", fCustomBad:"Такого шрифта нет на Google Fonts или в нём нет кириллицы", fCustomEmpty:"Впишите название шрифта", fOnlyApp:"только в приложении", radiusT:"Скругление углов", rSquare:"Квадрат", rSharp:"Строгое", rNormal:"Обычное", rRound:"Мягкое",
   linksT:"Свои кнопки", linksSub:"в профиле клиента, до 6", linkAdd:"Добавить кнопку", linkRu:"Текст (RU)", linkEn:"Текст (EN)",
   linksEmpty:"Например: «Наш канал», «Чат клиентов», «Сайт».", linkBad:"Ссылка должна начинаться с https://, tg:// или mailto:",
@@ -1361,6 +1369,12 @@ en: {
   chAdminHint:"Make the bot an administrator of the channel — otherwise Telegram does not tell who is subscribed. If you changed the channel type (public ↔ private), bind it again.",
   chCheck:"Save and check", chOk:"Works: “{t}”", chAdd:"Add a channel", chEmpty:"No channels — press Add a channel. With several, a person must join each of them.", chCountN:"channels: {n}",
   brandT:"Name", brandReset:"Reset name and logo", brandResetQ:"Restore the standard name and the shield instead of the logo?",
+  lookPresets:"Design presets", lookPresetsHint:"Change the style, home screen, accent, font, and buttons. Adjust each part below.",
+  lookPresetClean:"Minimal", lookPresetCleanN:"Status and connect button up front",
+  lookPresetPoster:"Poster", lookPresetPosterN:"Oversized subscription term and a ruled grid",
+  lookPresetTicket:"Ticket", lookPresetTicketN:"Subscription calendar and tear-off plan cards",
+  lookPresetNotebook:"Notebook", lookPresetNotebookN:"Your devices on squared paper",
+  lookHomeLocations:"Locations on home", lookHomeShortcuts:"Quick actions on home",
 cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unusual", layPaper:"Newspaper", layPaperS:"ink on newsprint, rules instead of cards, plans as a price list with dots", layBrutal:"Brutal", layBrutalS:"thick outlines, hard shadows, buttons that press in, sticker labels", layTerminal:"Terminal", layTerminalS:"a console: monospace, a cursor, [ buttons ] and a dotted price list", layTicket:"Ticket", layTicketS:"a boarding pass: notched edges, perforations, the price on a tear-off stub", layPoster:"Poster", layPosterS:"a Swiss poster: no cards, heavy rules, a huge figure of days", layNotebook:"Notebook", layNotebookS:"squared paper, drawn by hand, handwritten titles and a highlighter", styleFont:"{f} is set for this style — you can change it below", topT:"Header", topSub:"the bar at the top with the logo and name", topAuto:"As the style", topAccent:"Shop colour", topCustom:"Own colour", topGradient:"Gradient", topImage:"Picture", topColor:"Header colour", topNoImg:"For a picture header, upload your picture below, in “Picture on home”.", topHint:"The text colour is picked for you so the name stays readable. Telegram’s own top bar takes the same colour.", artT:"Picture on home", artSub:"above the home screen", artNone:"None", artCity:"City", artBauhaus:"Bauhaus", artContours:"Contour map", artWaves:"Waves", artStars:"Star chart", artPeaks:"Mountains", artLighthouse:"Lighthouse", artPlanet:"Planet", artDunes:"Dunes", artAurora:"Northern lights", artTaiga:"Taiga", artOwn:"Your own", artUpload:"Upload your own", artHint:"The drawings take your colour and follow light and dark. Your own picture: PNG, JPEG or WebP up to 4 MB; it can also go into the header.", artDone:"Picture uploaded", artGone:"Picture removed", btnT:"Buttons", btnSub:"the shape of the main buttons", bAuto:"As the style", bKey:"Key", bStamp:"Stamp", bArrow:"With an arrow", bNotch:"Ticket", bPixel:"Pixels", bOutline:"Double outline", bSample:"Renew", hapT:"Feedback on press", hapOn:"Vibration", hapOff:"No vibration", hapHint:"A light tap of the phone on presses, like banking apps. Works in Telegram on a phone.", enterT:"Entrance", eRise:"From below", eSpring:"Spring", eSlide:"From the side", eBlur:"Out of a blur", eUnfold:"Unfold", enterHint:"How the blocks come in when the app opens and on a tab switch, with lively motion. The phone on the right plays it at once.", efLeaves:"Falling leaves", efPetals:"Petals", efMeteors:"Falling stars", celT:"After payment", celCheck:"A tick", celConfetti:"Confetti", celHint:"What the person sees when the payment goes through. See it with the “Payment done” button under the phone.", hmT:"Home screen", hmSub:"what the app opens with", hmAnswer:"Answer", hmAnswerS:"“Works until Dec 26”, a button and a short list", hmTerm:"Term", hmTermS:"a calendar to the end of the subscription, renewal right there", hmDevices:"Devices", hmDevicesS:"connected devices and free places", hmClassic:"Classic", hmClassicS:"a card with the days and two tiles", layT:"Style", laySub:"background, cards, heading font", layClean:"Clean", layCleanS:"light like Telegram’s lists; dark when Telegram is dark", layTonal:"Soft", layTonalS:"surfaces tinted with your colour, pill buttons — like Android", layBrand:"Brand", layBrandS:"your colour across the top — like a bank’s app", layLarge:"Large", layLargeS:"larger text, contrast and big buttons — easy to read", layCosmos:"Cosmos", layCosmosS:"a night ground lit by your colour, glass cards, gradient prices — like VPN sites", layClassic:"Dark classic", layClassicS:"dark cards, own backgrounds and special sets", layOwn:"This style has its own background and cards — these settings work in Dark classic.", fontT:"Font", fkSans:"Plain", fkSerif:"Serif", fkChar:"With character", fkFun:"For special looks", fkCustom:"Your own from Google Fonts", fCustomPh:"A name, like Lobster", fCustomHint:"Any family from fonts.google.com for headings and numbers; the text stays in Golos. Pick one with Cyrillic if you sell in Russian.", fCustomBad:"No such font on Google Fonts, or it has no Cyrillic", fCustomEmpty:"Type the name of the font", fOnlyApp:"app only", radiusT:"Corner roundness", rSquare:"Square", rSharp:"Sharp", rNormal:"Normal", rRound:"Soft",
   linksT:"Own buttons", linksSub:"in the customer's profile, up to 6", linkAdd:"Add a button", linkRu:"Text (RU)", linkEn:"Text (EN)",
   linksEmpty:"For example: “Our channel”, “Customer chat”, “Website”.", linkBad:"A link must start with https://, tg:// or mailto:",
@@ -3861,6 +3875,7 @@ async function pLook(){
   LOOK = { presets:d.presets, preset:c.preset, accent:c.accent, surface:c.surface, mode:c.mode, logo:d.logo,
            fonts, font:vals.font || "unbounded", fontCustom:vals.font_custom || "", radius:vals.radius || "normal", links,
            backdrop:lk.backdrop || "glow", icons:lk.icons || "regular", layout:lk.layout || "classic", home:lk.home || "classic", motion:lk.motion || "lively",
+           homeLocations:lk.home_locations !== false, homeShortcuts:lk.home_shortcuts !== false,
            effect:lk.effect || "none", cards:lk.cards || "solid", splash:lk.splash !== false,
            enter:lk.enter || "rise", top:lk.top || "auto", topColor:vals.top_color || "", art:lk.art || "none",
            artImage:lk.art_image || "", artInfo:lk.art_info || {}, buttons:lk.buttons || "auto",
@@ -3872,8 +3887,19 @@ async function pLook(){
     `<button class="${LOOK[key] === k ? "on" : ""}" data-v="${k}" onclick="setLook('${key}','${k}')">${esc(t(l))}</button>`).join("")}</div>`;
   $("content").innerHTML = `
     <div class="lookgrid"><div class="lookcol">
+    <div class="card"><h3>${esc(t("lookPresets"))}</h3>
+      <p class="hint" style="margin-bottom:12px">${esc(t("lookPresetsHint"))}</p>
+      <div class="lays">${LOOK_PRESETS.map(([layout, label, preset]) =>
+        `<button class="th lay" onclick="applyLookPreset('${layout}')">
+          ${styleThumb(layout, LOOK.presets.find(p => p.id === preset).accent)}
+          <b>${esc(t(label))}</b><small>${esc(t(label + "N"))}</small></button>`).join("")}</div>
+    </div>
     <div class="card"><h3>${esc(t("hmT"))}<span class="mini">${esc(t("hmSub"))}</span></h3>
       <div class="lays" id="homeOpts"></div>
+      <div class="look-checks">
+        <label><input type="checkbox" id="lookHomeLocations" ${LOOK.homeLocations ? "checked" : ""} onchange="LOOK.homeLocations=this.checked;lookChanged()">${esc(t("lookHomeLocations"))}</label>
+        <label><input type="checkbox" id="lookHomeShortcuts" ${LOOK.homeShortcuts ? "checked" : ""} onchange="LOOK.homeShortcuts=this.checked;lookChanged()">${esc(t("lookHomeShortcuts"))}</label>
+      </div>
     </div>
     <div class="card"><h3>${esc(t("layT"))}<span class="mini">${esc(t("laySub"))}</span></h3>
       <div class="lays two-l" id="layOpts"></div>
@@ -3958,8 +3984,8 @@ async function pLook(){
         <select id="lookMode">${[["auto", "modeAuto"], ["dark", "modeDark"], ["light", "modeLight"]].map(([k, l]) =>
           `<option value="${k}" ${c.mode === k ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
         <div class="hint">${esc(t("modeHint"))}</div></div>
-      <div class="two"><div class="field"><label>${esc(t("tagline"))} · RU</label><input id="tagRu" maxlength="120" value="${esc(vals.tagline_ru)}"></div>
-        <div class="field"><label>${esc(t("tagline"))} · EN</label><input id="tagEn" maxlength="120" value="${esc(vals.tagline_en)}"></div></div>
+      <div class="two"><div class="field"><label>${esc(t("tagline"))} · RU</label><input id="tagRu" maxlength="120" value="${esc(vals.tagline_ru)}" oninput="lookChanged()"></div>
+        <div class="field"><label>${esc(t("tagline"))} · EN</label><input id="tagEn" maxlength="120" value="${esc(vals.tagline_en)}" oninput="lookChanged()"></div></div>
       <div class="hint">${esc(t("taglineHint"))}</div>
     </div>
     <div class="card"><h3>${esc(t("linksT"))}<span class="mini">${esc(t("linksSub"))}</span></h3>
@@ -4101,6 +4127,21 @@ function curColors(){
 const STYLE_FONT = { clean:"golos", tonal:"golos", brand:"golos", large:"golos", cosmos:"golos",
                      paper:"oldstandard", brutal:"dela", terminal:"dotgothic", ticket:"plexmono",
                      swiss:"geologica", notebook:"caveat" };
+const LOOK_PRESETS = [
+  ["clean", "lookPresetClean", "ocean", "answer", "auto"],
+  ["swiss", "lookPresetPoster", "crimson", "classic", "arrow"],
+  ["ticket", "lookPresetTicket", "sunset", "term", "auto"],
+  ["notebook", "lookPresetNotebook", "violet", "devices", "auto"],
+];
+function applyLookPreset(layout){
+  const [, , preset, home, buttons] = LOOK_PRESETS.find(entry => entry[0] === layout);
+  LOOK.layout = layout;
+  LOOK.home = home;
+  LOOK.buttons = buttons;
+  LOOK.font = LOOK.autoFont = STYLE_FONT[layout];
+  drawFonts();
+  pickTheme(preset);
+}
 function setLook(key, v){
   LOOK[key] = v;
   if (key === "hapticsV") LOOK.haptics = v === "1";
@@ -4612,6 +4653,7 @@ function pushLook(now){
     if (!LOOK || !$("lkFrame")) return;
     const body = { theme_preset:LOOK.preset, theme_accent:LOOK.accent, theme_surface:LOOK.surface,
                    font:LOOK.font, font_custom:LOOK.fontCustom, radius:LOOK.radius, icons:LOOK.icons, backdrop:LOOK.backdrop, layout:LOOK.layout, home:LOOK.home,
+                   home_locations:LOOK.homeLocations ? "1" : "0", home_shortcuts:LOOK.homeShortcuts ? "1" : "0",
                    motion:LOOK.motion, effect:LOOK.effect, cards:LOOK.cards, splash_kind:LOOK.splashKind,
                    enter:LOOK.enter, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, art_image:LOOK.artImage,
                    art_head:(LOOK.artInfo || {}).head || "", buttons:LOOK.buttons, celebrate:LOOK.celebrate, haptics:LOOK.haptics ? "1" : "0" };
@@ -4620,6 +4662,7 @@ function pushLook(now){
     try { pv = await api("/theme/preview", { method:"POST", body }); } catch (e){ return; }
     lastLook = pv;
     frameSay({ type:"kv-look", ...pv, name:($("lkName") && $("lkName").value.trim()) || "VPN", logo:LOOK.logo || "",
+               tagline:{ ru:$("tagRu").value.trim(), en:$("tagEn").value.trim() },
                splash_text:{ ru:$("spRu") ? $("spRu").value.trim() : "", en:$("spEn") ? $("spEn").value.trim() : "" },
                splash_cfg:{ ...LOOK.sp }, logo_info:LOOK.logoInfo || null, replay });
   }, now ? 0 : 160);
@@ -4682,6 +4725,7 @@ async function saveLook(btn){
                  brand_name:$("lkName").value.trim() || "VPN", font:LOOK.font, font_custom:LOOK.fontCustom, radius:LOOK.radius,
                  links_json:JSON.stringify(links),
                  icons:LOOK.icons, backdrop:LOOK.backdrop, layout:LOOK.layout, home:LOOK.home, motion:LOOK.motion,
+                 home_locations:LOOK.homeLocations ? "1" : "0", home_shortcuts:LOOK.homeShortcuts ? "1" : "0",
                  effect:LOOK.effect, cards:LOOK.cards, splash:LOOK.splash ? "1" : "0", splash_kind:LOOK.splashKind,
                  enter:LOOK.enter, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, buttons:LOOK.buttons,
                  celebrate:LOOK.celebrate, haptics:LOOK.haptics ? "1" : "0",
