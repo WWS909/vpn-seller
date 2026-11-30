@@ -259,6 +259,11 @@ def _start(db: Session, sender: dict, param: str) -> None:
         code = param[4:12].upper()
         query = f"gift={code}"
         text = core.t(lang, "gift_hint")
+    elif param.startswith("src_"):
+        from .. import sources
+        code = sources.code_from_start(param)
+        if code:
+            query = f"source={code}"
     elif param.startswith("imp"):
         from .. import billing, importer
         res = importer.claim(db, user, param[3:])

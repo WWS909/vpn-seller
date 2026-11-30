@@ -91,7 +91,8 @@ def plan_out(p: Plan) -> dict:
 #  Public: what the shop sells. Shown before sign-in too.
 # ---------------------------------------------------------------------------
 @router.get("/config")
-def config(db: Session = Depends(get_db)):
+def config(db: Session = Depends(get_db), source: str = ""):
+    from .. import sources
     plans = (db.query(Plan).filter(Plan.enabled.is_(True))
              .order_by(Plan.is_trial, Plan.sort, Plan.id).all())
     faq = core.get_json(db, "faq_json", [])
@@ -99,6 +100,7 @@ def config(db: Session = Depends(get_db)):
     servers = access.servers(db)
     alternatives = {s.id: s.name for s in servers if not s.incident and not s.vpn_down_at}
     return {
+        "source_offer": sources.offer(db, source) if source else None,
         "brand": core.get(db, "brand_name"),
         "currency": env.currency,
         "symbol": env.currency_symbol,
@@ -514,8 +516,19 @@ def reissue(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 #  Gifts
 # ---------------------------------------------------------------------------
+def _gift_input(value: str) -> str:
+    """Accept the same Telegram link that this shop gives to gift buyers."""
+    value = value.strip()
+    match = re.fullmatch(r"https://t\.me/([a-z0-9_]+)/?\?start=gift([a-z0-9]{8})", value, re.I)
+    if match:
+        from .. import notify
+        if match[1].lower() == notify.username().lower():
+            return match[2].upper()
+    return value
+
+
 class RedeemBody(BaseModel):
-    code: str = Field(..., max_length=16)
+    code: str = Field(..., max_length=128)
 
 
 @router.post("/gift/redeem")
@@ -523,7 +536,7 @@ def redeem(body: RedeemBody, tg: dict = Depends(tg_user), db: Session = Depends(
     user = current_user(db, tg)
     _throttle(user, "code", 20)          # the same budget as the one code field
     try:
-        plan = billing.redeem(db, user, body.code)
+        plan = billing.redeem(db, user, _gift_input(body.code))
     except billing.OrderError as e:
         order_error(user, e)
     except access.AccessError:
@@ -538,11 +551,11 @@ def my_gifts(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
             .order_by(Gift.id.desc()).limit(20).all())
     return [{"code": g.code, "link": billing.gift_link(g.code),
              "plan": plan_out(g.plan) if g.plan else None,
-             "used": bool(g.used_by_id), "created_at": g.created_at} for g in rows]
+             "used": bool(g.used_by_id), "used_at": g.used_at or 0, "created_at": g.created_at} for g in rows]
 
 
 class CodeBody(BaseModel):
-    code: str = Field(..., min_length=1, max_length=64)
+    code: str = Field(..., min_length=1, max_length=128)
 
 
 @router.post("/code")
@@ -552,7 +565,7 @@ def any_code(body: CodeBody, tg: dict = Depends(tg_user), db: Session = Depends(
     used on the plans screen (it is spent only by a paid order)."""
     user = current_user(db, tg)
     _throttle(user, "code", 20)          # codes are not to be guessed by brute force
-    code = body.code.strip()
+    code = _gift_input(body.code)
     gift_like = re.fullmatch(r"[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}", code.replace(" ", ""))
     if gift_like:
         try:

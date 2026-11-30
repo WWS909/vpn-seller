@@ -17,7 +17,7 @@ from .. import access, auth, billing, clients, core, notify, payments
 from ..config import settings as env
 from ..db import get_db
 from ..models import (GB, Broadcast, SupportMessage, Device, Gift, Log, Payout, Plan, Promo, Review,
-                      Receipt, SavedStyle, Server, Transaction, User, now)
+                      Receipt, SavedStyle, Server, Source, Transaction, User, now)
 from ..vip import FOREVER
 from ..providers import KINDS, TAG_KINDS, PanelError, drop_session, normalize_url, panel_for
 from ..providers import node as nodes
@@ -108,7 +108,7 @@ def tg_login(request: Request, db: Session = Depends(get_db)):
         core.audit(db, "Team member signed in", name, ip)
         return {"token": auth.create_token(name, team_tg=int(user["id"])), "name": name}
     core.audit(db, "Admin login via Telegram", name, ip)
-    return {"token": auth.create_token(name), "name": name}
+    return {"token": auth.create_token(name, owner_tg=int(user["id"])), "name": name}
 
 
 @router.get("/me")
@@ -119,7 +119,7 @@ def whoami(authorization: str = Header(default=""), db: Session = Depends(get_db
     if claims.get("team"):
         m = team.member(db, int(claims["team"]))
         return {"name": name, "owner": False, "sections": (m.sections or "").split(",") if m else []}
-    return {"name": name, "owner": True, "sections": list(team.SECTIONS)}
+    return {"name": name, "can_test_cast": bool(claims.get("owner_tg") in env.admin_telegram_ids), "owner": True, "sections": list(team.SECTIONS)}
 
 
 # ================================================================ team (the owner only)
@@ -260,9 +260,22 @@ def analytics(days: int = 30, db: Session = Depends(get_db), _=A):
 #  Source links: which video or blogger brings customers and money
 # ---------------------------------------------------------------------------
 class SourceBody(BaseModel):
+    plan_id: int | None = Field(None, ge=0)
+    style_id: int | None = Field(None, ge=0)
     name: str = Field(..., min_length=1, max_length=80)
     code: str = Field("", max_length=40)
     cost: float = Field(0, ge=0, le=100_000_000)
+
+
+def _offer_parts(db: Session, plan_id: int | None, style_id: int | None) -> tuple[int, int]:
+    if not plan_id:
+        return 0, 0
+    plan = db.get(Plan, plan_id)
+    if not plan or not plan.enabled or plan.is_trial:
+        raise HTTPException(400, "Plan is unavailable")
+    if style_id and not db.get(SavedStyle, style_id):
+        raise HTTPException(400, "Style is unavailable")
+    return plan_id, style_id or 0
 
 
 @router.get("/sources")
@@ -270,6 +283,8 @@ def sources_report(days: int = 0, db: Session = Depends(get_db), _=A):
     from .. import sources
     since = now() - max(1, min(int(days), 3650)) * 86400 if days else 0
     return {"items": sources.report(db, since), "bot": notify.username(), "prefix": sources.PREFIX,
+            "plans": [{"id": p.id, "name": p.name} for p in db.query(Plan).filter_by(enabled=True, is_trial=False).order_by(Plan.sort, Plan.id)],
+            "styles": [{"id": s.id, "name": s.name} for s in db.query(SavedStyle).order_by(SavedStyle.id)],
             "currency": env.currency, "symbol": env.currency_symbol}
 
 
@@ -277,7 +292,7 @@ def sources_report(days: int = 0, db: Session = Depends(get_db), _=A):
 def create_source(body: SourceBody, db: Session = Depends(get_db), admin=A):
     from .. import sources
     try:
-        s = sources.create(db, body.name, body.code, body.cost)
+        s = sources.create(db, body.name, body.code, body.cost, *_offer_parts(db, body.plan_id, body.style_id))
     except ValueError as e:
         raise HTTPException(400, str(e))
     core.audit(db, "Source link created", admin, f"{s.code} {s.name}")
@@ -290,6 +305,9 @@ def update_source(source_id: int, body: SourceBody, db: Session = Depends(get_db
     s = db.get(Source, source_id)
     if not s:
         raise HTTPException(404, "not found")
+    if body.plan_id is not None or body.style_id is not None:
+        s.offer_plan_id, s.offer_style_id = _offer_parts(db, body.plan_id if body.plan_id is not None else s.offer_plan_id,
+                                                      body.style_id if body.style_id is not None else s.offer_style_id)
     s.name, s.cost = body.name.strip()[:80], body.cost   # the code stays: links are already out
     db.commit()
     return {"ok": True}
@@ -804,6 +822,7 @@ def delete_plan(plan_id: int, db: Session = Depends(get_db), admin=A):
         db.commit()
         core.audit(db, "Plan hidden", admin, plan.name)
         return {"ok": True, "hidden": True}
+    db.query(Source).filter_by(offer_plan_id=plan_id).update({"offer_plan_id": 0, "offer_style_id": 0})
     db.delete(plan)
     db.commit()
     core.audit(db, "Plan deleted", admin, plan.name)
@@ -1600,9 +1619,29 @@ def audiences(db: Session = Depends(get_db), _=A):
 
 
 class CastBody(BaseModel):
+    scheduled_at: int = Field(0, ge=0, le=253402300799)
     text: str = Field(..., min_length=1, max_length=4000)
     audience: str = "all"
     button: bool = True
+
+
+@router.post("/broadcasts/preview")
+def preview_broadcast(body: CastBody, authorization: str = Header(default=""), db: Session = Depends(get_db), _=A):
+    claims = auth.token_claims(authorization)
+    recipient = claims.get("team") or claims.get("owner_tg")
+    if not recipient or not claims.get("team") and recipient not in env.admin_telegram_ids:
+        raise HTTPException(403, "Open the admin panel from Telegram")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(400, "Empty message")
+    user = db.query(User).filter_by(tg_id=recipient).first()
+    try:
+        sent = notify.send(recipient, text, core.t(user.lang if user and user.lang else "ru", "open_app") if body.button else "")
+    except notify.Blocked:
+        sent = False
+    if not sent:
+        raise HTTPException(502, "Could not deliver the preview in Telegram")
+    return {"ok": True}
 
 
 @router.post("/broadcasts")
@@ -1611,12 +1650,18 @@ def create_broadcast(body: CastBody, db: Session = Depends(get_db), admin=A):
         raise HTTPException(400, "unknown audience")
     if not env.bot_token:
         raise HTTPException(400, "BOT_TOKEN is not set")
+    if not body.text.strip():
+        raise HTTPException(400, "Empty message")
+    if body.scheduled_at and body.scheduled_at <= now():
+        raise HTTPException(400, "Choose a future delivery time")
     cast = Broadcast(text=body.text.strip(), audience=body.audience,
+                     scheduled_at=body.scheduled_at, status="scheduled" if body.scheduled_at else "sending",
                      button_text="1" if body.button else "",
                      total=audience_query(db, body.audience).count())
     db.add(cast)
     db.commit()
-    core.audit(db, "Broadcast started", admin, f"{body.audience}: {cast.total}")
+    core.audit(db, "Broadcast scheduled" if body.scheduled_at else "Broadcast started", admin,
+               f"{body.audience}: {cast.total}")
     return {"id": cast.id, "total": cast.total}
 
 
@@ -1624,17 +1669,16 @@ def create_broadcast(body: CastBody, db: Session = Depends(get_db), admin=A):
 def list_broadcasts(db: Session = Depends(get_db), _=A):
     return [{"id": b.id, "text": b.text, "audience": b.audience, "sent": b.sent,
              "failed": b.failed, "total": b.total, "status": b.status,
-             "created_at": b.created_at}
+             "created_at": b.created_at, "scheduled_at": b.scheduled_at or 0}
             for b in db.query(Broadcast).filter(Broadcast.status != "draft")
-            .order_by(Broadcast.id.desc()).limit(50).all()]
+            .order_by((Broadcast.status == "scheduled").desc(), Broadcast.id.desc()).limit(50).all()]
 
 
 @router.post("/broadcasts/{cast_id}/cancel")
 def cancel_broadcast(cast_id: int, db: Session = Depends(get_db), admin=A):
-    b = db.get(Broadcast, cast_id)
-    if b and b.status == "sending":
-        b.status = "cancelled"
-        db.commit()
+    db.query(Broadcast).filter(Broadcast.id == cast_id, Broadcast.status.in_(("scheduled", "sending"))).update(
+        {"status": "cancelled"}, synchronize_session=False)
+    db.commit()
     return {"ok": True}
 
 
@@ -2005,6 +2049,7 @@ def save_style(body: StyleBody, db: Session = Depends(get_db), _=A):
 
 @router.delete("/theme/styles/{style_id}")
 def delete_style(style_id: int, db: Session = Depends(get_db), _=A):
+    db.query(Source).filter_by(offer_style_id=style_id).update({"offer_style_id": 0})
     db.query(SavedStyle).filter_by(id=style_id).delete()
     db.commit()
     return {"ok": True}

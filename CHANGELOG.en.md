@@ -3,6 +3,12 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.13.0 — 2026-12-01
+- Campaign links can open a selected plan with a saved shop design.
+- Admins can send themselves a preview, schedule a broadcast and cancel it before delivery.
+- Gift links support redemption and show when a gift was claimed.
+- Updated Platega checkout and payment validation.
+
 ## 1.12.0 — 2026-12-01
 - The design editor adds seven bottom navigation styles, three backgrounds and three button shapes. Save your combinations, try them and undo a preview.
 - First-time buyers get help importing their subscription. Connection checks explain account limits and can be shared with support.

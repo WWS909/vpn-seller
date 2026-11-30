@@ -146,7 +146,9 @@ class _Handler(BaseHTTPRequestHandler):
             Fake.yookassa[pid] = {"id": pid, "status": "pending", "paid": False,
                                   "amount": body["amount"], "metadata": body["metadata"]}
             return self._json({"id": pid, "confirmation": {"confirmation_url": f"https://yoomoney/{pid}"}})
-        if path == "/platega/transaction/process":
+        if path == "/platega/v2/transaction/process" and "paymentMethod" not in body:
+            return self._json({"transactionId": "pl-1", "url": "https://platega/pay/pl-1"})
+        if path == "/platega/transaction/process" and isinstance(body.get("paymentMethod"), int):
             return self._json({"transactionId": "pl-1", "redirect": "https://platega/pay/pl-1"})
         if path == "/paypalych/bill/create":
             return self._json({"bill_id": "pp-" + body["order_id"],

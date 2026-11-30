@@ -11,7 +11,7 @@ from ..config import settings as env
 from ..models import Transaction, User
 
 NAME = "platega"
-API = "https://app.platega.io"
+API = "https://api.payplatform.cc"
 
 
 def configured() -> bool:
@@ -32,11 +32,13 @@ def create(db: Session, tx: Transaction, user: User) -> dict:
         "payload": str(tx.id),
         # Platega's antifraud may switch a shop off when payments arrive
         # without a stable customer id.
-        "metadata": {"userId": str(user.tg_id)},
+        "metadata": {"userId": str(user.tg_id), "user_email": f"{user.tg_id}@telegram.org"},
     }
+    path = "/v2/transaction/process"
     if env.platega_method.isdigit():
+        path = "/transaction/process"
         body["paymentMethod"] = int(env.platega_method)
-    r = httpx.post(f"{API}/transaction/process", json=body, headers=_headers(), timeout=20)
+    r = httpx.post(f"{API}{path}", json=body, headers=_headers(), timeout=20)
     if r.status_code >= 400:
         raise RuntimeError(r.text[:200])
     data = r.json()

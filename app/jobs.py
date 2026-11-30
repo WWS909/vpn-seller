@@ -203,10 +203,20 @@ def job_vpn(db: Session) -> None:
 def job_broadcast(db: Session) -> None:
     """Send the current broadcast in portions; the cursor survives restarts."""
     from .routers.admin_api import audience_query
-    cast = (db.query(Broadcast).filter(Broadcast.status == "sending")
+    due = (Broadcast.status == "scheduled") & (Broadcast.scheduled_at <= now())
+    cast = (db.query(Broadcast).filter((Broadcast.status == "sending") | due)
             .order_by(Broadcast.id).first())
     if not cast:
         return
+    if cast.status == "scheduled":
+        # Claim only if it is still scheduled. A cancellation may race the worker.
+        total = audience_query(db, cast.audience).count()
+        claimed = db.query(Broadcast).filter_by(id=cast.id, status="scheduled").update(
+            {"status": "sending", "total": total}, synchronize_session=False)
+        db.commit()
+        if not claimed:
+            return
+        db.refresh(cast)
     batch = (audience_query(db, cast.audience).filter(User.id > (cast.cursor or 0))
              .order_by(User.id).limit(25).all())
     if not batch:

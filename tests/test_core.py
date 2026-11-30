@@ -348,6 +348,7 @@ def test_platega_callback_needs_merchant_credentials(client, env, monkeypatch, d
     order = client.post("/api/app/order", json={"plan_id": plan["id"], "method": "card"},
                         headers=tg(62)).json()
     assert order["pay"]["url"] == "https://platega/pay/pl-1"
+    assert Fake.sent("/platega/v2/transaction/process")[-1]["metadata"]["user_email"] == "62@telegram.org"
     body = {"id": "pl-1", "status": "CONFIRMED", "amount": 199}
     assert client.post("/api/pay/platega", json=body).status_code == 403
     assert client.post("/api/pay/platega", json=body,
@@ -356,6 +357,10 @@ def test_platega_callback_needs_merchant_credentials(client, env, monkeypatch, d
                     headers={"X-MerchantId": "m-1", "X-Secret": "s-1"})
     from app.models import Transaction
     assert r.status_code == 200 and db.get(Transaction, order["order_id"]).status == "pending"
+    for values in ({"currency": "USD"}, {"amount": "NaN"}, {"status": "PENDING"}):
+        r = client.post("/api/pay/platega", json={**body, **values}, headers={"X-MerchantId": "m-1", "X-Secret": "s-1"})
+        db.expire_all()
+        assert r.status_code == 200 and db.get(Transaction, order["order_id"]).status == "pending"
     r = client.post("/api/pay/platega", json=body, headers={"X-MerchantId": "m-1", "X-Secret": "s-1"})
     assert r.status_code == 503                       # genuine, but no server to grant on
     tx = db.get(Transaction, order["order_id"])
@@ -1033,3 +1038,12 @@ def test_shop_keeps_its_own_secret_when_env_has_none(monkeypatch, tmp_path):
     finally:
         monkeypatch.undo()
         config.reload()
+
+def test_platega_explicit_sbp_method(client, env, monkeypatch):
+    _card(env, monkeypatch, "platega", PLATEGA_MERCHANT_ID="m", PLATEGA_SECRET="s", PLATEGA_METHOD="2")
+    plan = client.get("/api/app/config").json()["plans"][0]
+    response = client.post("/api/app/order", json={"plan_id": plan["id"], "method": "card"}, headers=tg(85101))
+    assert response.json()["pay"]["url"] == "https://platega/pay/pl-1"
+    body = Fake.sent("/platega/transaction/process")[-1]
+    assert body["paymentMethod"] == 2
+    assert body["metadata"] == {"userId": "85101", "user_email": "85101@telegram.org"}

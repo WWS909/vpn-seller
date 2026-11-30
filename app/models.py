@@ -356,7 +356,8 @@ class Broadcast(Base):
     # Progress through the recipients. A restart in the middle of a
     # broadcast continues from here instead of sending it twice.
     cursor = Column(Integer, default=0)
-    status = Column(String(16), default="sending")   # sending | done | cancelled
+    scheduled_at = Column(BigInteger, default=0)      # UTC timestamp, zero for immediate delivery
+    status = Column(String(16), default="sending")   # draft | scheduled | sending | done | cancelled
     created_at = Column(Integer, default=now)
 
 
@@ -498,6 +499,8 @@ class Source(Base):
     id = Column(Integer, primary_key=True)
     code = Column(String(40), unique=True, index=True)
     name = Column(String(80), default="")
+    offer_plan_id = Column(Integer, default=0)
+    offer_style_id = Column(Integer, default=0)
     cost = Column(Float, default=0)                  # what was spent on it, to see if it paid off
     created_at = Column(Integer, default=now)
 

@@ -248,3 +248,68 @@ def test_reminder_without_invoice_when_turned_off(client, admin, db, expiring):
     calls = Fake.calls[before:]
     assert not [1 for m, _ in calls if m == "sendInvoice"]
     assert [b for m, b in calls if m == "sendMessage" and b.get("chat_id") == 7401]
+
+
+def test_optional_source_offer(client, admin, db):
+    from app.models import Plan
+    plan = db.query(Plan).filter_by(enabled=True, is_trial=False).first()
+    url = "/api/admin/sources"
+    created = client.post(url, headers=admin, json={"name": "Channel", "plan_id": plan.id}).json()
+    cfg = "/api/app/config?source=" + created["code"]
+    assert client.get(cfg).json()["source_offer"] == {"plan_id": plan.id}
+    assert client.get("/api/app/config").json()["source_offer"] is None
+    _bot(client, {"update_id": 99009, "message": {"message_id": 1, "text": "/start src_channel",
+                 "chat": {"id": 8991, "type": "private"}, "from": {"id": 8991}}})
+    assert "source=channel" in str(Fake.sent("sendMessage")[-1]["reply_markup"])
+    plan.enabled = False
+    db.commit()
+    assert client.get(cfg).json()["source_offer"] is None
+    assert client.put(url + "/" + str(created["id"]), headers=admin,
+                      json={"name": "Channel", "plan_id": plan.id}).status_code == 400
+    assert client.put(url + "/" + str(created["id"]), headers=admin,
+                      json={"name": "Channel", "plan_id": 0}).status_code == 200
+
+
+def test_private_broadcast_preview(client, admin, db):
+    from app.models import Broadcast
+    url = "/api/admin/broadcasts/preview"
+    body = {"text": "Test message", "button": True}
+    assert client.post(url, headers=admin, json=body).status_code == 403
+    token = client.post("/api/admin/tg-login", headers=tg(999)).json()["token"]
+    count = db.query(Broadcast).count()
+    assert client.post(url, headers={"Authorization": "Bearer " + token}, json=body).status_code == 200
+    message = Fake.sent("sendMessage")[-1]
+    assert message["chat_id"] == 999 and message["text"] == body["text"] and "reply_markup" in message
+    assert db.query(Broadcast).count() == count
+
+
+def test_gift_link_input_only_for_this_shop(client):
+    from app.routers.app_api import _gift_input
+    assert _gift_input(" https://t.me/shop_test_bot?start=giftABCD2345 ") == "ABCD2345"
+    wrong = "https://t.me/other_bot?start=giftABCD2345"
+    assert _gift_input(wrong) == wrong
+    assert _gift_input("PROMO10") == "PROMO10"
+
+
+def test_scheduled_broadcast_waits_and_counts_current_audience(client, admin, db, monkeypatch):
+    from app import jobs
+    from app.models import Broadcast, now
+    due = now() + 3600
+    body = {"text": "Tomorrow", "scheduled_at": due}
+    path = "/api/admin/broadcasts"
+    assert client.post(path, headers=admin, json={**body, "scheduled_at": now()-60}).status_code == 400
+    cancelled, active = [client.post(path, headers=admin, json=body).json()["id"] for _ in range(2)]
+    client.post(f"{path}/{cancelled}/cancel", headers=admin)
+    row = next(r for r in client.get(path, headers=admin).json() if r["id"] == active)
+    assert row["scheduled_at"] == due and row["status"] == "scheduled"
+    client.get("/api/app/me", headers=tg(83321))
+    jobs.job_broadcast(db)
+    assert not [m for m in Fake.sent("sendMessage") if m["text"] == "Tomorrow"]
+    monkeypatch.setattr(jobs, "now", lambda: due)
+    jobs.job_broadcast(db)
+    jobs.job_broadcast(db)
+    db.expire_all()
+    assert db.get(Broadcast, cancelled).status == "cancelled"
+    cast = db.get(Broadcast, active)
+    assert cast.status == "done" and cast.total == cast.sent == 1
+    assert [m["chat_id"] for m in Fake.sent("sendMessage") if m["text"] == "Tomorrow"] == [83321]

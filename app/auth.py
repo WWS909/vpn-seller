@@ -125,11 +125,13 @@ def revoke(token: str) -> None:
         core.put(db, "admin_revoked", snapshot)
 
 
-def create_token(login: str, team_tg: int = 0) -> str:
+def create_token(login: str, team_tg: int = 0, owner_tg: int = 0) -> str:
     """team_tg — a member of the owner's team (app/team.py): their sections are
     looked up on every request, so taking access away works at once."""
     claims = {"sub": login, "scope": "admin", "jti": secrets.token_urlsafe(12),
               "exp": int(time.time()) + TOKEN_HOURS * 3600}
+    if owner_tg:
+        claims["owner_tg"] = int(owner_tg)
     if team_tg:
         claims["team"] = int(team_tg)
     return jwt.encode(claims, _key(), algorithm=ALGO)

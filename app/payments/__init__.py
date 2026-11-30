@@ -14,6 +14,8 @@ the gateway's own API), never from the browser.
 
 from __future__ import annotations
 
+import math
+
 from sqlalchemy.orm import Session
 
 from .. import core
@@ -241,7 +243,7 @@ def poll(db: Session, tx: Transaction, min_interval: float = 10.0) -> bool:
         paid = float(st.get("amount") or 0)
     except (TypeError, ValueError):
         paid = 0.0
-    if paid + 0.01 < float(tx.amount):
+    if not math.isfinite(paid) or paid + 0.01 < float(tx.amount):
         core.audit(db, "Underpaid", gw.NAME, f"#{tx.id}: got {paid}, expected {tx.amount}",
                    level="error")
         return False

@@ -76,7 +76,15 @@ def test_named_style_is_a_copy_of_the_parts(client, admin):
     current = client.get(path, headers=admin).json()
     assert current["saved_styles"] == [created.json()]
     assert current["look"] == original
+    plan = client.get("/api/admin/sources", headers=admin).json()["plans"][0]
+    style_id = created.json()["id"]
+    source = client.post("/api/admin/sources", headers=admin, json={
+        "name": "Partner", "plan_id": plan["id"], "style_id": style_id}).json()
+    config_url = "/api/app/config?source=" + source["code"]
+    offer = client.get(config_url).json()["source_offer"]
+    assert offer["plan_id"] == plan["id"] and offer["look"]["attrs"]["buttons"] == "stitch"
     parts["buttons"] = "unknown"
     assert client.post(path + "/styles", headers=admin, json={"name": "X", "parts": parts}).status_code == 400
     assert client.delete(path + "/styles/" + str(created.json()["id"]), headers=admin).status_code == 200
     assert not client.get(path, headers=admin).json()["saved_styles"]
+    assert client.get(config_url).json()["source_offer"] == {"plan_id": plan["id"]}

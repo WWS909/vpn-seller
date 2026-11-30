@@ -3808,7 +3808,7 @@ ru: {
   giftReadyLead:"Отправьте ссылку тому, кому дарите. Код активируется в профиле.",
   share:"Поделиться", copyCode:"Скопировать код", codeCopied:"Код скопирован",
   myGifts:"Мои подарки", giftUsed:"активирован", giftFree:"ещё не активирован", noGifts:"Подарков пока нет",
-  redeemT:"Активация кода", redeemLead:"Подарочный код или промокод. Регистр не важен.",
+  redeemT:"Активация кода", redeemLead:"Вставь ссылку на подарок, подарочный код или промокод.",
   activate:"Активировать", code8:"Введите код", promoPicked:"Промокод {c} применён — выберите тариф", codePh:"Код", activated:"Активировано: {p}",
   yourProfile:"Ваш профиль", yourId:"Ваш номер", forSupport:"пригодится в поддержке",
   idCopied:"Номер скопирован", history:"История покупок", ops:["операция","операции","операций"],
@@ -3961,7 +3961,7 @@ en: {
   giftReadyLead:"Send the link to the person. The code is redeemed in the profile.",
   share:"Share", copyCode:"Copy code", codeCopied:"Code copied",
   myGifts:"My gifts", giftUsed:"redeemed", giftFree:"not redeemed yet", noGifts:"No gifts yet",
-  redeemT:"Redeem a code", redeemLead:"A gift code or a promo code. Case does not matter.",
+  redeemT:"Redeem a code", redeemLead:"Paste a gift link, gift code or promo code.",
   activate:"Redeem", code8:"Enter the code", promoPicked:"Promo code {c} applied — pick a plan", codePh:"Code", activated:"Activated: {p}",
   yourProfile:"Your profile", yourId:"Your ID", forSupport:"useful for support",
   idCopied:"ID copied", history:"Purchases", ops:["purchase","purchases"],
@@ -4175,6 +4175,7 @@ function banner(text, retry, warn){
 }
 
 /* ============================ loading ============================ */
+let sourceOfferOpened = false;
 let loading = false, ready = false, firstPaint = true;
 
 async function loadAll(){
@@ -4185,7 +4186,8 @@ async function loadAll(){
     // the shop's settings and the person's data are asked for at once, not one after the other
     const meP = !PREVIEW && tg && tg.initData ? API.call("/api/app/me") : null;
     if (meP) meP.catch(() => {});          // a failure is handled below, where it is awaited
-    CFG = await API.call("/api/app/config");
+    const source = new URLSearchParams(location.search).get("source") || (START.startsWith("src_") ? START.slice(4) : "");
+    CFG = await API.call("/api/app/config" + (!PREVIEW && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(source) ? "?source=" + encodeURIComponent(source) : ""));
     if (PREVIEW){
       ME = demoMe();
       banner("");
@@ -4214,6 +4216,15 @@ async function loadAll(){
       if (MOTION() === "lively") document.querySelectorAll(".screen.on [data-count]").forEach(el => countUp(el, 950, 120));
     }
     if (firstPaint){ firstPaint = false; openStartParam(); hideSplash(); }
+    if (CFG?.source_offer && ME && !sourceOfferOpened && !PREVIEW){
+      sourceOfferOpened = true;
+      const offer = CFG.source_offer;
+      if (offer.look){
+        try { if (!localStorage.getItem("kv_theme")) THEME_PREF = offer.look.mode === "auto" ? "system" : offer.look.mode; } catch {}
+        applyLook(offer.look);
+      }
+      setPlan(offer.plan_id); go("sub");
+    }
   }
 }
 
@@ -5612,16 +5623,16 @@ async function sheetMyGifts(){
   let rows = [];
   try { rows = await API.call("/api/app/gifts"); } catch (e){ return toast(apiError(e), "bad"); }
   openSheet(`<h3>${esc(t("myGifts"))}<i>.</i></h3><div class="rows">${rows.length ? rows.map(g => `
-    <button class="row" onclick="copyText('${jsq(g.link)}','${jsq(t("linkCopied"))}')">
+    <${g.used ? 'div class="row"' : `button class="row" onclick="copyText('${jsq(g.link)}','${jsq(t("linkCopied"))}')"`}>
       <span class="ic">${svg("i-gift")}</span>
-      <span class="t"><b>${esc(g.code)}</b><span>${esc(planName(g.plan))}, ${esc(g.used ? t("giftUsed") : t("giftFree"))}</span></span>
-      ${svg("i-copy", 16, 'class="ch"')}</button>`).join("")
+      <span class="t"><b>${esc(g.used ? planName(g.plan) : g.code)}</b><span>${esc(g.used ? [t("giftUsed"), g.used_at ? fmtTime(g.used_at) : ""].filter(Boolean).join(" · ") : planName(g.plan) + " · " + t("giftFree"))}</span></span>
+      ${g.used ? "" : svg("i-copy", 16, 'class="ch"')}</${g.used ? "div" : "button"}>`).join("")
     : `<div class="empty">${svg("i-gift", 26)}<b>${esc(t("noGifts"))}</b></div>`}</div>`);
 }
 function sheetRedeem(){
   openSheet(`<h3>${esc(t("redeemT"))}<i>.</i></h3>
     <p class="lead">${esc(t("redeemLead"))}</p>
-    <input class="field" id="rcode" placeholder="${esc(t("codePh"))}" style="text-transform:uppercase" maxlength="32" autocomplete="off"
+    <input class="field" id="rcode" placeholder="${esc(t("codePh"))}" maxlength="128" autocapitalize="off" autocomplete="off"
       onkeydown="if(event.key==='Enter')redeem()">
     <button class="btn pri wide" style="margin-top:10px" onclick="redeem()">${esc(t("activate"))}</button>`);
 }

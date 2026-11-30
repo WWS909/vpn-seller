@@ -227,3 +227,23 @@ def test_traffic_reaches_the_shop_and_limit_blocks(client, admin, shop, rw, uid,
     assert res["changed"].get(uid) == 6 * GB and uid in res["over"]
     assert _user(rw, f"tg{uid}")["status"] == "DISABLED"
     assert client.post(f"/api/admin/servers/{shop['id']}/check", headers=admin).json()["ok"]
+
+
+def test_platega_confirmation_grants_subscription_once(client, shop, uid, env, monkeypatch):
+    monkeypatch.setenv("PAYMENTS_TEST_MODE", "0")
+    monkeypatch.setenv("CARD_GATEWAY", "platega")
+    monkeypatch.setenv("PLATEGA_MERCHANT_ID", "test-shop")
+    monkeypatch.setenv("PLATEGA_SECRET", "test-secret")
+    env.__init__()
+    plan = client.get("/api/app/config").json()["plans"][0]
+    order = client.post("/api/app/order", headers=tg(uid), json={"plan_id": plan["id"], "method": "card"}).json()
+    assert order["status"] == "pending"
+    headers = {"X-MerchantId": "test-shop", "X-Secret": "test-secret"}
+    callback = {"id": "pl-1", "status": "CONFIRMED", "currency": "RUB", "amount": order["amount"]}
+    assert client.post("/api/pay/platega", headers=headers, json=callback).status_code == 200
+    before = client.get("/api/app/me", headers=tg(uid)).json()
+    assert before["active"] and before["expires_at"] > time.time()
+    assert client.post("/api/pay/platega", headers=headers, json=callback).status_code == 200
+    after = client.get("/api/app/me", headers=tg(uid)).json()
+    assert after["expires_at"] == before["expires_at"]
+    assert len(after["history"]) == 1

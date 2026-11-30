@@ -297,6 +297,8 @@ Caddy obtains the certificate by itself. Open your bot and send `/start` — the
 
 Admin → Sources → New link: a name (e.g. "Video #5") and, optionally, what it cost. You get `https://t.me/<bot>?start=src_<code>`, copied at once. Whoever first comes through it (to the bot or straight into the app) is counted under it; a person who already knew the bot is not counted again.
 
+A source link can open a paid plan with its current price and an optional saved design. If the plan is disabled, the link opens the regular shop. The main storefront keeps its own design.
+
 The report for 7, 30, 90 days or all time: came → opened the app → took the trial → paid, the money they brought (all their payments), what one paying customer cost, and the result "brought minus spent". People without a label and those from referral links are separate rows. The label also shows in the customer card.
 
 ## VPN check and auto-hiding
@@ -621,4 +623,4 @@ Bugs and ideas go to [issues](https://github.com/WWS909/vpn-seller/issues/new/ch
 
 ## License
 
-[MIT](LICENSE). You are responsible for complying with the laws of your country and your payment providers' rules.
+You can use the project for your own VPN shop, customize it and distribute it, including commercially. When sharing the code or a substantial part of it, include the [LICENSE file](LICENSE) with the MIT terms and copyright notice. The authors provide the software as is, without warranties.

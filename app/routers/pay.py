@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import math
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -56,7 +57,7 @@ def _amount_ok(db: Session, tx: Transaction, paid, where: str) -> bool:
         value = float(paid)
     except (TypeError, ValueError):
         value = 0.0
-    if value + 0.01 < float(tx.amount):
+    if not math.isfinite(value) or value + 0.01 < float(tx.amount):
         core.audit(db, "Underpaid", where, f"#{tx.id}: got {value}, expected {tx.amount}",
                    level="error")
         return False
@@ -170,7 +171,13 @@ def _platega(db: Session, body: dict):
     if not tx:
         core.audit(db, "Platega: order not found", ext, level="warn")
         return {"ok": True}
-    paid = body.get("amount") or (body.get("paymentDetails") or {}).get("amount")
+    details = body.get("paymentDetails") or {}
+    if not isinstance(details, dict):
+        return {"ok": True}
+    if any(c and c != tx.currency for c in (body.get("currency"), details.get("currency"))):
+        core.audit(db, "Platega: currency mismatch", ext, f"#{tx.id}", level="error")
+        return {"ok": True}
+    paid = body.get("amount", details.get("amount"))
     if not _amount_ok(db, tx, paid, "platega"):
         return {"ok": True}
     _close(db, tx, ext)
