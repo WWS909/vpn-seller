@@ -172,6 +172,39 @@ h1,h2,.h{font-family:var(--font-d);font-weight:500;letter-spacing:-.01em}
 .lay .ph i{position:absolute;display:block}
 .lay b{display:block;font-size:13px}
 .lay small{display:block;font-size:11.5px;color:var(--muted2);margin-top:2px;line-height:1.35}
+.navbar-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px}
+.navbar-options .th{padding:6px;text-align:center}
+.navbar-options .th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.navbar-options .th b{display:block;padding:5px 2px 2px;font-size:12px;line-height:1.3}
+.navbar-sample{display:block;position:relative;height:49px;overflow:hidden;border-radius:7px;
+  background:linear-gradient(145deg,#262f3b,#10151d);color:#b4bfcb;
+  --sample-accent:color-mix(in srgb,var(--navbar-accent,var(--accent)) 76%,#d6e4f5)}
+.navbar-sample .bar{position:absolute;inset:auto 5px 7px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;height:22px;border:1px solid #ffffff45;border-radius:10px;background:#ffffff13}
+.navbar-sample .bar>span{display:grid;position:relative;place-items:center;height:100%}
+.navbar-sample .bar .ic{width:12px;height:12px;position:relative}
+.navbar-sample .active{color:var(--sample-accent)}
+.navbar-sample .active::before{content:"";position:absolute;pointer-events:none}
+.navbar-sample[data-kind="auto"] .bar{inset:auto 0 0;border-radius:0;border-width:1px 0 0;background:#232b36}
+.navbar-sample[data-kind="auto"] .active::before{width:15px;height:2px;bottom:1px;background:var(--sample-accent)}
+.navbar-sample[data-kind="wave"] .bar{border-top-color:var(--sample-accent)}
+.navbar-sample[data-kind="wave"] .active::before{width:20px;height:9px;top:-6px;background:#303a46;
+  border:1px solid var(--sample-accent);border-bottom:0;border-radius:12px 12px 0 0}
+.navbar-sample[data-kind="wave"] .active .ic{translate:0 -3px}
+.navbar-sample[data-kind="beam"] .active::before{inset:-1px -2px 0;clip-path:polygon(29% 0,71% 0,100% 100%,0 100%);
+  background:linear-gradient(var(--sample-accent),transparent)}
+.navbar-sample[data-kind="beam"] .active .ic{color:#10151d}
+.navbar-sample[data-kind="bubble"] .active::before,.navbar-sample[data-kind="drop"] .active::before{width:19px;height:19px;top:-9px;border-radius:50%}
+.navbar-sample[data-kind="bubble"] .active::before{background:var(--sample-accent)}
+.navbar-sample[data-kind="bubble"] .active .ic,.navbar-sample[data-kind="drop"] .active .ic{translate:0 -10px}
+.navbar-sample[data-kind="bubble"] .active .ic{color:#10151d}
+.navbar-sample[data-kind="drop"] .active::before{background:#303a46;border:1px solid var(--sample-accent);border-radius:12px 12px 10px 4px;rotate:-20deg}
+.navbar-sample[data-kind="capsule"] .active::before{inset:2px 1px;border:1px solid var(--sample-accent);border-radius:7px;
+  background:color-mix(in srgb,var(--sample-accent) 20%,transparent)}
+.navbar-sample[data-kind="dot"] .active::before{width:4px;height:4px;bottom:0;border-radius:50%;background:var(--sample-accent)}
+.navbar-sample[data-kind="dot"] .active .ic{translate:0 -2px}
+.navbar-sample[data-kind="ring"] .active::before{width:17px;height:17px;border:1px solid var(--sample-accent);border-radius:50%;
+  box-shadow:0 0 5px var(--sample-accent)}
 .dimmed{opacity:.45;pointer-events:none}
 .fgroup{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--txt-3);margin:14px 0 8px}
 .fgroup:first-child{margin-top:0}
@@ -600,6 +633,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:6
 .sw.bt-notch span{border-radius:0;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}
 .sw.bt-pixel span{border-radius:0;box-shadow:inset -3px -3px 0 rgba(0,0,0,.28),inset 3px 3px 0 rgba(255,255,255,.22);
   clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}
+#pairOpts{display:flex;flex-wrap:wrap}
+.sw.bt-lozenge span{border-radius:20px 4px}
+.sw.bt-stitch span{outline:1px dashed currentColor;outline-offset:-4px}
+.sw.bt-spine span{border:1px solid currentColor;border-left:5px solid var(--b);border-radius:0 8px 8px 0;background:#202329;color:#eee}
 .sw.bt-outline span{background:none;color:var(--b);box-shadow:inset 0 0 0 1.5px var(--b),inset 0 0 0 3.5px #16181c,inset 0 0 0 4.5px var(--b)}
 </style>
 </head>
@@ -871,7 +908,7 @@ ru: {
   lookPresetTicket:"Билет", lookPresetTicketN:"Календарь подписки и отрывные тарифы",
   lookPresetNotebook:"Тетрадь", lookPresetNotebookN:"Список устройств на бумаге в клетку",
   lookHomeLocations:"Локации на главной", lookHomeShortcuts:"Быстрые действия на главной",
-cleanFont:"Для этого стиля поставил шрифт Golos — его можно сменить ниже", fkOdd:"Необычные", layPaper:"Газета", layPaperS:"чернила на газетной бумаге, линейки вместо карточек, тарифы — прайс с точками", layBrutal:"Брутал", layBrutalS:"толстые обводки, жёсткие тени, кнопки вдавливаются, подписи-наклейки", layTerminal:"Терминал", layTerminalS:"консоль: моноширинный шрифт, курсор, [ кнопки ] и прайс с точками", layTicket:"Билет", layTicketS:"посадочный талон: вырезы по краям, перфорация, цена на отрывном корешке", layPoster:"Плакат", layPosterS:"швейцарский плакат: без карточек, толстые линейки, огромная цифра дней", layNotebook:"Тетрадь", layNotebookS:"бумага в клетку, рисунок от руки, рукописные заголовки и маркер", styleFont:"Для этого стиля поставил шрифт {f} — его можно сменить ниже", topT:"Шапка", topSub:"полоса сверху с логотипом и названием", topAuto:"Как в стиле", topAccent:"Цвет магазина", topCustom:"Свой цвет", topGradient:"Градиент", topImage:"Картинка", topColor:"Цвет шапки", topNoImg:"Для шапки-картинки загрузите свою картинку — ниже, в «Картинке на главной».", topHint:"Цвет надписей подбирается сам, чтобы название читалось. Верх Telegram над приложением красится так же.", artT:"Картинка на главной", artSub:"над главным экраном", artNone:"Нет", artCity:"Город", artBauhaus:"Баухаус", artContours:"Карта высот", artWaves:"Волны", artStars:"Звёздная карта", artPeaks:"Горы", artLighthouse:"Маяк", artPlanet:"Планета", artDunes:"Дюны", artAurora:"Северное сияние", artTaiga:"Тайга", artOwn:"Своя", artUpload:"Загрузить свою", artHint:"Рисунки берут цвет магазина и меняются вместе со светлой и тёмной темой. Своя картинка — PNG, JPEG или WebP до 4 МБ; её же можно поставить в шапку.", artDone:"Картинка загружена", artGone:"Картинка удалена", btnT:"Кнопки", btnSub:"форма главных кнопок", bAuto:"Как в стиле", bKey:"Клавиша", bStamp:"Штамп", bArrow:"Со стрелкой", bNotch:"Билет", bPixel:"Пиксели", bOutline:"Двойной контур", bSample:"Продлить", hapT:"Отклик при нажатии", hapOn:"Вибрация", hapOff:"Без вибрации", hapHint:"Лёгкий толчок телефона при нажатии, как в приложениях банков. Работает в Telegram на телефоне.", enterT:"Появление", eRise:"Снизу", eSpring:"Пружина", eSlide:"Сбоку", eBlur:"Из размытия", eUnfold:"Раскрытие", enterHint:"Как блоки появляются при открытии и при смене вкладки, когда движение «Живые». Выбранное сразу проигрывается в телефоне справа.", efLeaves:"Листопад", efPetals:"Лепестки", efMeteors:"Звездопад", celT:"После оплаты", celCheck:"Галочка", celConfetti:"Конфетти", celHint:"Что видит человек, когда оплата прошла. Посмотреть — кнопка «Оплата прошла» под телефоном.", hmT:"Главный экран", hmSub:"с чего начинается приложение", hmAnswer:"Ответ", hmAnswerS:"«Работает до 26 декабря», кнопка и короткий список", hmTerm:"Срок", hmTermS:"календарь до конца подписки и продление сразу", hmDevices:"Устройства", hmDevicesS:"подключённые устройства и свободные места", hmClassic:"Классика", hmClassicS:"карточка с днями и две плитки", layT:"Стиль", laySub:"фон, карточки, шрифт заголовков", layClean:"Чистый", layCleanS:"светлый, как списки Telegram; тёмный, если Telegram тёмный", layTonal:"Мягкий", layTonalS:"фон в оттенке цвета магазина, круглые кнопки — как в Android", layBrand:"Фирменный", layBrandS:"цветная шапка в цвет магазина — как в приложениях банков", layLarge:"Крупный", layLargeS:"крупный текст, контраст и большие кнопки — легко читать", layCosmos:"Космос", layCosmosS:"ночной фон с подсветкой, стеклянные карточки и цены-градиенты — как на сайтах VPN", layClassic:"Тёмная классика", layClassicS:"тёмные карточки, свои фоны и особые наборы", layOwn:"В этом стиле фон и карточки свои — эти настройки работают в «Тёмной классике».", fontT:"Шрифт", fkSans:"Простые", fkSerif:"С засечками", fkChar:"С характером", fkFun:"Для особых оформлений", fkCustom:"Свой шрифт с Google Fonts", fCustomPh:"Название, например Lobster", fCustomHint:"Любое семейство с fonts.google.com для заголовков и цифр, текст останется в Golos. Выбирайте шрифт с кириллицей.", fCustomBad:"Такого шрифта нет на Google Fonts или в нём нет кириллицы", fCustomEmpty:"Впишите название шрифта", fOnlyApp:"только в приложении", radiusT:"Скругление углов", rSquare:"Квадрат", rSharp:"Строгое", rNormal:"Обычное", rRound:"Мягкое",
+cleanFont:"Для этого стиля поставил шрифт Golos — его можно сменить ниже", fkOdd:"Необычные", layPaper:"Газета", layPaperS:"чернила на газетной бумаге, линейки вместо карточек, тарифы — прайс с точками", layBrutal:"Брутал", layBrutalS:"толстые обводки, жёсткие тени, кнопки вдавливаются, подписи-наклейки", layTerminal:"Терминал", layTerminalS:"консоль: моноширинный шрифт, курсор, [ кнопки ] и прайс с точками", layTicket:"Билет", layTicketS:"посадочный талон: вырезы по краям, перфорация, цена на отрывном корешке", layPoster:"Плакат", layPosterS:"швейцарский плакат: без карточек, толстые линейки, огромная цифра дней", layNotebook:"Тетрадь", layNotebookS:"бумага в клетку, рисунок от руки, рукописные заголовки и маркер", styleFont:"Для этого стиля поставил шрифт {f} — его можно сменить ниже", topT:"Шапка", topSub:"полоса сверху с логотипом и названием", topAuto:"Как в стиле", topAccent:"Цвет магазина", topCustom:"Свой цвет", topGradient:"Градиент", topImage:"Картинка", topColor:"Цвет шапки", topNoImg:"Для шапки-картинки загрузите свою картинку — ниже, в «Картинке на главной».", topHint:"Цвет надписей подбирается сам, чтобы название читалось. Верх Telegram над приложением красится так же.", artT:"Картинка на главной", artSub:"над главным экраном", artNone:"Нет", artCity:"Город", artBauhaus:"Баухаус", artContours:"Карта высот", artWaves:"Волны", artStars:"Звёздная карта", artPeaks:"Горы", artLighthouse:"Маяк", artPlanet:"Планета", artDunes:"Дюны", artAurora:"Северное сияние", artTaiga:"Тайга", artOwn:"Своя", artUpload:"Загрузить свою", artHint:"Рисунки берут цвет магазина и меняются вместе со светлой и тёмной темой. Своя картинка — PNG, JPEG или WebP до 4 МБ; её же можно поставить в шапку.", artDone:"Картинка загружена", artGone:"Картинка удалена", btnT:"Кнопки", btnSub:"форма главных кнопок", bAuto:"Как в стиле", bKey:"Клавиша", bStamp:"Штамп", bArrow:"Со стрелкой", bNotch:"Билет", bPixel:"Пиксели", bOutline:"Двойной контур", bSample:"Продлить", hapT:"Отклик при нажатии", hapOn:"Вибрация", hapOff:"Без вибрации", hapHint:"Лёгкий толчок телефона при нажатии, как в приложениях банков. Работает в Telegram на телефоне.", enterT:"Появление", eRise:"Снизу", eSpring:"Пружина", eSlide:"Сбоку", eBlur:"Из размытия", eUnfold:"Раскрытие", navT:"Нижнее меню", nvAuto:"Как в стиле", nvWave:"Волна", nvBeam:"Луч", nvBubble:"Пузырь", nvDrop:"Капля", nvCapsule:"Капсула", nvDot:"Точка", nvRing:"Кольцо", navHint:"Переключайте вкладки в предпросмотре, чтобы увидеть анимацию.", enterHint:"Как блоки появляются при открытии и при смене вкладки, когда движение «Живые». Выбранное сразу проигрывается в телефоне справа.", efLeaves:"Листопад", efPetals:"Лепестки", efMeteors:"Звездопад", celT:"После оплаты", celCheck:"Галочка", celConfetti:"Конфетти", celHint:"Что видит человек, когда оплата прошла. Посмотреть — кнопка «Оплата прошла» под телефоном.", hmT:"Главный экран", hmSub:"с чего начинается приложение", hmAnswer:"Ответ", hmAnswerS:"«Работает до 26 декабря», кнопка и короткий список", hmTerm:"Срок", hmTermS:"календарь до конца подписки и продление сразу", hmDevices:"Устройства", hmDevicesS:"подключённые устройства и свободные места", hmClassic:"Классика", hmClassicS:"карточка с днями и две плитки", layT:"Стиль", laySub:"фон, карточки, шрифт заголовков", layClean:"Чистый", layCleanS:"светлый, как списки Telegram; тёмный, если Telegram тёмный", layTonal:"Мягкий", layTonalS:"фон в оттенке цвета магазина, круглые кнопки — как в Android", layBrand:"Фирменный", layBrandS:"цветная шапка в цвет магазина — как в приложениях банков", layLarge:"Крупный", layLargeS:"крупный текст, контраст и большие кнопки — легко читать", layCosmos:"Космос", layCosmosS:"ночной фон с подсветкой, стеклянные карточки и цены-градиенты — как на сайтах VPN", layClassic:"Тёмная классика", layClassicS:"тёмные карточки, свои фоны и особые наборы", layOwn:"Здесь можно выбрать узор или оставить фон стиля. Все фоны и карточки доступны в «Тёмной классике».", fontT:"Шрифт", fkSans:"Простые", fkSerif:"С засечками", fkChar:"С характером", fkFun:"Для особых оформлений", fkCustom:"Свой шрифт с Google Fonts", fCustomPh:"Название, например Lobster", fCustomHint:"Любое семейство с fonts.google.com для заголовков и цифр, текст останется в Golos. Выбирайте шрифт с кириллицей.", fCustomBad:"Такого шрифта нет на Google Fonts или в нём нет кириллицы", fCustomEmpty:"Впишите название шрифта", fOnlyApp:"только в приложении", radiusT:"Скругление углов", rSquare:"Квадрат", rSharp:"Строгое", rNormal:"Обычное", rRound:"Мягкое",
   linksT:"Свои кнопки", linksSub:"в профиле клиента, до 6", linkAdd:"Добавить кнопку", linkRu:"Текст (RU)", linkEn:"Текст (EN)",
   linksEmpty:"Например: «Наш канал», «Чат клиентов», «Сайт».", linkBad:"Ссылка должна начинаться с https://, tg:// или mailto:",
   exExcel:"Excel", exOrdersT:"Заказы в Excel", exOrdersHint:"Таблица для учёта и налоговой: дата, клиент, что куплено, сумма, способ оплаты. Внизу — итог.",
@@ -895,7 +932,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   pvTitle:"Ваш доступ", pvBtn:"Подключить", pvLink:"Все тарифы",
   logoDl:"Скачать", logoWhere:"Логотип появится в шапке приложения, на заставке при открытии, в панели, на сайте и во вкладке браузера. Аватарку самого бота Telegram меняет только @BotFather → /setuserpic — скачайте логотип кнопкой выше.",
   iconsT:"Иконки", icThin:"Тонкие", icRegular:"Обычные", icBold:"Жирные", icBadge:"В плашках", icTiles:"Цветные плашки", icRing:"В кружках", icDuo:"Переливы", ic3d:"Объёмные", icNeon:"Неон", icPixel:"Пиксели", icComic:"Наклейки", icOrnament:"Новогодние", icFortune:"Красные ромбы",
-  bdT:"Фон", bdSub:"в тон цвета", bdGlow:"Сияние", bdAurora:"Переливы", bdOrbs:"Сферы", bdNight:"Ночной город", bdRetro:"Ретро-закат", bdHalftone:"Комикс-точки", bdWinter:"Зимняя ночь", bdLunar:"Фонарики", bdGrid:"Сетка", bdStars:"Звёзды", bdPlain:"Без фона",
+  bLozenge:"Лепесток", bStitch:"Стежок", bSpine:"Корешок", bdGrooves:"Винил", bdGingham:"Клетка", bdFacets:"Грани", pairT:"Готовые сочетания", undoStyle:"Вернуть мой вариант", myStyles:"Мои стили", styleName:"Название стиля", keepStyle:"Запомнить сочетание", tryStyle:"Примерить", styleHelp:"Сохранённые сочетания можно редактировать в конструкторе. Чтобы изменить витрину, нажми «Сохранить» вверху.", locIssue:"Сбой локации", alternateLoc:"Предложить другую локацию", noAlternate:"Без рекомендации", bdT:"Фон", bdSub:"в тон цвета", bdGlow:"Сияние", bdAurora:"Переливы", bdOrbs:"Сферы", bdNight:"Ночной город", bdRetro:"Ретро-закат", bdHalftone:"Комикс-точки", bdWinter:"Зимняя ночь", bdLunar:"Фонарики", bdGrid:"Сетка", bdStars:"Звёзды", bdPlain:"Без фона",
   cardsT:"Карточки", cardsSolid:"Сплошные", cardsGlass:"Стекло", cardsNeon:"Неон", cardsPixel:"Пиксели", cardsComic:"Комикс", cardsFrost:"Снежные", cardsLacquer:"Лак и золото",
   cardsHint:"Стекло — полупрозрачные карточки, сквозь которые размыто виден фон. Лучше всего с фоном «Сферы» или «Переливы»; на фоне «Без фона» стекла не видно. На старых телефонах размытие может немного притормаживать прокрутку. Пиксели — квадратные блоки с жёсткой тенью и «аркадными» кнопками, как в старой игре. Комикс — панели с толстым контуром и точечной тенью, облачка реплик. Снежные — сугробы на карточках; лак и золото — золотые рамки и красный конверт на главной.",
   motionT:"Анимации", motionLvl:"Движение", mLively:"Живые", mCalm:"Спокойные", mOff:"Без анимации",
@@ -1375,7 +1412,7 @@ en: {
   lookPresetTicket:"Ticket", lookPresetTicketN:"Subscription calendar and tear-off plan cards",
   lookPresetNotebook:"Notebook", lookPresetNotebookN:"Your devices on squared paper",
   lookHomeLocations:"Locations on home", lookHomeShortcuts:"Quick actions on home",
-cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unusual", layPaper:"Newspaper", layPaperS:"ink on newsprint, rules instead of cards, plans as a price list with dots", layBrutal:"Brutal", layBrutalS:"thick outlines, hard shadows, buttons that press in, sticker labels", layTerminal:"Terminal", layTerminalS:"a console: monospace, a cursor, [ buttons ] and a dotted price list", layTicket:"Ticket", layTicketS:"a boarding pass: notched edges, perforations, the price on a tear-off stub", layPoster:"Poster", layPosterS:"a Swiss poster: no cards, heavy rules, a huge figure of days", layNotebook:"Notebook", layNotebookS:"squared paper, drawn by hand, handwritten titles and a highlighter", styleFont:"{f} is set for this style — you can change it below", topT:"Header", topSub:"the bar at the top with the logo and name", topAuto:"As the style", topAccent:"Shop colour", topCustom:"Own colour", topGradient:"Gradient", topImage:"Picture", topColor:"Header colour", topNoImg:"For a picture header, upload your picture below, in “Picture on home”.", topHint:"The text colour is picked for you so the name stays readable. Telegram’s own top bar takes the same colour.", artT:"Picture on home", artSub:"above the home screen", artNone:"None", artCity:"City", artBauhaus:"Bauhaus", artContours:"Contour map", artWaves:"Waves", artStars:"Star chart", artPeaks:"Mountains", artLighthouse:"Lighthouse", artPlanet:"Planet", artDunes:"Dunes", artAurora:"Northern lights", artTaiga:"Taiga", artOwn:"Your own", artUpload:"Upload your own", artHint:"The drawings take your colour and follow light and dark. Your own picture: PNG, JPEG or WebP up to 4 MB; it can also go into the header.", artDone:"Picture uploaded", artGone:"Picture removed", btnT:"Buttons", btnSub:"the shape of the main buttons", bAuto:"As the style", bKey:"Key", bStamp:"Stamp", bArrow:"With an arrow", bNotch:"Ticket", bPixel:"Pixels", bOutline:"Double outline", bSample:"Renew", hapT:"Feedback on press", hapOn:"Vibration", hapOff:"No vibration", hapHint:"A light tap of the phone on presses, like banking apps. Works in Telegram on a phone.", enterT:"Entrance", eRise:"From below", eSpring:"Spring", eSlide:"From the side", eBlur:"Out of a blur", eUnfold:"Unfold", enterHint:"How the blocks come in when the app opens and on a tab switch, with lively motion. The phone on the right plays it at once.", efLeaves:"Falling leaves", efPetals:"Petals", efMeteors:"Falling stars", celT:"After payment", celCheck:"A tick", celConfetti:"Confetti", celHint:"What the person sees when the payment goes through. See it with the “Payment done” button under the phone.", hmT:"Home screen", hmSub:"what the app opens with", hmAnswer:"Answer", hmAnswerS:"“Works until Dec 26”, a button and a short list", hmTerm:"Term", hmTermS:"a calendar to the end of the subscription, renewal right there", hmDevices:"Devices", hmDevicesS:"connected devices and free places", hmClassic:"Classic", hmClassicS:"a card with the days and two tiles", layT:"Style", laySub:"background, cards, heading font", layClean:"Clean", layCleanS:"light like Telegram’s lists; dark when Telegram is dark", layTonal:"Soft", layTonalS:"surfaces tinted with your colour, pill buttons — like Android", layBrand:"Brand", layBrandS:"your colour across the top — like a bank’s app", layLarge:"Large", layLargeS:"larger text, contrast and big buttons — easy to read", layCosmos:"Cosmos", layCosmosS:"a night ground lit by your colour, glass cards, gradient prices — like VPN sites", layClassic:"Dark classic", layClassicS:"dark cards, own backgrounds and special sets", layOwn:"This style has its own background and cards — these settings work in Dark classic.", fontT:"Font", fkSans:"Plain", fkSerif:"Serif", fkChar:"With character", fkFun:"For special looks", fkCustom:"Your own from Google Fonts", fCustomPh:"A name, like Lobster", fCustomHint:"Any family from fonts.google.com for headings and numbers; the text stays in Golos. Pick one with Cyrillic if you sell in Russian.", fCustomBad:"No such font on Google Fonts, or it has no Cyrillic", fCustomEmpty:"Type the name of the font", fOnlyApp:"app only", radiusT:"Corner roundness", rSquare:"Square", rSharp:"Sharp", rNormal:"Normal", rRound:"Soft",
+cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unusual", layPaper:"Newspaper", layPaperS:"ink on newsprint, rules instead of cards, plans as a price list with dots", layBrutal:"Brutal", layBrutalS:"thick outlines, hard shadows, buttons that press in, sticker labels", layTerminal:"Terminal", layTerminalS:"a console: monospace, a cursor, [ buttons ] and a dotted price list", layTicket:"Ticket", layTicketS:"a boarding pass: notched edges, perforations, the price on a tear-off stub", layPoster:"Poster", layPosterS:"a Swiss poster: no cards, heavy rules, a huge figure of days", layNotebook:"Notebook", layNotebookS:"squared paper, drawn by hand, handwritten titles and a highlighter", styleFont:"{f} is set for this style — you can change it below", topT:"Header", topSub:"the bar at the top with the logo and name", topAuto:"As the style", topAccent:"Shop colour", topCustom:"Own colour", topGradient:"Gradient", topImage:"Picture", topColor:"Header colour", topNoImg:"For a picture header, upload your picture below, in “Picture on home”.", topHint:"The text colour is picked for you so the name stays readable. Telegram’s own top bar takes the same colour.", artT:"Picture on home", artSub:"above the home screen", artNone:"None", artCity:"City", artBauhaus:"Bauhaus", artContours:"Contour map", artWaves:"Waves", artStars:"Star chart", artPeaks:"Mountains", artLighthouse:"Lighthouse", artPlanet:"Planet", artDunes:"Dunes", artAurora:"Northern lights", artTaiga:"Taiga", artOwn:"Your own", artUpload:"Upload your own", artHint:"The drawings take your colour and follow light and dark. Your own picture: PNG, JPEG or WebP up to 4 MB; it can also go into the header.", artDone:"Picture uploaded", artGone:"Picture removed", btnT:"Buttons", btnSub:"the shape of the main buttons", bAuto:"As the style", bKey:"Key", bStamp:"Stamp", bArrow:"With an arrow", bNotch:"Ticket", bPixel:"Pixels", bOutline:"Double outline", bSample:"Renew", hapT:"Feedback on press", hapOn:"Vibration", hapOff:"No vibration", hapHint:"A light tap of the phone on presses, like banking apps. Works in Telegram on a phone.", enterT:"Entrance", eRise:"From below", eSpring:"Spring", eSlide:"From the side", eBlur:"Out of a blur", eUnfold:"Unfold", navT:"Bottom menu", nvAuto:"As the style", nvWave:"Wave", nvBeam:"Beam", nvBubble:"Bubble", nvDrop:"Drop", nvCapsule:"Capsule", nvDot:"Dot", nvRing:"Ring", navHint:"Switch tabs in the preview to see the animation.", enterHint:"How the blocks come in when the app opens and on a tab switch, with lively motion. The phone on the right plays it at once.", efLeaves:"Falling leaves", efPetals:"Petals", efMeteors:"Falling stars", celT:"After payment", celCheck:"A tick", celConfetti:"Confetti", celHint:"What the person sees when the payment goes through. See it with the “Payment done” button under the phone.", hmT:"Home screen", hmSub:"what the app opens with", hmAnswer:"Answer", hmAnswerS:"“Works until Dec 26”, a button and a short list", hmTerm:"Term", hmTermS:"a calendar to the end of the subscription, renewal right there", hmDevices:"Devices", hmDevicesS:"connected devices and free places", hmClassic:"Classic", hmClassicS:"a card with the days and two tiles", layT:"Style", laySub:"background, cards, heading font", layClean:"Clean", layCleanS:"light like Telegram’s lists; dark when Telegram is dark", layTonal:"Soft", layTonalS:"surfaces tinted with your colour, pill buttons — like Android", layBrand:"Brand", layBrandS:"your colour across the top — like a bank’s app", layLarge:"Large", layLargeS:"larger text, contrast and big buttons — easy to read", layCosmos:"Cosmos", layCosmosS:"a night ground lit by your colour, glass cards, gradient prices — like VPN sites", layClassic:"Dark classic", layClassicS:"dark cards, own backgrounds and special sets", layOwn:"Choose a pattern or keep the layout background. Dark classic supports all backgrounds and card styles.", fontT:"Font", fkSans:"Plain", fkSerif:"Serif", fkChar:"With character", fkFun:"For special looks", fkCustom:"Your own from Google Fonts", fCustomPh:"A name, like Lobster", fCustomHint:"Any family from fonts.google.com for headings and numbers; the text stays in Golos. Pick one with Cyrillic if you sell in Russian.", fCustomBad:"No such font on Google Fonts, or it has no Cyrillic", fCustomEmpty:"Type the name of the font", fOnlyApp:"app only", radiusT:"Corner roundness", rSquare:"Square", rSharp:"Sharp", rNormal:"Normal", rRound:"Soft",
   linksT:"Own buttons", linksSub:"in the customer's profile, up to 6", linkAdd:"Add a button", linkRu:"Text (RU)", linkEn:"Text (EN)",
   linksEmpty:"For example: “Our channel”, “Customer chat”, “Website”.", linkBad:"A link must start with https://, tg:// or mailto:",
   exExcel:"Excel", exOrdersT:"Orders to Excel", exOrdersHint:"A table for bookkeeping and taxes: date, customer, what was bought, amount, payment method. A total at the bottom.",
@@ -1399,7 +1436,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   pvTitle:"Your access", pvBtn:"Connect", pvLink:"All plans",
   logoDl:"Download", logoWhere:"The logo shows in the app header, on the opening screen, in the panel, on the site and in the browser tab. The bot's own avatar is changed only in @BotFather → /setuserpic — download the logo with the button above.",
   iconsT:"Icons", icThin:"Thin", icRegular:"Regular", icBold:"Bold", icBadge:"On tiles", icTiles:"Colour tiles", icRing:"In rings", icDuo:"Duotone", ic3d:"3D colour", icNeon:"Neon", icPixel:"Pixel", icComic:"Stickers", icOrnament:"Festive", icFortune:"Red diamonds",
-  bdT:"Background", bdSub:"in the colour's tone", bdGlow:"Glow", bdAurora:"Aurora", bdOrbs:"Orbs", bdNight:"Night city", bdRetro:"Retro sunset", bdHalftone:"Halftone", bdWinter:"Winter night", bdLunar:"Lanterns", bdGrid:"Grid", bdStars:"Stars", bdPlain:"None",
+  bLozenge:"Petal", bStitch:"Stitch", bSpine:"Book spine", bdGrooves:"Vinyl", bdGingham:"Gingham", bdFacets:"Facets", pairT:"Button and background pairs", undoStyle:"Restore my design", myStyles:"My styles", styleName:"Style name", keepStyle:"Save combination", tryStyle:"Try style", styleHelp:"Saved combinations stay editable. Use Save at the top to apply the design to the shop.", locIssue:"Location outage", alternateLoc:"Suggest another location", noAlternate:"No suggestion", bdT:"Background", bdSub:"in the colour's tone", bdGlow:"Glow", bdAurora:"Aurora", bdOrbs:"Orbs", bdNight:"Night city", bdRetro:"Retro sunset", bdHalftone:"Halftone", bdWinter:"Winter night", bdLunar:"Lanterns", bdGrid:"Grid", bdStars:"Stars", bdPlain:"None",
   cardsT:"Cards", cardsSolid:"Solid", cardsGlass:"Glass", cardsNeon:"Neon", cardsPixel:"Pixel", cardsComic:"Comic", cardsFrost:"Snowy", cardsLacquer:"Lacquer & gold",
   cardsHint:"Glass — see-through cards with the background blurred behind them. Best with the Orbs or Aurora background; on None there is nothing to see through. On old phones the blur may slow scrolling a little. Pixel — square blocks with a hard shadow and arcade buttons, like an old game. Comic — panels with a bold outline and a halftone shadow, speech balloons. Snowy — snow caps on the cards; Lacquer & gold — gold frames and a red envelope on the main card.",
   motionT:"Animations", motionLvl:"Motion", mLively:"Lively", mCalm:"Calm", mOff:"None",
@@ -2099,7 +2136,7 @@ function srvExtra(s){
 }
 function serverRow(s){
   return `<div class="srv"><span class="fl">${flag(s.country)}</span>
-    <div><div class="n">${esc(s.name)} ${serverTag(s)}</div>
+    <div><div class="n">${esc(s.name)} ${serverTag(s)} ${s.incident ? esc(t("locIssue")) : ""}</div>
       <div class="u">${esc(s.url)}${s.api_version ? " · " + esc(panelLabel(s.kind, s.api_version)) : s.kind === "marzban" ? " · Marzban" : s.kind === "remnawave" ? " · Remnawave" : s.kind === "node" ? " · VPN Seller Node" : ""}${
         s.clients_count ? " · " + esc(t("clients", { n:s.clients_count })) : ""}</div>
       ${srvExtra(s)}
@@ -2519,6 +2556,11 @@ function serverModal(id){
         onclick="setKind('${k}')">${l}</button>`).join("")}</div></div>
     <div class="two"><div class="field"><label>${esc(t("srvName"))}</label><input id="sName" value="${esc(s.name)}" maxlength="64"></div>
       <div class="field"><label>${esc(t("country"))}</label><input id="sCountry" value="${esc(s.country)}" maxlength="2" style="text-transform:uppercase"></div></div>
+    <div class="field"><label><input type="checkbox" id="sIncident" ${s.incident ? "checked" : ""}> ${esc(t("locIssue"))}</label></div>
+    <div class="field"><label for="sAlternative">${esc(t("alternateLoc"))}</label><select id="sAlternative">
+      <option value="0">${esc(t("noAlternate"))}</option>
+      ${SERVERS.filter(x => x.enabled && x.id !== id && !x.incident && !x.vpn_down_at).map(x =>
+        `<option value="${Number(x.id)}" ${x.id === s.alternate_id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
     <div class="field" id="fNode" hidden><label>${esc(t("nodeInstallT"))}</label>
       <div class="hint" style="margin-bottom:6px">${esc(t("nodeInstallLead"))}</div>
       <div class="keybox"><span class="mono" id="nodeCmd">${esc(nodeCmd())}</span><button class="copy" onclick="copy($('nodeCmd').textContent)">${ic("i-copy", "xs")}</button></div>
@@ -2615,7 +2657,7 @@ function nodeCmd(){ return `curl -fsSL ${location.origin}/scripts/node.sh -o nod
 function serverBody(){
   const b = { name:val("sName"), country:val("sCountry").toUpperCase(), url:val("sUrl"), username:val("sUser"),
     inbound_ids:val("sInb"), tg_inbounds:val("sTgInb"), sub_url:SKIND === "3xui" && !$("fSub").hidden ? val("sSub") : "", verify_tls:tglv("sTls"), enabled:tglv("sOn"),
-    sort:0, kind:SKIND, capacity:+val("sCap") || 0, bypass:tglv("sBypass") };
+    sort:0, kind:SKIND, incident:$("sIncident").checked, alternate_id:Number(val("sAlternative")), capacity:+val("sCap") || 0, bypass:tglv("sBypass") };
   if (val("sPass")) b.password = val("sPass");
   if (val("sToken")) b.api_token = val("sToken");
   return b;
@@ -3872,12 +3914,12 @@ async function pLook(){
   try { links = JSON.parse(vals.links_json || "[]"); } catch (e) {}
   const lk = d.look || {};
   frameReady = false;
-  LOOK = { presets:d.presets, preset:c.preset, accent:c.accent, surface:c.surface, mode:c.mode, logo:d.logo,
+  LOOK = { styles:d.saved_styles || [], presets:d.presets, preset:c.preset, accent:c.accent, surface:c.surface, mode:c.mode, logo:d.logo,
            fonts, font:vals.font || "unbounded", fontCustom:vals.font_custom || "", radius:vals.radius || "normal", links,
            backdrop:lk.backdrop || "glow", icons:lk.icons || "regular", layout:lk.layout || "classic", home:lk.home || "classic", motion:lk.motion || "lively",
            homeLocations:lk.home_locations !== false, homeShortcuts:lk.home_shortcuts !== false,
            effect:lk.effect || "none", cards:lk.cards || "solid", splash:lk.splash !== false,
-           enter:lk.enter || "rise", top:lk.top || "auto", topColor:vals.top_color || "", art:lk.art || "none",
+           enter:lk.enter || "rise", navbar:lk.navbar || "auto", top:lk.top || "auto", topColor:vals.top_color || "", art:lk.art || "none",
            artImage:lk.art_image || "", artInfo:lk.art_info || {}, buttons:lk.buttons || "auto",
            celebrate:lk.celebrate || "check", haptics:lk.haptics !== false, hapticsV:lk.haptics === false ? "0" : "1", autoFont:"",
            splashKind:lk.splash_kind || "auto",
@@ -3887,6 +3929,11 @@ async function pLook(){
     `<button class="${LOOK[key] === k ? "on" : ""}" data-v="${k}" onclick="setLook('${key}','${k}')">${esc(t(l))}</button>`).join("")}</div>`;
   $("content").innerHTML = `
     <div class="lookgrid"><div class="lookcol">
+    <div class="card"><h3>${esc(t("myStyles"))}</h3>
+      <div class="field"><label for="styleName">${esc(t("styleName"))}</label><input id="styleName" maxlength="64"></div>
+      <button class="btn ghost sm" onclick="rememberStyle(this)">${esc(t("keepStyle"))}</button>
+      <div id="styleList"></div>
+      <button type="button" class="btn ghost sm" id="undoStyle" hidden onclick="undoStylePreview()">${esc(t("undoStyle"))}</button><p class="hint">${esc(t("styleHelp"))}</p></div>
     <div class="card"><h3>${esc(t("lookPresets"))}</h3>
       <p class="hint" style="margin-bottom:12px">${esc(t("lookPresetsHint"))}</p>
       <div class="lays">${LOOK_PRESETS.map(([layout, label, preset]) =>
@@ -3903,6 +3950,15 @@ async function pLook(){
     </div>
     <div class="card"><h3>${esc(t("layT"))}<span class="mini">${esc(t("laySub"))}</span></h3>
       <div class="lays two-l" id="layOpts"></div>
+    </div>
+    <div class="card"><h3 id="navbarTitle">${esc(t("navT"))}</h3>
+      <div class="navbar-options" id="navbarTabs" role="group" aria-labelledby="navbarTitle">
+        ${[["auto", "nvAuto"], ["wave", "nvWave"], ["beam", "nvBeam"], ["bubble", "nvBubble"],
+          ["drop", "nvDrop"], ["capsule", "nvCapsule"], ["dot", "nvDot"], ["ring", "nvRing"]].map(([kind, label]) =>
+          `<button type="button" class="th" data-v="${kind}" onclick="setLook('navbar','${kind}')">
+            ${navbarThumb(kind)}<b>${esc(t(label))}</b></button>`).join("")}
+      </div>
+      <div class="hint">${esc(t("navHint"))}</div>
     </div>
     <div class="card" id="topCard"><h3>${esc(t("topT"))}<span class="mini">${esc(t("topSub"))}</span></h3>
       ${tabsOf("topTabs", "top", [["auto", "topAuto"], ["accent", "topAccent"], ["gradient", "topGradient"], ["custom", "topCustom"], ["image", "topImage"]])}
@@ -3957,7 +4013,9 @@ async function pLook(){
     </div>
     <div class="card" id="bdCard"><h3>${esc(t("bdT"))}<span class="mini">${esc(t("bdSub"))}</span></h3>
       <div class="hint" id="bdOwn" style="margin:-4px 0 12px" hidden>${esc(t("layOwn"))}</div>
-      <div id="bdBody"><div class="opts wide" id="bdOpts"></div>
+      <div class="opts wide" id="bdOpts"></div>
+      <div class="field"><label>${esc(t("pairT"))}</label><div class="tabs" id="pairOpts"></div></div>
+      <div id="bdBody">
       <div class="field" style="margin-top:14px"><label>${esc(t("cardsT"))}</label>${tabsOf("cardsTabs", "cards", [["solid", "cardsSolid"], ["glass", "cardsGlass"], ["neon", "cardsNeon"], ["pixel", "cardsPixel"], ["comic", "cardsComic"], ["frost", "cardsFrost"], ["lacquer", "cardsLacquer"]])}
         <div class="hint">${esc(t("cardsHint"))}</div></div></div>
     </div>
@@ -4015,7 +4073,71 @@ async function pLook(){
       </div>
       <div class="hint" style="text-align:center;margin-top:8px">${esc(t("pvHint"))}</div>
     </aside></div>`;
-  drawLogo(); drawThemes(); drawFonts(); drawOpts(); drawLinks(); previewLook();
+  drawStyleList(); drawLogo(); drawThemes(); drawFonts(); drawOpts(); drawLinks(); previewLook();
+}
+const STYLE_PARTS = ["preset","accent","surface","font","fontCustom","buttons","backdrop","navbar","layout","home",
+  "icons","cards","radius","motion","effect","enter","art","top","topColor","celebrate","splashKind"];
+const STYLE_FLAGS = ["homeLocations","homeShortcuts","haptics","splash"];
+function drawStyleList(){
+  $("styleList").innerHTML = LOOK.styles.map(s => `<div class="rowtg"><b>${esc(s.name)}</b><div class="acts">
+    <button class="btn ghost sm" onclick="restoreStyle(${s.id})">${esc(t("tryStyle"))}</button>
+    <button class="btn ghost sm" onclick="removeStyle(${s.id})">${esc(t("remove"))}</button></div></div>`).join("");
+}
+function currentStyleParts(){
+  const parts = Object.fromEntries(STYLE_PARTS.map(k => [k, LOOK[k]]));
+  for (const k of STYLE_FLAGS) parts[k] = LOOK[k] ? "1" : "0";
+  for (const [k,v] of Object.entries(LOOK.sp)) parts["splash_" + k] = v;
+  parts.mode = val("lookMode");
+  return parts;
+}
+async function rememberStyle(btn){
+  const name = val("styleName").trim();
+  if (!name){ $("styleName").focus(); return; }
+  const parts = currentStyleParts();
+  btn.disabled = true;
+  try {
+    const saved = await api("/theme/styles", {method:"POST", body:{name, parts}});
+    LOOK.styles.push(saved); $("styleName").value = ""; drawStyleList(); toast(t("saved"));
+  } catch (e){ fail(e); } finally { btn.disabled = false; }
+}
+async function removeStyle(id){
+  const style = LOOK.styles.find(s => s.id === id);
+  if (!style || !await ask(t("remove") + " «" + style.name + "»?")) return;
+  try { await api("/theme/styles/" + id, {method:"DELETE"}); LOOK.styles = LOOK.styles.filter(s => s.id !== id); drawStyleList(); }
+  catch (e){ fail(e); }
+}
+function beginStylePreview(){
+  if (LOOK.beforePreview) return;
+  LOOK.beforePreview = {parts:currentStyleParts(), autoFont:LOOK.autoFont};
+  $("undoStyle").hidden = false;
+}
+function undoStylePreview(){
+  if (!LOOK.beforePreview) return;
+  const {parts, autoFont} = LOOK.beforePreview;
+  LOOK.beforePreview = null;
+  $("undoStyle").hidden = true;
+  applyStyleParts(parts, autoFont);
+  $("styleName").focus({preventScroll:true});
+}
+function restoreStyle(id){
+  const {parts} = LOOK.styles.find(s => s.id === id);
+  beginStylePreview();
+  applyStyleParts(parts, STYLE_FONT[parts.layout] || "");
+}
+function applyStyleParts(parts, autoFont){
+  for (const k of STYLE_PARTS) LOOK[k] = parts[k];
+  for (const k of STYLE_FLAGS) LOOK[k] = parts[k] === "1";
+  for (const k of Object.keys(LOOK.sp)) LOOK.sp[k] = parts["splash_" + k];
+  LOOK.hapticsV = parts.haptics;
+  $("lookHomeLocations").checked = LOOK.homeLocations;
+  $("lookHomeShortcuts").checked = LOOK.homeShortcuts;
+  $("lookMode").value = parts.mode;
+  LOOK.autoFont = autoFont;
+  $("topIn").value = $("topHex").value = LOOK.topColor || "#1E6BFF";
+  for (const [key, group] of Object.entries({radius:"radTabs",motion:"motionTabs",effect:"effectTabs",cards:"cardsTabs",enter:"enterTabs",top:"topTabs",celebrate:"celTabs",hapticsV:"hapTabs"})){
+    $(group).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === LOOK[key]));
+  }
+  drawFonts(); drawThemes(); drawOpts(); lookChanged();
 }
 function fontLoad(f){
   if (!f.load || document.querySelector(`link[data-font="${f.id}"]`)) return;
@@ -4110,6 +4232,9 @@ function bdCss(kind, rgb, ground){
   if (kind === "lunar") return `url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 60 104%27%3E%3Cdefs%3E%3CradialGradient id=%27b%27 cx=%27.4%27 cy=%27.38%27 r=%27.75%27%3E%3Cstop offset=%270%27 stop-color=%27%23FF7A5C%27/%3E%3Cstop offset=%27.55%27 stop-color=%27%23D7182F%27/%3E%3Cstop offset=%271%27 stop-color=%27%2386061A%27/%3E%3C/radialGradient%3E%3CradialGradient id=%27g%27%3E%3Cstop offset=%270%27 stop-color=%27%23FFB547%27 stop-opacity=%27.55%27/%3E%3Cstop offset=%271%27 stop-color=%27%23FFB547%27 stop-opacity=%270%27/%3E%3C/radialGradient%3E%3ClinearGradient id=%27c%27 x1=%270%27 x2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%239C6A0E%27/%3E%3Cstop offset=%27.5%27 stop-color=%27%23FFE39A%27/%3E%3Cstop offset=%271%27 stop-color=%27%23A8740F%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx=%2730%27 cy=%2746%27 r=%2730%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M30 0v15%27 stroke=%27%23E8B84A%27 stroke-width=%271.4%27/%3E%3Crect x=%2717%27 y=%2714%27 width=%2726%27 height=%277%27 rx=%272%27 fill=%27url(%23c)%27/%3E%3Cellipse cx=%2730%27 cy=%2745%27 rx=%2726%27 ry=%2724%27 fill=%27url(%23b)%27/%3E%3Cg fill=%27none%27 stroke=%27%237A0716%27 stroke-width=%271.1%27 opacity=%27.55%27%3E%3Cellipse cx=%2730%27 cy=%2745%27 rx=%2716%27 ry=%2724%27/%3E%3Cellipse cx=%2730%27 cy=%2745%27 rx=%276.5%27 ry=%2724%27/%3E%3C/g%3E%3Cellipse cx=%2720%27 cy=%2735%27 rx=%276%27 ry=%279%27 fill=%27%23fff%27 opacity=%27.13%27/%3E%3Crect x=%2719%27 y=%2767%27 width=%2722%27 height=%276%27 rx=%272%27 fill=%27url(%23c)%27/%3E%3Ccircle cx=%2730%27 cy=%2776%27 r=%272.6%27 fill=%27%23F2C14E%27/%3E%3Cg stroke=%27%23F2C14E%27 stroke-width=%271.2%27%3E%3Cpath d=%27M30 78v24M27.5 78.5v20M32.5 78.5v20%27/%3E%3C/g%3E%3Cpath d=%27M26 102h8%27 stroke=%27%23C8102E%27 stroke-width=%272%27/%3E%3C/svg%3E') right 10px top -2px/20px 35px no-repeat,url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27170%27 height=%27130%27%3E%3Cg fill=%27none%27 stroke=%27%23F2C14E%27 stroke-width=%271.6%27 stroke-linecap=%27round%27 opacity=%27.14%27%3E%3Cpath d=%27M14 40c-6 0-10-4-10-9s4-9 9-9c1-7 7-12 14-12 6 0 11 3 13 8 2-1 4-2 6-2 6 0 10 4 10 10 0 5-4 9-9 9M27 22c3 0 5 2 5 5s-2 4-4 4-3-1-3-3 1-2 2-2M48 26c-3 0-5 2-5 4s2 4 4 4M14 40h30c4 0 6 2 6 5%27/%3E%3Cpath d=%27M14 40c-6 0-10-4-10-9s4-9 9-9c1-7 7-12 14-12 6 0 11 3 13 8 2-1 4-2 6-2 6 0 10 4 10 10 0 5-4 9-9 9M27 22c3 0 5 2 5 5s-2 4-4 4-3-1-3-3 1-2 2-2M48 26c-3 0-5 2-5 4s2 4 4 4M14 40h30c4 0 6 2 6 5%27 transform=%27translate(88 62)%27/%3E%3C/g%3E%3C/svg%3E') 0 0/85px 65px,radial-gradient(90% 50% at 50% 0,rgba(200,16,46,.3),transparent 70%),#1A0A0B`;
   if (kind === "grid") return `radial-gradient(120% 70% at 50% -10%,${a(.22)},transparent 60%),linear-gradient(${a(.2)} 1px,transparent 1px) 0 0/11px 11px,linear-gradient(90deg,${a(.2)} 1px,transparent 1px) 0 0/11px 11px,${ground}`;
   if (kind === "stars") return `radial-gradient(1.2px 1.2px at 9px 11px,#fff,transparent) 0 0/31px 27px,radial-gradient(1px 1px at 22px 5px,rgba(255,255,255,.65),transparent) 0 0/31px 27px,radial-gradient(1.4px 1.4px at 16px 20px,${a(1)},transparent) 0 0/43px 37px,radial-gradient(90% 60% at 90% 0%,${a(.32)},transparent 60%),${ground}`;
+  if (kind === "grooves") return `repeating-radial-gradient(ellipse at 100% 0%,transparent 0 5px,${a(.45)} 6px 7px,transparent 8px 10px),${ground}`;
+  if (kind === "gingham") return `repeating-linear-gradient(90deg,${a(.24)} 0 5px,transparent 5px 11px),repeating-linear-gradient(0deg,${a(.24)} 0 5px,transparent 5px 11px),${ground}`;
+  if (kind === "facets") return `conic-gradient(from 30deg at 45% 55%,transparent 0 120deg,${a(.4)} 120deg 240deg,${a(.15)} 240deg) 0 0/32px 28px,${ground}`;
   if (kind === "plain") return ground;
   return `radial-gradient(120% 70% at 50% -10%,${a(.3)},transparent 60%),${ground}`;
 }
@@ -4134,6 +4259,7 @@ const LOOK_PRESETS = [
   ["notebook", "lookPresetNotebook", "violet", "devices", "auto"],
 ];
 function applyLookPreset(layout){
+  beginStylePreview();
   const [, , preset, home, buttons] = LOOK_PRESETS.find(entry => entry[0] === layout);
   LOOK.layout = layout;
   LOOK.home = home;
@@ -4497,8 +4623,31 @@ function btnThumb(k, hex){
   const on = onOf(hex);
   return `<span class="sw bt bt-${k}" style="--b:${hex};--bon:${on}"><span>${esc(t("bSample"))}</span></span>`;
 }
+function navbarThumb(kind){
+  return `<span class="navbar-sample" data-kind="${kind}" aria-hidden="true"><span class="bar">
+    <span>${ic("i-grid")}</span><span class="active">${ic("i-flag")}</span>
+    <span>${ic("i-server")}</span><span>${ic("i-card")}</span>
+  </span></span>`;
+}
+const patternPairs = [
+  ["grooves", "bdGrooves", "lozenge", "bLozenge"],
+  ["gingham", "bdGingham", "stitch", "bStitch"],
+  ["facets", "bdFacets", "spine", "bSpine"],
+];
+function applyPatternPair(background, buttons){
+  beginStylePreview();
+  LOOK.buttons = buttons;
+  setLook("backdrop", background);
+}
 function drawOpts(){
   const { rgb, ground, hex } = curColors();
+  const navbars = $("navbarTabs");
+  navbars.style.setProperty("--navbar-accent", hex);
+  navbars.querySelectorAll("button").forEach(button => {
+    const selected = button.dataset.v === LOOK.navbar;
+    button.classList.toggle("on", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
   $("homeOpts").innerHTML = [["answer", "hmAnswer"], ["term", "hmTerm"], ["devices", "hmDevices"], ["classic", "hmClassic"]].map(([k, l]) =>
     `<button class="th lay ${LOOK.home === k ? "on" : ""}" onclick="setLook('home','${k}')">${homeThumb(k, hex)}<b>${esc(t(l))}</b><small>${esc(t(l + "S"))}</small></button>`).join("");
   $("layOpts").innerHTML = [["clean", "layClean"], ["tonal", "layTonal"], ["brand", "layBrand"], ["large", "layLarge"], ["cosmos", "layCosmos"],
@@ -4509,14 +4658,20 @@ function drawOpts(){
   $("iconOpts").innerHTML = [["thin", "icThin"], ["regular", "icRegular"], ["bold", "icBold"], ["badge", "icBadge"], ["tiles", "icTiles"], ["ring", "icRing"], ["duo", "icDuo"], ["3d", "ic3d"], ["neon", "icNeon"], ["pixel", "icPixel"], ["comic", "icComic"], ["ornament", "icOrnament"], ["fortune", "icFortune"]].map(([k, l]) =>
     `<button class="th opt ${LOOK.icons === k ? "on" : ""}" onclick="setLook('icons','${k}')" style="--acc:rgb(${rgb})">
       <span class="icons">${iconSample(k)}</span><b>${esc(t(l))}</b></button>`).join("");
-  $("bdOpts").innerHTML = [["glow", "bdGlow"], ["aurora", "bdAurora"], ["orbs", "bdOrbs"], ["night", "bdNight"], ["retro", "bdRetro"], ["halftone", "bdHalftone"], ["winter", "bdWinter"], ["lunar", "bdLunar"], ["grid", "bdGrid"], ["stars", "bdStars"], ["plain", "bdPlain"]].map(([k, l]) =>
-    `<button class="th opt ${LOOK.backdrop === k ? "on" : ""}" onclick="setLook('backdrop','${k}')">
+  const shownBackdrop = own && !patternPairs.some(([bg]) => bg === LOOK.backdrop) ? "plain" : LOOK.backdrop;
+  $("bdOpts").innerHTML = [["glow", "bdGlow"], ["aurora", "bdAurora"], ["orbs", "bdOrbs"], ["night", "bdNight"], ["retro", "bdRetro"], ["halftone", "bdHalftone"], ["winter", "bdWinter"], ["lunar", "bdLunar"], ["grid", "bdGrid"], ["stars", "bdStars"], ["plain", "bdPlain"], ...patternPairs.map(([k, l]) => [k, l])].filter(([k]) =>
+    !own || k === "plain" || patternPairs.some(([kind]) => kind === k)).map(([k, l]) =>
+    `<button class="th opt ${shownBackdrop === k ? "on" : ""}" aria-pressed="${shownBackdrop === k}" onclick="setLook('backdrop','${k}')">
       <span class="sw" style="background:${bdCss(k, rgb, ground)}"></span><b>${esc(t(l))}</b></button>`).join("");
+  $("pairOpts").innerHTML = patternPairs.map(([bg, bgLabel, btn, btnLabel]) => {
+    const active = LOOK.backdrop === bg && LOOK.buttons === btn;
+    return `<button type="button" class="${active ? "on" : ""}" aria-pressed="${active}" onclick="applyPatternPair('${bg}','${btn}')">${esc(t(bgLabel))} + ${esc(t(btnLabel))}</button>`;
+  }).join("");
   $("motionHint").textContent = t("mHint_" + LOOK.motion);
   $("artOpts").innerHTML = [["none", "artNone"], ["city", "artCity"], ["bauhaus", "artBauhaus"], ["contours", "artContours"], ["waves", "artWaves"], ["stars", "artStars"], ["peaks", "artPeaks"], ["lighthouse", "artLighthouse"], ["planet", "artPlanet"], ["dunes", "artDunes"], ["aurora", "artAurora"], ["taiga", "artTaiga"], ["own", "artOwn"]].map(([k, l]) =>
     `<button class="th opt ${LOOK.art === k ? "on" : ""}" onclick="${k === "own" && !LOOK.artImage ? "$('artIn').click()" : `setLook('art','${k}')`}">${artThumb(k, hex)}<b>${esc(t(l))}</b></button>`).join("");
-  $("btnOpts").innerHTML = [["auto", "bAuto"], ["key", "bKey"], ["stamp", "bStamp"], ["arrow", "bArrow"], ["notch", "bNotch"], ["pixel", "bPixel"], ["outline", "bOutline"]].map(([k, l]) =>
-    `<button class="th opt ${LOOK.buttons === k ? "on" : ""}" onclick="setLook('buttons','${k}')">${btnThumb(k, hex)}<b>${esc(t(l))}</b></button>`).join("");
+  $("btnOpts").innerHTML = [["auto", "bAuto"], ["key", "bKey"], ["stamp", "bStamp"], ["arrow", "bArrow"], ["notch", "bNotch"], ["pixel", "bPixel"], ["outline", "bOutline"], ["lozenge", "bLozenge"], ["stitch", "bStitch"], ["spine", "bSpine"]].map(([k, l]) =>
+    `<button class="th opt ${LOOK.buttons === k ? "on" : ""}" aria-pressed="${LOOK.buttons === k}" onclick="setLook('buttons','${k}')">${btnThumb(k, hex)}<b>${esc(t(l))}</b></button>`).join("");
   $("topColorRow").hidden = LOOK.top !== "custom";
   if ($("artRm")) $("artRm").hidden = !LOOK.artImage;
   drawSplash();
@@ -4646,21 +4801,24 @@ window.addEventListener("message", e => {
   frameReady = true;
   pushLook(true);
 });
-let lookTimer = null, lastLook = null;
+let lookTimer = null, lookRequest = 0;
 function pushLook(now){
   clearTimeout(lookTimer);
+  const request = ++lookRequest;
+  const look = LOOK;
   lookTimer = setTimeout(async () => {
-    if (!LOOK || !$("lkFrame")) return;
+    const frame = $("lkFrame");
+    if (!look || LOOK !== look || !frame) return;
     const body = { theme_preset:LOOK.preset, theme_accent:LOOK.accent, theme_surface:LOOK.surface,
                    font:LOOK.font, font_custom:LOOK.fontCustom, radius:LOOK.radius, icons:LOOK.icons, backdrop:LOOK.backdrop, layout:LOOK.layout, home:LOOK.home,
                    home_locations:LOOK.homeLocations ? "1" : "0", home_shortcuts:LOOK.homeShortcuts ? "1" : "0",
                    motion:LOOK.motion, effect:LOOK.effect, cards:LOOK.cards, splash_kind:LOOK.splashKind,
-                   enter:LOOK.enter, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, art_image:LOOK.artImage,
+                   enter:LOOK.enter, navbar:LOOK.navbar, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, art_image:LOOK.artImage,
                    art_head:(LOOK.artInfo || {}).head || "", buttons:LOOK.buttons, celebrate:LOOK.celebrate, haptics:LOOK.haptics ? "1" : "0" };
-    const replay = !!LOOK.replay; LOOK.replay = false;
     let pv;
     try { pv = await api("/theme/preview", { method:"POST", body }); } catch (e){ return; }
-    lastLook = pv;
+    if (request !== lookRequest || LOOK !== look || $("lkFrame") !== frame) return;
+    const replay = !!look.replay; look.replay = false;
     frameSay({ type:"kv-look", ...pv, name:($("lkName") && $("lkName").value.trim()) || "VPN", logo:LOOK.logo || "",
                tagline:{ ru:$("tagRu").value.trim(), en:$("tagEn").value.trim() },
                splash_text:{ ru:$("spRu") ? $("spRu").value.trim() : "", en:$("spEn") ? $("spEn").value.trim() : "" },
@@ -4727,7 +4885,7 @@ async function saveLook(btn){
                  icons:LOOK.icons, backdrop:LOOK.backdrop, layout:LOOK.layout, home:LOOK.home, motion:LOOK.motion,
                  home_locations:LOOK.homeLocations ? "1" : "0", home_shortcuts:LOOK.homeShortcuts ? "1" : "0",
                  effect:LOOK.effect, cards:LOOK.cards, splash:LOOK.splash ? "1" : "0", splash_kind:LOOK.splashKind,
-                 enter:LOOK.enter, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, buttons:LOOK.buttons,
+                 enter:LOOK.enter, navbar:LOOK.navbar, top:LOOK.top, top_color:LOOK.topColor, art:LOOK.art, buttons:LOOK.buttons,
                  celebrate:LOOK.celebrate, haptics:LOOK.haptics ? "1" : "0",
                  splash_mark:LOOK.sp.mark, splash_plate:LOOK.sp.plate, splash_size:LOOK.sp.size, splash_color:LOOK.sp.color,
                  splash_bg:LOOK.sp.bg, splash_name:LOOK.sp.name, splash_speed:LOOK.sp.speed,

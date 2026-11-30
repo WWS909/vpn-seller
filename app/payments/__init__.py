@@ -185,6 +185,8 @@ def start(db: Session, tx: Transaction, user: User) -> dict:
         core.audit(db, "Gateway refused to create a payment", gw.NAME,
                    f"#{tx.id}: {e}", level="error")
         raise PaymentError("gateway_failed") from e
+    if tx.kind == "purchase" and result.get("type") in ("invoice", "url"):
+        tx.checkout_url = result.get("link") or result.get("url") or ""
     db.commit()
     return result
 

@@ -144,6 +144,8 @@ def check(db: Session, rows: list[Server] | None = None) -> dict:
             s.vpn_fails, s.vpn_ok_at = 0, t
             if s.vpn_down_at:
                 s.vpn_down_at = 0
+                s.incident = False
+                s.alternate_id = 0
                 came_up.append(s)
         else:
             s.vpn_fails = int(s.vpn_fails or 0) + 1
