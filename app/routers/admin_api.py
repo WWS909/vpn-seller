@@ -17,7 +17,7 @@ from .. import access, auth, billing, clients, core, notify, payments
 from ..config import settings as env
 from ..db import get_db
 from ..models import (GB, Broadcast, SupportMessage, Device, Gift, Log, Payout, Plan, Promo, Review,
-                      Receipt, Server, Transaction, User, now)
+                      Receipt, SavedStyle, Server, Transaction, User, now)
 from ..vip import FOREVER
 from ..providers import KINDS, TAG_KINDS, PanelError, drop_session, normalize_url, panel_for
 from ..providers import node as nodes
@@ -826,11 +826,14 @@ class ServerBody(BaseModel):
     sort: int = 0
     kind: str = "3xui"                  # 3xui | marzban | remnawave | node
     capacity: int = Field(0, ge=0, le=100000)         # people online the server is meant for, 0 = default
+    incident: bool | None = None
+    alternate_id: int = Field(0, ge=0)
     bypass: bool = False                # gets through whitelists; its traffic is sold by the GB
 
 
 def _server_out(s: Server) -> dict:
     return {"id": s.id, "name": s.name, "country": s.country, "url": s.url,
+            "incident": bool(s.incident), "alternate_id": s.alternate_id or 0,
             "username": s.username, "has_password": bool(s.password),
             "has_token": bool(s.api_token), "inbound_ids": s.inbound_ids,
             "sub_url": s.sub_url, "verify_tls": s.verify_tls, "enabled": s.enabled,
@@ -846,6 +849,9 @@ def _server_out(s: Server) -> dict:
 def _apply_server(s: Server, body: ServerBody) -> None:
     if body.kind not in KINDS:
         raise PanelError("unknown panel type")
+    if body.incident is not None:
+        s.incident = body.incident
+        s.alternate_id = body.alternate_id if body.incident and body.alternate_id != s.id else 0
     s.kind = body.kind
     s.name = body.name.strip()
     s.country = body.country.strip().upper()
@@ -1699,7 +1705,7 @@ def save_settings(data: dict, db: Session = Depends(get_db), admin=A):
                              ("motion", theme.MOTIONS), ("effect", theme.EFFECTS),
                              ("cards", theme.CARDS), ("layout", theme.LAYOUTS), ("home", theme.HOMES), ("splash", ("0", "1")),
                              ("home_locations", ("0", "1")), ("home_shortcuts", ("0", "1")),
-                             ("enter", theme.ENTERS), ("top", theme.TOPS), ("art", theme.ARTS), ("buttons", theme.BUTTONS),
+                             ("enter", theme.ENTERS), ("navbar", theme.NAVBARS), ("top", theme.TOPS), ("art", theme.ARTS), ("buttons", theme.BUTTONS),
                              ("celebrate", theme.CELEBRATES), ("haptics", ("0", "1")),
                              ("splash_kind", theme.SPLASHES), *theme.SPLASH_OPTS.items()):
             if key == opt and value not in allowed:
@@ -1967,6 +1973,43 @@ def diagnostics_run(db: Session = Depends(get_db), _=A):
 
 
 # ================================================================ look
+class StyleBody(BaseModel):
+    name: str = Field(min_length=1, max_length=64)
+    parts: dict[str, str]
+
+
+@router.post("/theme/styles")
+def save_style(body: StyleBody, db: Session = Depends(get_db), _=A):
+    from .. import theme
+    allowed = {"preset": (*theme.PRESETS, "custom"), "surface": theme.SURFACES, "layout": theme.LAYOUTS,
+               "font": (*theme.FONTS, "custom"), "buttons": theme.BUTTONS, "backdrop": theme.BACKDROPS,
+               "navbar": theme.NAVBARS, "cards": theme.CARDS, "icons": theme.ICONS,
+               "home": theme.HOMES, "radius": theme.RADII,
+               "motion": theme.MOTIONS, "enter": theme.ENTERS, "effect": theme.EFFECTS, "art": theme.ARTS,
+               "top": theme.TOPS, "mode": theme.MODES, "celebrate": theme.CELEBRATES,
+               "splashKind": theme.SPLASHES, **theme.SPLASH_OPTS,
+               **{k: ("0", "1") for k in ("homeLocations", "homeShortcuts", "haptics", "splash")}}
+    parts = body.parts
+    if (not body.name.strip() or set(parts) != set(allowed) | {"accent", "topColor", "fontCustom", "splash_color"}
+            or any(parts[k] not in values for k, values in allowed.items())
+            or (parts["splash_color"] not in ("style", "logo") and not theme.HEX.fullmatch(parts["splash_color"]))
+            or not theme.HEX.fullmatch(parts["accent"])
+            or (parts["topColor"] and not theme.HEX.fullmatch(parts["topColor"]))
+            or (parts["fontCustom"] and not theme.custom_font(parts["fontCustom"]))):
+        raise HTTPException(400, "invalid style")
+    row = SavedStyle(name=body.name.strip(), parts=json.dumps(parts))
+    db.add(row)
+    db.commit()
+    return {"id": row.id, "name": row.name, "parts": parts}
+
+
+@router.delete("/theme/styles/{style_id}")
+def delete_style(style_id: int, db: Session = Depends(get_db), _=A):
+    db.query(SavedStyle).filter_by(id=style_id).delete()
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/theme")
 def theme_info(db: Session = Depends(get_db), _=A):
     """Colour shortcuts with their computed colours, the parts and what is chosen now."""
@@ -1976,11 +2019,12 @@ def theme_info(db: Session = Depends(get_db), _=A):
         th = theme.resolve(p["accent"], p["surface"])
         presets.append({"id": key, "name": p["name"], "accent": th["fill"], "surface": p["surface"],
                         "ground": th["s_ground"], "card": th["s_card"], "on": th["on_fill"]})
-    return {"presets": presets, "surfaces": {k: v["card"] for k, v in theme.SURFACES.items()},
+    return {"saved_styles": [{"id": r.id, "name": r.name, "parts": json.loads(r.parts)}
+                       for r in db.query(SavedStyle).order_by(SavedStyle.id)], "presets": presets, "surfaces": {k: v["card"] for k, v in theme.SURFACES.items()},
             "current": theme.current(db), "logo": theme.logo_url(db),
             "look": theme.look(db),
             "options": {"backdrop": theme.BACKDROPS, "icons": theme.ICONS, "layout": theme.LAYOUTS, "home": theme.HOMES,
-                        "motion": theme.MOTIONS, "effect": theme.EFFECTS, "enter": theme.ENTERS, "top": theme.TOPS,
+                        "motion": theme.MOTIONS, "effect": theme.EFFECTS, "enter": theme.ENTERS, "navbar": theme.NAVBARS, "top": theme.TOPS,
                         "art": theme.ARTS, "buttons": theme.BUTTONS, "celebrate": theme.CELEBRATES,
                         "cards": theme.CARDS}}
 

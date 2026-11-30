@@ -210,7 +210,8 @@ MODES = ("auto", "dark", "light")
 
 # The background behind the cards, the icon drawing, how much moves, and
 # a seasonal effect. Each is an attribute on <html>; the pages style them.
-BACKDROPS = ("glow", "aurora", "orbs", "night", "retro", "halftone", "winter", "lunar", "grid", "stars", "plain")
+PATTERN_BACKDROPS = ("grooves", "gingham", "facets")
+BACKDROPS = ("glow", "aurora", "orbs", "night", "retro", "halftone", "winter", "lunar", "grid", "stars", "plain") + PATTERN_BACKDROPS
 ICONS = ("thin", "regular", "bold", "badge", "tiles", "ring", "duo", "3d", "neon", "pixel", "comic", "ornament", "fortune")
 # The style of the surfaces: "classic" (dark cards; background, cards and the
 # special sets are chosen in the panel), "clean" (light grey and white groups
@@ -231,6 +232,10 @@ MOTIONS = ("lively", "calm", "off")
 # How the blocks of a screen come in (when the motion is lively): rise from
 # below, spring in, slide from the side, come out of a blur, or unfold downwards.
 ENTERS = ("rise", "spring", "slide", "blur", "unfold")
+# The bottom menu: as the style draws it, or a floating glass bar with a
+# highlight of its own (a glowing hill, a lamp, a bubble, a drop, a stretching
+# capsule, a dot, a neon ring).
+NAVBARS = ("auto", "wave", "beam", "bubble", "drop", "capsule", "dot", "ring")
 EFFECTS = ("none", "snow", "leaves", "petals", "meteors")
 # The bar at the top with the logo: as the style paints it, the shop's colour,
 # a colour of its own (top_color), a gradient of the shop's colour, or a picture.
@@ -241,7 +246,7 @@ ARTS = ("none", "city", "bauhaus", "contours", "waves", "stars", "peaks", "light
 # The buttons: as the style draws them, or a shape of their own — a key that
 # presses down, a stamp with a hard shadow, a label with an arrow, cut corners,
 # stepped pixel corners, or an outline.
-BUTTONS = ("auto", "key", "stamp", "arrow", "notch", "pixel", "outline")
+BUTTONS = ("auto", "key", "stamp", "arrow", "notch", "pixel", "outline", "lozenge", "stitch", "spine")
 # What happens when a payment goes through: the tick, or the tick with confetti.
 CELEBRATES = ("check", "confetti")
 # The kind of opening screen: "auto" follows the cards (pixel, comic, snowy and
@@ -421,6 +426,7 @@ def look(db: Session) -> dict:
         "home_locations": core.get(db, "home_locations") != "0",
         "home_shortcuts": core.get(db, "home_shortcuts") != "0",
         "enter": _pick(core.get(db, "enter"), ENTERS, "rise"),
+        "navbar": _pick(core.get(db, "navbar"), NAVBARS, "auto"),
         "top": _pick(core.get(db, "top"), TOPS, "auto"),
         "top_color": core.get(db, "top_color") if HEX.match(core.get(db, "top_color") or "") else "",
         "art": _pick(core.get(db, "art"), ARTS, "none"),
@@ -441,7 +447,8 @@ def look(db: Session) -> dict:
 def own_surfaces(lk: dict) -> dict:
     """A layout other than the classic one paints its own background and cards."""
     if lk.get("layout", "classic") != "classic":
-        lk = {**lk, "backdrop": "plain", "cards": "solid"}
+        backdrop = lk.get("backdrop")
+        lk = {**lk, "backdrop": backdrop if backdrop in PATTERN_BACKDROPS else "plain", "cards": "solid"}
     return lk
 
 
@@ -454,7 +461,7 @@ def html_attrs(lk: dict) -> str:
             f' data-home-locations="{int(lk.get("home_locations", True))}"'
             f' data-home-shortcuts="{int(lk.get("home_shortcuts", True))}"'
             f' data-enter="{lk.get("enter", "rise")}" data-top="{_top_kind(lk)}" data-art="{_art_kind(lk)}"'
-            f' data-buttons="{lk.get("buttons", "auto")}"')
+            f' data-buttons="{lk.get("buttons", "auto")}" data-navbar="{lk.get("navbar", "auto")}"')
 
 
 def _top_kind(lk: dict) -> str:
@@ -532,6 +539,7 @@ def preview(params: dict) -> dict:
             "home_locations": "0" if str(params.get("home_locations")) == "0" else "1",
             "home_shortcuts": "0" if str(params.get("home_shortcuts")) == "0" else "1",
             "enter": _pick(str(params.get("enter")), ENTERS, "rise"),
+            "navbar": _pick(str(params.get("navbar")), NAVBARS, "auto"),
             "buttons": _pick(str(params.get("buttons")), BUTTONS, "auto"),
             "top": _top_kind(lk_top), "art": _art_kind(lk_top),
             "splash": _pick(str(params.get("splash_kind")), SPLASHES, "auto")}),

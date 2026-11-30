@@ -96,6 +96,8 @@ def config(db: Session = Depends(get_db)):
              .order_by(Plan.is_trial, Plan.sort, Plan.id).all())
     faq = core.get_json(db, "faq_json", [])
     show_load = core.get(db, "servers_load") == "1"
+    servers = access.servers(db)
+    alternatives = {s.id: s.name for s in servers if not s.incident and not s.vpn_down_at}
     return {
         "brand": core.get(db, "brand_name"),
         "currency": env.currency,
@@ -106,8 +108,9 @@ def config(db: Session = Depends(get_db)):
         "pay_labels": payments.labels(db),
         "plans": [plan_out(p) for p in plans],
         "servers": [{"name": s.name, "country": (s.country or "").upper(), "bypass": bool(s.bypass),
+                     "incident": bool(s.incident), "alternate": alternatives.get(s.alternate_id, "") if s.incident else "",
                      "load": access.load_of(s) if show_load else None}
-                    for s in access.servers(db)],
+                    for s in servers],
         "traffic_packs": billing.traffic_packs(db),
         # The whitelist-bypass servers: their gigabytes are sold apart.
         "bypass": bool(access.bypass_servers(db)),
@@ -167,6 +170,9 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
         Transaction.status.in_(("paid", "processing")),
         (Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"),
     ).first() is not None
+    latest_purchase = (db.query(func.max(Transaction.id)).filter_by(user_id=user.id, kind="purchase", status="success").scalar() or 0)
+    pending = (db.query(Transaction).filter(Transaction.user_id == user.id, Transaction.kind == "purchase",
+               Transaction.id > latest_purchase, Transaction.status == "pending", Transaction.checkout_url != "").order_by(Transaction.id.desc()).first())
     from .. import team
     is_admin = user.tg_id in env.admin_telegram_ids or team.member(db, user.tg_id) is not None
     link_rule = core.get(db, "admin_link")
@@ -179,6 +185,10 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
         "first_name": user.first_name,
         "lang": user.lang or core.lang_of(tg.get("language_code")),
         "active": user.is_active,
+        "first_import_at": user.first_import_at or 0,
+        "connected_before": bool(user.connected_at),
+        "pending_checkout": {"id": pending.id, "plan_id": pending.plan_id, "devices": pending.devices,
+                             "method": pending.method, "promo": pending.checkout_promo or ""} if pending else None,
         "has_subscription": user.has_subscription,
         "subscription_preparing": subscription_preparing,
         "blocked": bool(user.is_blocked),
@@ -335,6 +345,7 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
     try:
         tx = billing.new_order(db, user, body.kind, method, plan=plan, devices=body.devices,
                                qty=body.qty, gb=body.gb, promo_code=body.promo)
+        tx.checkout_promo = (body.promo or "").strip().upper()[:64]
         pay = payments.start(db, tx, user)
     except billing.OrderError as e:
         order_error(user, e)
@@ -361,10 +372,25 @@ def order_status(order_id: int, tg: dict = Depends(tg_user), db: Session = Depen
             pass                # paid, parked as "paid"; the retry job grants it
         db.refresh(tx)
     out = {"order_id": tx.id, "status": tx.status, "kind": tx.kind}
+    if tx.checkout_url and tx.status == "pending":
+        out.update(amount=tx.amount, currency=tx.currency, pay=(
+            {"type": "invoice", "link": tx.checkout_url} if tx.method == "stars" else
+            {"type": "url", "url": tx.checkout_url, "telegram": tx.checkout_url.startswith("https://t.me/")}))
     gift = billing.gift_of_order(db, tx) if tx.kind == "gift" and tx.status == "success" else None
     if gift:
         out["gift"] = {"code": gift.code, "link": billing.gift_link(gift.code)}
     return out
+
+
+@router.post("/order/{order_id}/dismiss")
+def dismiss_checkout(order_id: int, tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Hide an unpaid checkout link. A subsequent payment is still honoured."""
+    result = order_status(order_id, tg, db)
+    if result["status"] == "pending":
+        db.query(Transaction).filter_by(id=order_id, status="pending", kind="purchase").update(
+            {Transaction.checkout_url: ""}, synchronize_session=False)
+        db.commit()
+    return {"status": result["status"]}
 
 
 # ---------------------------------------------------------------------------

@@ -59,6 +59,10 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
 html,body{height:100%}
+/* Nothing may stick out sideways: a screen sliding in from the right made the
+   page 22px wider for a moment, the phone zoomed out to fit it and the menu
+   at the bottom dropped and came back on every switch to the right. */
+html,body{overflow-x:clip}
 body{
   background:var(--ground);color:var(--txt);
   font-family:var(--font-b);font-size:15px;line-height:1.45;
@@ -3004,6 +3008,16 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
    The buttons (data-buttons): "auto" leaves them to the style. Placed
    last so a shape chosen here wins over the style's own.
    ============================================================ */
+/* Quiet, static patterns also layer over the editorial layouts. */
+:root[data-backdrop="grooves"] #bg .l1{background:repeating-radial-gradient(ellipse at 100% 0%,transparent 0 16px,rgba(var(--sig-rgb),.17) 17px 18px,transparent 19px 28px)}
+:root[data-backdrop="gingham"] #bg .l1{background:repeating-linear-gradient(90deg,rgba(var(--sig-rgb),.07) 0 10px,transparent 10px 23px),
+  repeating-linear-gradient(0deg,rgba(var(--sig-rgb),.07) 0 10px,transparent 10px 23px)}
+:root[data-backdrop="facets"] #bg .l1{background:conic-gradient(from 30deg at 45% 55%,transparent 0 120deg,rgba(var(--sig-rgb),.12) 120deg 240deg,rgba(var(--sig-rgb),.04) 240deg) 0 0/96px 84px}
+:root[data-buttons="lozenge"] .btn:is(.pri,.gho){border-radius:32px 7px;box-shadow:none}
+:root[data-buttons="stitch"] .btn:is(.pri,.gho){border-radius:8px;outline:1px dashed currentColor;outline-offset:-5px;box-shadow:none}
+:root[data-buttons="stitch"] .btn:is(.pri,.gho):focus-visible{box-shadow:0 0 0 2px var(--ground),0 0 0 4px var(--sig-txt)}
+:root[data-buttons="spine"] .btn:is(.pri,.gho){border:1px solid currentColor;border-inline-start:8px solid var(--sig);border-radius:0 14px 14px 0;background:var(--card);color:var(--txt);box-shadow:none}
+:root[data-buttons="spine"] .btn.gho{border-inline-start-width:3px}
 /* a key: a thick lower edge that the button sinks into when pressed */
 :root[data-buttons="key"] .btn:is(.pri,.gho){border:0;border-radius:14px;margin-bottom:5px;transform:none;
   transition:transform .08s ease-out,box-shadow .08s ease-out}
@@ -3068,6 +3082,112 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root:is([data-enter="slide"],[data-enter="unfold"]):not([data-motion="calm"]) body.enter .screen.on>*:nth-child(4){animation-delay:.27s}
 :root:is([data-enter="slide"],[data-enter="unfold"]):not([data-motion="calm"]) body.enter .screen.on>*:nth-child(5){animation-delay:.36s}
 :root:is([data-enter="slide"],[data-enter="unfold"]):not([data-motion="calm"]) body.enter .screen.on>*:nth-child(n+6){animation-delay:.45s}
+
+/* ============================================================
+   The bottom menu (data-navbar). "auto" is the menu of the style above;
+   the others make it a floating glass bar with their own highlight.
+   The highlight follows --i, the index of the open tab. .mv restarts the
+   animation on a switch in lively mode.
+   ============================================================ */
+.nav .nvx{display:none}
+:root[data-navbar]:not([data-navbar="auto"]) .nav{
+  --nvbg:color-mix(in srgb,var(--card) 77%,transparent);
+  left:12px;right:12px;bottom:calc(max(var(--sa-bot), env(safe-area-inset-bottom)) + 10px);
+  max-width:496px;padding-bottom:0;border-radius:26px;
+  background:var(--card);background:var(--nvbg);
+  border:1px solid color-mix(in srgb,var(--line) 65%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .1),0 14px 34px -14px rgb(0 0 0 / .7)}
+:root[data-navbar]:not([data-navbar="auto"]) #app{
+  padding-bottom:calc(var(--nav) + max(var(--sa-bot), env(safe-area-inset-bottom)) + 36px)}
+:root[data-navbar]:not([data-navbar="auto"]) .toast{
+  bottom:calc(var(--nav) + max(var(--sa-bot), env(safe-area-inset-bottom)) + 30px)}
+:root[data-navbar]:not([data-navbar="auto"]) .nav .pill{display:grid}
+:root[data-navbar]:not([data-navbar="auto"]) .nav button{min-width:0}
+:root[data-navbar]:not([data-navbar="auto"]) .nav .pill i{box-shadow:none;opacity:1}
+:root[data-navbar]:not([data-navbar="auto"]) .nav button .ni{background:none;outline:0;
+  transition:transform .5s cubic-bezier(.34,1.35,.5,1),color .2s}
+:root[data-navbar]:not([data-navbar="auto"]) .nav button.on .ni{background:none;box-shadow:none;border:0}
+:root[data-navbar]:not([data-navbar="auto"]) .nav button.on{color:var(--sig-txt)}
+
+/* 1. Wave: a glowing edge that rises in a hill over the open tab */
+:root[data-navbar][data-navbar="wave"] .nav{border-color:rgba(var(--sig-rgb),.3);border-top-color:transparent;
+  box-shadow:inset 0 -1px 0 rgba(var(--sig-rgb),.25),0 12px 32px -14px rgba(var(--sig-rgb),.6)}
+:root[data-navbar][data-navbar="wave"] .nav .pill{display:none}
+:root[data-navbar][data-navbar="wave"] .nav .nvx{display:block;position:absolute;left:-1px;right:-1px;top:-39px;height:40px;
+  overflow:hidden;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent 6px,#000 26px,#000 calc(100% - 26px),transparent calc(100% - 6px));
+          mask:linear-gradient(90deg,transparent 6px,#000 26px,#000 calc(100% - 26px),transparent calc(100% - 6px))}
+:root[data-navbar][data-navbar="wave"] .nav .nvs{position:absolute;left:0;bottom:0;width:200%;display:flex;align-items:flex-end;
+  transform:translate3d(calc((var(--i, 0) + .5) * 12.5% - 50%),0,0);
+  transition:transform .55s cubic-bezier(.34,1.25,.5,1);
+  filter:drop-shadow(0 0 4px rgba(var(--sig-rgb),.85))}
+:root[data-navbar][data-navbar="wave"] .nav .nvs b{flex:1;border-bottom:1.5px solid var(--sig)}
+:root[data-navbar][data-navbar="wave"] .nav .nvs svg{flex:none;width:92px;height:26px;display:block;overflow:visible}
+:root[data-navbar][data-navbar="wave"] .nav .nvs path{fill:color-mix(in srgb,var(--card) 92%,transparent);stroke:var(--sig);stroke-width:1.5}
+:root[data-navbar][data-navbar="wave"] .nav button.on .ni{transform:translateY(-13px)}
+:root[data-navbar][data-navbar="wave"] .nav button.on .ni svg{filter:drop-shadow(0 0 6px rgba(var(--sig-rgb),.7))}
+
+/* 2. Beam: a lamp on the top edge shines down on the open tab */
+:root[data-navbar][data-navbar="beam"] .nav .pill{top:0;height:100%}
+:root[data-navbar][data-navbar="beam"] .nav .pill i{width:66px;height:100%;border-radius:0;
+  background:linear-gradient(rgba(var(--sig-rgb),.4),rgba(var(--sig-rgb),0) 90%);
+  clip-path:polygon(29% 0,71% 0,100% 100%,0 100%)}
+:root[data-navbar][data-navbar="beam"] .nav .pill::before{content:"";position:absolute;top:-1px;left:50%;width:30px;height:3px;margin-left:-15px;
+  border-radius:0 0 3px 3px;background:var(--sig);box-shadow:0 0 12px 1px rgba(var(--sig-rgb),.9)}
+:root[data-navbar][data-navbar="beam"] .nav button.on .ni svg{filter:drop-shadow(0 0 7px rgba(var(--sig-rgb),.75))}
+:root[data-navbar][data-navbar="beam"] .nav.mv .pill i{animation:nvFlick .5s ease}
+@keyframes nvFlick{0%,30%{opacity:.25}100%{opacity:1}}
+
+/* 3. Bubble: the open tab jumps up into a coloured circle set into the bar */
+:root[data-navbar][data-navbar="bubble"] .nav .pill{top:-21px;height:48px}
+:root[data-navbar][data-navbar="bubble"] .nav .pill i{width:48px;height:48px;border-radius:50%;background:var(--sig);
+  box-shadow:0 0 0 6px var(--card),0 10px 20px -6px rgba(var(--sig-rgb),.8)}
+:root[data-navbar][data-navbar="bubble"] .nav button.on .ni{transform:translateY(-18px);color:var(--on-sig)}
+:root[data-navbar][data-navbar="bubble"] .nav.mv .pill i{animation:nvBubble .55s cubic-bezier(.34,1.45,.5,1)}
+@keyframes nvBubble{0%{transform:translateY(18px) scale(.4)}100%{transform:none}}
+
+/* 4. Drop: the bar flows up into a drop around the open tab, sinks and rises again on a switch */
+:root[data-navbar][data-navbar="drop"] .nav .pill{top:-25px;height:46px}
+:root[data-navbar][data-navbar="drop"] .nav .pill i{width:46px;height:46px;border-radius:50%;background:var(--card);
+  box-shadow:inset 0 0 0 1.5px rgba(var(--sig-rgb),.45)}
+:root[data-navbar][data-navbar="drop"] .nav .pill::after{content:"";position:absolute;left:50%;top:12px;width:74px;height:15px;margin-left:-37px;z-index:-1;
+  background:radial-gradient(circle at 0 0,transparent 14px,var(--card) 14.6px) left/50% 100% no-repeat,
+             radial-gradient(circle at 100% 0,transparent 14px,var(--card) 14.6px) right/50% 100% no-repeat;
+  transform-origin:50% 100%}
+:root[data-navbar][data-navbar="drop"] .nav button.on .ni{transform:translateY(-23px)}
+:root[data-navbar][data-navbar="drop"] .nav.mv .pill i{animation:nvSink .6s cubic-bezier(.34,1.3,.5,1)}
+:root[data-navbar][data-navbar="drop"] .nav.mv .pill::after{animation:nvNeck .6s cubic-bezier(.34,1.3,.5,1)}
+:root[data-navbar][data-navbar="drop"] .nav.mv button.on .ni{animation:nvRise .6s cubic-bezier(.34,1.3,.5,1)}
+@keyframes nvSink{0%,35%{transform:translateY(26px) scale(.55)}100%{transform:none}}
+@keyframes nvNeck{0%,35%{transform:scaleY(0)}100%{transform:none}}
+@keyframes nvRise{0%,35%{transform:none}100%{transform:translateY(-23px)}}
+
+/* 5. Capsule: a glass capsule that stretches like liquid on its way */
+:root[data-navbar][data-navbar="capsule"] .nav .pill{top:calc((var(--nav) - 50px) / 2);height:50px}
+:root[data-navbar][data-navbar="capsule"] .nav .pill i{width:calc(100% - 12px);height:50px;border-radius:19px;
+  background:linear-gradient(rgba(var(--sig-rgb),.24),rgba(var(--sig-rgb),.1));
+  box-shadow:inset 0 0 0 1px rgba(var(--sig-rgb),.4),inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px -8px rgba(var(--sig-rgb),.8)}
+:root[data-navbar][data-navbar="capsule"] .nav.mv .pill i{animation:nvStretch .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes nvStretch{40%{transform:scale(1.25,.88)}}
+
+/* 6. Dot: a glowing dot under the open tab that runs out into a line on the way */
+:root[data-navbar][data-navbar="dot"] .nav .pill{top:auto;bottom:3px;height:5px}
+:root[data-navbar][data-navbar="dot"] .nav .pill i{width:5px;height:5px;border-radius:3px;background:var(--sig);
+  box-shadow:0 0 8px 1px rgba(var(--sig-rgb),.85)}
+:root[data-navbar][data-navbar="dot"] .nav button.on .ni{transform:translateY(-3px)}
+:root[data-navbar][data-navbar="dot"] .nav button:not(.on){opacity:.75}
+:root[data-navbar][data-navbar="dot"] .nav.mv .pill i{animation:nvDot .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes nvDot{45%{width:30px}}
+
+/* 7. Ring: icons only, a neon ring moves round the open one */
+:root[data-navbar][data-navbar="ring"] .nav button{font-size:0;gap:0}
+:root[data-navbar][data-navbar="ring"] .nav .pill{top:calc((var(--nav) - 46px) / 2);height:46px}
+:root[data-navbar][data-navbar="ring"] .nav .pill i{width:46px;height:46px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(var(--sig-rgb),.2),rgba(var(--sig-rgb),0));
+  box-shadow:inset 0 0 0 1.5px var(--sig),0 0 14px -2px rgba(var(--sig-rgb),.9),inset 0 0 10px -3px rgba(var(--sig-rgb),.9)}
+:root[data-navbar][data-navbar="ring"] .nav.mv .pill i{animation:nvRing .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes nvRing{45%{transform:scale(.7)}}
 
 /* confetti after a payment: a canvas over the tick */
 #done canvas.cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -3450,6 +3570,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
     </div>
 
     <div id="homePurchaseStatus" role="status" hidden></div>
+    <div id="checkoutResume" hidden></div>
     <div id="homeDeal"></div>
     <div id="homeAlt"></div>
     <div class="card hero">
@@ -3577,7 +3698,7 @@ const I18N = {
 ru: {
   refresh:"Обновить", profile:"Профиль", close:"Закрыть",
   doneTitle:"Доступ открыт", previewOnly:"Это предпросмотр — здесь ничего не отправляется",
-  home:"Главная", locations:"Локации", devices:"Устройства", subscription:"Подписка",
+  dismissBill:"Убрать старый счёт", dismissQ:"Убрать ссылку на счёт? Если уже оплатил, дождись подтверждения.", firstSetup:"Первое подключение", openClient:"Открыть {a}", imported:"Клиент получил настройки. Теперь нажми «Подключить» в VPN-приложении.", needHelp:"Не получилось", diagTitle:"Проверка подключения", diagPending:"Оплата получена, доступ ещё готовится.", diagBlocked:"Доступ ограничен. Обратись в поддержку.", diagExpired:"Срок подписки закончился.", diagTraffic:"Трафик по подписке закончился.", diagFull:"Все места заняты. Для нового устройства освободи место в разделе «Устройства».", diagOkay:"По подписке ограничений не видно.", report:"Устройство: {os}. Клиент: {app}. Настройки получены: {seen}.", sendReport:"Передать в поддержку", resumePurchase:"Продолжить покупку", pendingBill:"Открыть начатый заказ", outage:"Временно недоступна", alternate:"Можно выбрать {name}.", importHistory:"Магазин впервые выдал настройки {when}. Для нового устройства повтори шаги ниже.", home:"Главная", locations:"Локации", devices:"Устройства", subscription:"Подписка",
   totalFor:"Итого за {p}", bestChoice:"Лучший выбор", haTrial:"Попробовать бесплатно: {d}", haEndedOn:"Закончилась {d}. Продлите, чтобы VPN снова заработал.",
   haWorks:"Работает до {d}", haEnds:"Заканчивается {d}", haSoon:"Продлите, чтобы VPN не отключился.", haLeft:"Осталось {n} {w}",
   haPlan:"тариф «{p}»", haDevs:"до {n} устройств", haNone:"Подписки пока нет", haEnded:"Подписка закончилась", haBlocked:"Доступ закрыт",
@@ -3730,7 +3851,7 @@ ru: {
 en: {
   refresh:"Refresh", profile:"Profile", close:"Close",
   doneTitle:"Access is on", previewOnly:"This is a preview — nothing is sent from here",
-  home:"Home", locations:"Locations", devices:"Devices", subscription:"Plans",
+  dismissBill:"Dismiss old invoice", dismissQ:"Hide this invoice? If you already paid, wait for confirmation.", firstSetup:"First connection", openClient:"Open {a}", imported:"Your client received the settings. Tap Connect in the VPN app.", needHelp:"Having trouble?", diagTitle:"Connection check", diagPending:"Payment received. Access is being prepared.", diagBlocked:"Access is restricted. Contact support.", diagExpired:"Your subscription has expired.", diagTraffic:"Your traffic allowance is used up.", diagFull:"All slots are occupied. To add a new device, free a slot under Devices.", diagOkay:"No subscription limits appear to be blocking access.", report:"Platform: {os}. Client: {app}. Settings received: {seen}.", sendReport:"Contact support with report", resumePurchase:"Continue purchase", pendingBill:"Open existing order", outage:"Temporarily unavailable", alternate:"Try {name}.", importHistory:"Settings were first delivered on {when}. Follow the steps below for a new device.", home:"Home", locations:"Locations", devices:"Devices", subscription:"Plans",
   totalFor:"Total for {p}", bestChoice:"Best choice", haTrial:"Try it free: {d}", haEndedOn:"It ended on {d}. Renew to get the VPN back.",
   haWorks:"Works until {d}", haEnds:"Ends on {d}", haSoon:"Renew so the VPN keeps working.", haLeft:"{n} {w} left",
   haPlan:"the “{p}” plan", haDevs:"up to {n} devices", haNone:"No subscription yet", haEnded:"Your subscription has ended", haBlocked:"Access is closed",
@@ -4086,6 +4207,7 @@ async function loadAll(){
     ready = true;
     $("btnSync").classList.remove("spin");
     drawAll();
+    if ($("importState")?.dataset.waiting === "1" && ME?.first_import_at) $("importState").textContent = t("imported");
     if (fromShapes){                       // the content takes the place of its shapes
       document.body.classList.add("resolve");
       setTimeout(() => document.body.classList.remove("resolve"), 900);
@@ -4128,6 +4250,7 @@ let tab = "home";
 
 function go(id){
   if (id !== tab) tap("select");
+  if (id === "sub" && ME && !ME.pending_checkout && !checkoutDraft()) rememberCheckout();
   const from = TABS.findIndex(x => x.id === tab), to = TABS.findIndex(x => x.id === id);
   tab = id;
   document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
@@ -4149,11 +4272,21 @@ function drawNav(){
     // The highlight goes last: the buttons stay the first four children.
     nav.innerHTML = TABS.map(x =>
       `<button data-tab="${x.id}" onclick="go('${x.id}')">
-         <span class="ni">${svg(x.ic, 21)}</span>${esc(t(x.k))}
-       </button>`).join("") + `<span class="pill" aria-hidden="true"><i></i></span>`;
+         <span class="ni" aria-hidden="true">${svg(x.ic, 21)}</span>${esc(t(x.k))}
+       </button>`).join("") + `<span class="pill" aria-hidden="true"><i></i></span>` +
+      // the edge with a hill, for the "wave" menu
+      `<span class="nvx" aria-hidden="true"><span class="nvs"><b></b><svg viewBox="0 0 92 26">` +
+      `<path d="M0 25.25C20 25.25 26 3 46 3S72 25.25 92 25.25"/></svg><b></b></span></span>`;
     nav.dataset.lang = LANG;
   }
-  nav.style.setProperty("--i", Math.max(0, TABS.findIndex(x => x.id === tab)));
+  const i = Math.max(0, TABS.findIndex(x => x.id === tab)), was = nav.style.getPropertyValue("--i");
+  nav.style.setProperty("--i", i);
+  const style = document.documentElement.dataset.navbar;
+  if (was !== "" && Number(was) !== i && style && style !== "auto" && MOTION() === "lively"){
+    // a moment of "moving" for the menus that stretch or jump on the way
+    nav.classList.remove("mv"); void nav.offsetWidth; nav.classList.add("mv");
+    clearTimeout(nav._mv); nav._mv = setTimeout(() => nav.classList.remove("mv"), 700);
+  }
   nav.querySelectorAll("button").forEach(b => {
     const on = b.dataset.tab === tab;
     b.classList.toggle("on", on);
@@ -4257,7 +4390,7 @@ function drawBrand(){
   }
 }
 function drawAll(){
-  drawBrand(); drawEmergency(); drawArt();
+  drawBrand(); drawEmergency(); drawArt(); drawResume();
   drawHome(); drawLocs(); drawDevs(); drawSub(); drawNav(); syncChrome(); drawGate();
 }
 
@@ -4708,7 +4841,7 @@ function homeList(st){
   return rows.length ? `<div class="ha-cap">${esc(t("haYour"))}</div><div class="ha-grp">${rows.join("")}</div>` : "";
 }
 
-function homePickPlan(id){ pick.planId = id; pick.devices = 0; pick.quote = null; drawHomeAlt(); }
+function homePickPlan(id){ pick.planId = id; pick.devices = 0; pick.quote = null; rememberCheckout(); drawHomeAlt(); }
 function homeTerm(st){
   const plans = paidPlans();
   let out = "";
@@ -4832,7 +4965,7 @@ function drawLocs(){
     // a whitelist-bypass server: its own gigabytes, tap to see or top them up
     const by = s.bypass ? `<span class="by">${esc(t("bypassTag"))}</span>` : "";
     return `<div class="loc${s.bypass ? " bypass" : ""}" ${s.bypass ? 'onclick="sheetBypass()" role="button" tabindex="0"' : ""}><span class="fl">${flag(s.country)}</span>
-      <span class="t"><b>${esc(s.name)}${by}</b><span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span></span>${loadHtml(s.load)}</div>`;
+      <span class="t"><b>${esc(s.name)}${by}</b><span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span>${s.incident ? `<span role="status">${esc(t("outage"))}. ${s.alternate ? esc(t("alternate", {name:s.alternate})) : ""}</span>` : ""}</span>${s.incident ? "" : loadHtml(s.load)}</div>`;
   }).join("");
 }
 
@@ -4911,6 +5044,71 @@ function forgetDev(id, name){
    code, pick how to pay, pay. The price is always the server's.
    ========================================================== */
 let pick = { planId:null, method:null, devices:0, promo:"", quote:null };
+
+function draftKey(){ return ME && !PREVIEW ? "vpn.checkout." + ME.tg_id : ""; }
+function checkoutDraft(){
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey()));
+    return d && paidPlans().some(p => p.id === d.planId) ? d : null;
+  } catch { return null; }
+}
+function rememberCheckout(){
+  if (!draftKey() || !pick.planId || ME.subscription_preparing) return;
+  const {planId, devices, method, promo} = pick;
+  try { localStorage.setItem(draftKey(), JSON.stringify({planId, devices, method, promo})); } catch {}
+  drawResume();
+}
+function forgetCheckout(){
+  try { localStorage.removeItem(draftKey()); } catch {}
+}
+function drawResume(){
+  const el = $("checkoutResume");
+  if (!el) return;
+  const pending = ME?.pending_checkout, draft = draftKey() && checkoutDraft();
+  el.hidden = !ME || ME.subscription_preparing || (!pending && !draft);
+  if (el.hidden) return;
+  const plan = paidPlans().find(p => p.id === (pending?.plan_id || draft?.planId));
+  el.innerHTML = `<button class="btn gho wide" onclick="resumeCheckout()">${esc(t(pending ? "pendingBill" : "resumePurchase"))}${plan ? " · " + esc(planName(plan)) : ""}</button>
+    ${pending ? `<button class="btn gho wide quiet" onclick="dismissCheckout(${Number(pending.id)})">${esc(t("dismissBill"))}</button>` : ""}`;
+}
+function dismissCheckout(id){
+  confirmAsk(t("dismissQ"), async () => {
+    try {
+      await API.call("/api/app/order/" + id + "/dismiss", {method:"POST"});
+      await reload();
+    } catch (e){ toast(apiError(e), "bad"); }
+  });
+}
+async function resumeCheckout(){
+  if (!ME?.pending_checkout){
+    await reload();
+    if (!API.live) return;
+  }
+  const pending = ME?.pending_checkout;
+  if (pending){
+    try {
+      const r = await API.call("/api/app/order/" + pending.id);
+      if (r.status === "success"){ forgetCheckout(); await finished(r); return; }
+      if (r.status === "paid" || r.status === "processing"){ waitFor(r, null, r.status === "paid"); return; }
+      if (r.status === "pending" && r.pay){
+        if (r.pay.type === "invoice" && tg?.openInvoice)
+          tg.openInvoice(r.pay.link, () => waitFor(r, null, false));
+        else if (r.pay.type === "url") billSheet(r, "", null);
+        else waitFor(r, null, false);
+        return;
+      }
+      await reload();
+    } catch (e){ toast(apiError(e), "bad"); return; }
+  }
+  const d = checkoutDraft();
+  if (d){
+    const plan = paidPlans().find(p => p.id === d.planId);
+    pick.planId = plan.id; pick.method = d.method;
+    pick.devices = plan.devices ? Math.max(plan.devices, Math.min(Number(d.devices) || 0, CFG.max_devices || 10)) : 0;
+    pick.promo = String(d.promo || "").slice(0,64); pick.quote = null;
+  }
+  drawSub(); go("sub"); if (pick.planId) await requote();
+}
 
 /* [id, icon, name, note] of the payment methods. The owner may name a
    method in their own words (admin → Settings); empty = the default text. */
@@ -5035,17 +5233,17 @@ function bestOf(list){
   if (rows.length < 2) return null;
   return rows.reduce((a, b) => (b.per < a.per ? b : a)).id;
 }
-function setPlan(id){ pick.planId = id; pick.devices = 0; pick.quote = null; tap("select"); drawSub(); requote(); }
-function setPay(m){ pick.method = m; tap("select"); drawSub(); }
+function setPlan(id){ pick.planId = id; pick.devices = 0; pick.quote = null; tap("select"); rememberCheckout(); drawSub(); requote(); }
+function setPay(m){ pick.method = m; rememberCheckout(); tap("select"); drawSub(); }
 function setDevices(d){
   const p = paidPlans().find(x => x.id === pick.planId);
   if (!p || !p.devices) return;
   pick.devices = Math.min(CFG.max_devices || 10, Math.max(p.devices, (pick.devices || p.devices) + d));
-  tap("select"); drawSub(); requote();
+  rememberCheckout(); tap("select"); drawSub(); requote();
 }
 async function applyPromo(){
   pick.promo = ($("promoIn").value || "").trim().toUpperCase();
-  await requote(true);
+  await requote(true); rememberCheckout();
 }
 async function requote(loud){
   if (!ME || !pick.promo){ pick.quote = null; drawSub(); return; }
@@ -5074,6 +5272,11 @@ async function order(body, title, after, trial){
   try {
     const r = await API.call("/api/app/order", { method:"POST", body });
     const pay = r.pay || {};
+    if (body.kind === "purchase"){
+      forgetCheckout();
+      if (pay.type === "url" || pay.type === "invoice") ME.pending_checkout = {id:r.order_id, plan_id:body.plan_id, devices:body.devices, method:body.method, promo:body.promo || ""};
+      drawResume();
+    }
     if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after); return; }
     // Paid from the balance, access is on its way (no server answered yet).
     if (pay.type === "paid"){ waitFor(r, after, true); return; }
@@ -5103,6 +5306,7 @@ async function finished(r, after){
   if (after) return after(r);
   closeSheet();
   go("home");
+  if (!was && ME?.active && !ME.first_import_at && !ME.connected_before){ sheetConnect(); return; }
   if (r && r.trial && !was) celebrateTrial();
   else celebrate(t("doneTitle"), t("subActive"));
 }
@@ -5254,7 +5458,7 @@ function startPolling(r, after){
     try {
       const s = await API.call(`/api/app/order/${r.order_id}`);
       if (s.status === "success"){ stopPolling(); toast(t("paidOk")); await finished(r, after ? () => after(r, s) : null); return; }
-      if (s.status === "cancelled"){ stopPolling(); toast(t("orderCancelled"), "bad"); return; }
+      if (["cancelled","failed","expired"].includes(s.status)){ stopPolling(); closeSheet(); await reload(); toast(t("orderCancelled"), "bad"); return; }
       if (s.status === "paid" && !queued){
         // The money is in, no server took the customer yet: the server
         // grants it by itself, the person does not have to wait here.
@@ -5306,6 +5510,8 @@ function startPay(){
   const p = paidPlans().find(x => x.id === pick.planId);
   if (!p) return;
   const devs = p.devices ? Math.max(p.devices, pick.devices || p.devices) : 0;
+  const pending = ME?.pending_checkout;
+  if (pending && pending.plan_id === p.id && pending.devices === devs && pending.method === pick.method && pending.promo === pick.promo) return resumeCheckout();
   order({ kind:"purchase", plan_id:p.id, devices:devs, promo:pick.promo, method:pick.method },
         planName(p));
 }
@@ -5504,6 +5710,7 @@ function sheetProfile(){
         <span class="ic">${svg(l.url.includes("t.me/") ? "i-send" : "i-link")}</span>
         <span class="t"><b>${esc(l[LANG] || l.ru)}</b><span>${esc(l.url.replace(/^https:\/\//, ""))}</span></span>
         ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>`).join("")}
+      ${ME ? `<button class="row" onclick="connectionHelp()"><span class="t"><b>${esc(t("diagTitle"))}</b></span></button>` : ""}
       <button class="row" onclick="sheetSupport()">
         <span class="ic">${svg("i-chat")}</span>
         <span class="t"><b>${esc(t("support"))}</b><span>${esc(t("supportN"))}</span></span>
@@ -5757,7 +5964,7 @@ function supportUrl(){
 /* Support: a chat with the shop inside the app. Answers also come to the
    bot chat, so the person sees them even with the app closed. */
 let supportTimer = null;
-async function sheetSupport(){
+async function sheetSupport(report = ""){
   if (CFG && CFG.support_chat && ME){
     openSheet(`<h3>${esc(t("support"))}<i>.</i></h3>
       <p class="lead">${esc(t("chatLead"))}${CFG.support_ai ? " " + esc(t("chatAiN")) : ""}</p>
@@ -5766,10 +5973,20 @@ async function sheetSupport(){
         <button class="btn pri" id="chatBtn" onclick="sendSupport()" aria-label="${esc(t("chatSend"))}">${svg("i-send", 18)}</button></div>
       ${supportUrl() ? `<button class="btn gho wide" style="margin-top:10px" onclick="openSupport()">${esc(t("writeTg"))}</button>` : ""}`);
     onSheetClose = () => { clearTimeout(supportTimer); supportTimer = null; };
+    $("chatIn").value = report;
     loadSupport();
     return;
   }
   sheetSupportLink();
+  if (report){
+    const pre = document.createElement("textarea");
+    pre.className = "field"; pre.readOnly = true; pre.value = report;
+    $("sheet").append(pre);
+    const copy = document.createElement("button");
+    copy.className = "btn gho wide"; copy.textContent = t("copy");
+    copy.onclick = () => copyText(report, t("copy"));
+    $("sheet").append(copy);
+  }
 }
 async function loadSupport(){
   clearTimeout(supportTimer);
@@ -5861,19 +6078,45 @@ function detectOs(){
   return "android";
 }
 let setupOs = null;
+function connectionHelp(){
+  const checks = [], actions = [];
+  const add = (message, label, action) => {
+    checks.push(t(message));
+    if (label) actions.push(`<button class="btn gho wide" onclick="${action}">${esc(t(label))}</button>`);
+  };
+  if (ME.subscription_preparing) add("diagPending");
+  else if (ME.blocked) add("diagBlocked");
+  else if (!ME.has_subscription && !ME.grace_until && !ME.tg_only_until) add("diagExpired","renew","closeSheet();go('sub')");
+  else {
+    if (ME.traffic_blocked || (ME.traffic_limit > 0 && ME.traffic_used >= ME.traffic_limit))
+      add("diagTraffic", CFG.traffic_packs?.length ? "traffic" : null, "sheetTraffic()");
+    if (ME.device_limit > 0 && ME.devices.length >= ME.device_limit)
+      add("diagFull","devices","closeSheet();go('devs')");
+  }
+  if (!checks.length) add("diagOkay");
+  const os = setupOs || detectOs();
+  const report = t("diagTitle") + "\n" + checks.join("\n") + "\n" + t("report", {
+    os:OS_NAME[os], app:pickedApp(os).name, seen:ME.first_import_at ? fmtTime(ME.first_import_at) : "—"});
+  openSheet(`<h3>${esc(t("diagTitle"))}</h3><div class="lead">${checks.map(c => `<p>${esc(c)}</p>`).join("")}</div>
+    ${actions.join("")}<button class="btn pri wide" id="sendConnectionReport">${esc(t("sendReport"))}</button>`);
+  $("sendConnectionReport").onclick = () => sheetSupport(report);
+}
 function sheetConnect(){
   if (!ME || !ME.sub_url || !(ME.has_subscription || ME.grace_until || ME.tg_only_until)){
     openSheet(`<h3>${esc(t("connT"))}<i>.</i></h3>
       <p class="lead">${esc(t("noLinkYet"))}</p>
+      ${ME ? `<button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>` : ""}
       <button class="btn pri wide" onclick="closeSheet();go('sub')">${esc(t("chooseSub"))}</button>`);
     return;
   }
-  openSheet(`<h3>${esc(t("connT"))}<i>.</i></h3>
+  openSheet(`<h3>${esc(t(ME.first_import_at || ME.connected_before ? "connT" : "firstSetup"))}<i>.</i></h3>
+    <p id="importState" role="status" data-waiting="${ME.first_import_at ? "0" : "1"}">${ME.first_import_at ? esc(t("importHistory", {when:fmtTime(ME.first_import_at)})) : ""}</p>
     <div class="chips seg" style="margin-bottom:16px">
       <button class="chip on" id="cnPhone" onclick="connTab('phone')">${esc(t("phonePc"))}</button>
       <button class="chip" id="cnTv" onclick="connTab('tv')">${esc(t("tv"))}</button>
     </div>
     <div id="connBody"></div>
+    <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
     <button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>`);
   connTab("phone");
 }
@@ -5896,7 +6139,7 @@ function connTab(which){
         <li><b>${esc(t("step1", { a:a.name }))}</b><span>${esc(t("step1n"))}</span>
           <button class="btn gho" onclick="openPay('${jsq(a.get[setupOs] || Object.values(a.get)[0])}', false)">${esc(t("openStore"))}</button></li>
         <li><b>${esc(t("step2"))}</b><span>${esc(t("step2n", { a:a.name }))}</span>
-          <button class="btn pri" onclick="importSub()">${esc(t("addSub"))}</button></li>
+          <button class="btn pri" onclick="importSub()">${esc(t("openClient", {a:a.name}))}</button></li>
         <li><b>${esc(t("step3", { a:a.name }))}</b><span>${esc(t("step3n"))}</span></li>
       </ol>
       <p style="color:var(--txt-3);font-size:12.5px;margin-top:14px">${esc(t("otherOs"))}
@@ -6044,7 +6287,10 @@ async function backAgain(){
   lastSync = Date.now();
   const was = ME && ME.active;
   await loadAll();
-  if (!was && ME && ME.active){ celebrate(t("doneTitle"), t("subActive")); }
+  if (!was && ME?.active && !sheetOpen()){
+    if (!ME.first_import_at && !ME.connected_before) sheetConnect();
+    else celebrate(t("doneTitle"), t("subActive"));
+  }
 }
 document.addEventListener("visibilitychange", backAgain);
 window.addEventListener("focus", backAgain);
@@ -6052,7 +6298,11 @@ window.addEventListener("focus", backAgain);
    access given by the bot, the admin or a late payment shows up without
    a manual refresh. */
 setInterval(() => {
-  if (document.visibilityState !== "visible" || loading || PREVIEW || !ME || sheetOpen()) return;
+  if (document.visibilityState !== "visible" || loading || PREVIEW || !ME) return;
+  if (sheetOpen()){
+    if ($("importState") && !ME.first_import_at) loadAll();
+    return;
+  }
   if (ME.active && !ME.subscription_preparing) return;
   lastSync = 0; backAgain();
 }, 20000);
@@ -6321,7 +6571,7 @@ function applyLook(m){
     if (l.getAttribute("href") !== m.font_href) l.href = m.font_href;
   }
   const a = m.attrs || {};
-  ["backdrop", "icons", "motion", "effect", "cards", "splash", "layout", "home", "enter", "top", "art", "buttons"].forEach(k => { if (a[k]) root.setAttribute("data-" + k, a[k]); });
+  ["backdrop", "icons", "motion", "effect", "cards", "splash", "layout", "home", "enter", "top", "art", "buttons", "navbar"].forEach(k => { if (a[k]) root.setAttribute("data-" + k, a[k]); });
   if (a.home_locations != null) root.dataset.homeLocations = a.home_locations;
   if (a.home_shortcuts != null) root.dataset.homeShortcuts = a.home_shortcuts;
   if (m.tagline) previewTagline = m.tagline;

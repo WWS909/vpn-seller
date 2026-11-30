@@ -84,6 +84,7 @@ class User(Base):
     # Funnel: first time the app was opened, first time a VPN client fetched
     # the subscription.
     app_opened_at = Column(Integer, default=0)
+    first_import_at = Column(Integer, default=0)  # first successful fetch with actual keys
     connected_at = Column(Integer, default=0)
     # Support chat: the person's last message, unanswered while > support_answered_at.
     support_at = Column(Integer, default=0)
@@ -164,6 +165,8 @@ class Server(Base):
     # stops answering is left out of subscriptions until it is back.
     endpoints = Column(String(512), default="")      # "host:port,host:port" (TCP ones)
     vpn_fails = Column(Integer, default=0)           # failed checks in a row
+    incident = Column(Boolean, default=False)
+    alternate_id = Column(Integer, default=0)
     vpn_down_at = Column(Integer, default=0)         # 0 = answering
     vpn_ok_at = Column(Integer, default=0)
     vpn_sni = Column(String(512), default="")         # "host:port=sni,…" — the names keys present (for the Russia probes)
@@ -232,6 +235,8 @@ class Transaction(Base):
     method = Column(String(16), default="")          # stars | crypto | card | balance | free | admin
     gateway = Column(String(16), default="")         # yookassa | freekassa | platega | paypalych | lava | wata | tribute | cloudpayments | mulenpay | cryptobot | heleket | lavepay | stars
     stars = Column(Integer, default=0)               # expected amount in XTR
+    checkout_promo = Column(String(64), default="")
+    checkout_url = Column(Text, default="")
     ext_amount = Column(Float, default=0)            # the invoice in the gateway's own currency (Lave Pay: USD)
     external_id = Column(String(128), default="", index=True)
     status = Column(String(16), default="pending")   # pending | processing | success | failed
@@ -353,6 +358,13 @@ class Broadcast(Base):
     cursor = Column(Integer, default=0)
     status = Column(String(16), default="sending")   # sending | done | cancelled
     created_at = Column(Integer, default=now)
+
+
+class SavedStyle(Base):
+    __tablename__ = "saved_styles"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(64), nullable=False)
+    parts = Column(Text, nullable=False)
 
 
 class Setting(Base):

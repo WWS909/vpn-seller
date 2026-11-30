@@ -617,12 +617,15 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
             # the VPN itself may well work. An error makes VPN apps keep the
             # keys they have; a 200 with a notice would replace them.
             raise Unavailable()
+        first_import = bool(links) and not user.first_import_at
         links = links or [notice(core.t(lang, "sub_empty"))]
         if grace and links:
             # The paid time is over, the VPN still works: the app says so at the top.
             links = [notice(core.t(lang, "sub_grace", date=_short_date(grace, lang)))] + links
-        if not user.connected_at:
-            user.connected_at = now()           # the funnel: a client really connected
+        if first_import or not user.connected_at:
+            if first_import:
+                user.first_import_at = now()
+            user.connected_at = user.connected_at or now()
             db.commit()
 
     body = base64.b64encode("\n".join(links).encode()).decode()

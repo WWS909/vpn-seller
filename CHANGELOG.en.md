@@ -3,6 +3,12 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.12.0 — 2026-12-01
+- The design editor adds seven bottom navigation styles, three backgrounds and three button shapes. Save your combinations, try them and undo a preview.
+- First-time buyers get help importing their subscription. Connection checks explain account limits and can be shared with support.
+- Resume a plan selection on the same device or reopen an existing invoice.
+- Admins can suggest an alternative to an affected server in the customer location list.
+
 ## 1.11.0 — 2026-11-30
 - When a payment is confirmed and the VPN server has yet to grant access, the mini app shows the payment status even after reopening. The screen refreshes automatically when the subscription is ready.
 - The admin panel offers four design presets: Minimal, Poster, Ticket, and Notebook. Each sets a different home screen, accent, font, and button style.
