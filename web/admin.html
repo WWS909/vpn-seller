@@ -357,6 +357,27 @@ td.num,th.num{text-align:right}
   border-radius:8px;cursor:pointer;font-family:inherit}
 .tabs button.on{background:var(--surface4);color:var(--txt)}
 .pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:14px;color:var(--muted);font-size:12.5px}
+.order-error{max-width:260px;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:700px){
+  .order-filters .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .order-search .search{min-width:0;flex:1}
+  .order-filters .tabs button,.order-search .btn,.delivery-table .order-action .btn{min-height:42px}
+  .delivery-table table,.delivery-table tbody{display:block;width:100%;min-width:0}
+  .delivery-table thead{display:none}
+  .delivery-table tr{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;padding:12px}
+  .delivery-table tr+tr{border-top:1px solid var(--brd)}
+  .delivery-table td{border:0;padding:0;white-space:normal;min-width:0}
+  .delivery-table .order-id{grid-area:1/1;font-weight:700;color:var(--txt)}
+  .delivery-table .order-id::before{content:"#"}
+  .delivery-table .order-date{grid-area:1/2;color:var(--muted);font-size:12px}
+  .delivery-table .order-user{grid-area:2/1;overflow-wrap:anywhere}
+  .delivery-table .num{grid-area:2/2}
+  .delivery-table .order-kind{grid-area:3/1}
+  .delivery-table .order-method{grid-area:3/2;text-align:right}
+  .delivery-table .order-state,.delivery-table .order-action{grid-column:1/-1;margin-top:8px}
+  .delivery-table .order-state .usub{margin-top:5px;font-size:13px;line-height:1.45;color:var(--txt)}
+  .delivery-table .order-state .order-error{max-width:none;color:var(--danger)}
+}
 .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:11px;margin-bottom:14px;font-size:13px;line-height:1.5}
 .alert.g{background:var(--ok-weak);border:1px solid rgba(91,214,160,.32)}
 .alert.r{background:var(--danger-weak);border:1px solid rgba(236,106,86,.35)}
@@ -979,7 +1000,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   modeDarkS:"Тёмная", modeLightS:"Светлая", pvActive:"С подпиской", pvSoon:"Скоро конец", pvEnded:"Закончилась", pvNew:"Новый клиент",
   pvHint:"Это настоящее приложение: изменения видны сразу, сохранятся по кнопке «Сохранить».",
   secSales:"Продажи", secPeople:"Люди", secSystem:"Система",
-  dashSub:"продажи и состояние серверов", usersSub:"все, кто открывал приложение", ordersSub:"оплаченные заказы; неоплаченные — отдельной вкладкой", oPaidTab:"оплаченные", oUnpaidTab:"не оплачены",
+  dashSub:"продажи и состояние серверов", usersSub:"все, кто открывал приложение", ordersSub:"платежи и выдача подписок", oPaidTab:"Оплаченные", oUnpaidTab:"Неоплаченные",
   plansSub:"что продаётся в приложении", promosSub:"скидки и бонусные дни", serversSub:"панели 3x-ui, Marzban и Remnawave, на которых живут клиенты",
   castWhen:"Время на этом устройстве", castLater:"Запланировать", castScheduled:"Запланирована", castFuture:"Выбери дату и время в будущем", castLaterQ:"Запланировать рассылку на {when}? Сейчас в аудитории {n}.", castsSub:"сообщения всем или части пользователей", reviewsSub:"публикуются после проверки", giftsSub:"купленные подарочные коды",
   settingsSub:"тексты, цены, поведение", logsSub:"что происходило в сервисе",
@@ -1037,7 +1058,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   revenue:"Выручка по дням", last30:"30 дней", byPlan:"Активные по тарифам", noActive:"После первых покупок здесь будет разбивка по тарифам",
   ghostRevenue:"Здесь появится выручка по дням — после первой продажи", ghostPlan:"{n} мес.",
   health:"Серверы", noServers:"Серверов нет — продавать нечего. Добавьте панель 3x-ui, Marzban или Remnawave.", addServer:"Добавить сервер",
-  stuck:"{n} заказ(ов) оплачены, но доступ ещё не выдан — сервис повторит сам, либо выдайте вручную в «Заказах».",
+  stuck:"В очереди на выдачу: {n}. Магазин продолжит попытки автоматически.",
   syncErr:"{n} клиент(ов) не удалось обновить на части серверов — повторяется автоматически.",
   search:"Поиск: имя, @username, ID", all:"Все", active:"Активные", expired:"Истёкшие", never:"Без подписки",
   blocked:"Заблокированы", errors:"С ошибками", user:"Пользователь", status:"Статус", plan:"Тариф",
@@ -1056,7 +1077,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   kPurchase:"подписка", kGift:"подарок", kDevices:"устройства", kTraffic:"трафик", kBypass:"обход белых списков",
   rcTab:"Чеки", rcOff:"Чеки «Мой налог» выключены. Чтобы включить, на сервере выполните vpn-seller → «Способы оплаты» → «Мой налог» и введите ИНН и пароль от «Мой налог».",
   rcNone:"Чеков пока нет — они появятся после первой оплаты через {g}.", rcOrder:"Заказ", rcLine:"Строка чека",
-  rcPending:"в очереди", rcSending:"отправляется", rcSent:"создан", rcFailed:"отклонён", rcUncertain:"проверьте вручную", rcSkipped:"не нужен",
+  rcPending:"в очереди", rcSending:"отправляется", rcSent:"создан", rcFailed:"отклонён", rcUncertain:"проверьте вручную", rcSkipped:"не нужен", rcReviewPayment:"проверить оплату",
   rcRetry:"Отправить снова", rcFound:"Есть в «Мой налог»", rcMissing:"Нет — создать", rcSkip:"Не нужен",
   rcUncertainN:"«Мой налог» не ответил вовремя. Чек мог создаться — откройте приложение «Мой налог» и посмотрите доходы за этот день. Магазин сам не отправит его снова, чтобы не было двух чеков.",
   rcUuidQ:"Номер чека из «Мой налог» (можно оставить пустым):", rcMissingQ:"Точно нет в «Мой налог»? Магазин создаст чек.",
@@ -1066,7 +1087,11 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   rcPaused:"Очередь чеков остановлена: ФНС не приняла ИНН или пароль. Проверьте их на сервере (vpn-seller → «Способы оплаты» → «Мой налог»), затем нажмите «Проверить вход» в Настройках.",
   rcSend:"Деньги пришли — создать", rcSendQ:"Деньги по этому заказу точно пришли? Магазин создаст чек.", rcResumed:"Вход работает — очередь чеков снова идёт",
   rcOnTag:"включены", rcOffTag:"выключены", rcCheck:"Проверить вход", rcCheckOk:"Вход в «Мой налог» работает",
-  sPending:"ждёт оплаты", sPaid:"оплачен, ждёт выдачи", sSuccess:"выполнен", sProcessing:"выдаётся",
+  deliveryQueue:"Ждут выдачи", orderNumber:"Номер заказа", findOrder:"Найти", clearOrder:"Сбросить поиск", retryDelivery:"Повторить выдачу",
+  deliveryManual:"Подтверждение оплаты требует проверки", deliveryPaidAt:"Оплата подтверждена {at}", deliveryTries:"Неудачных повторов · {n}",
+  deliveryNext:"Следующая попытка после {at}", deliveryDue:"В очереди на ближайшую проверку", deliveryOpen:"Открыть очередь",
+  orderRangePrev:"Предыдущие заказы", orderRangeNext:"Следующие заказы",
+  sPending:"ждёт оплаты", sAwait:"ждёт выдачи", sPaid:"оплачен, ждёт выдачи", sSuccess:"выполнен", sProcessing:"выдаётся",
   sCancelled:"отменён", sFailed:"ошибка",
   grant:"Выдать", cancel:"Отменить", grantQ:"Выдать содержимое заказа без проверки оплаты? Действие попадёт в журнал.",
   newPlan:"Новый тариф", editPlan:"Тариф", name:"Название", nameEn:"Название (EN)", days:"Дней",
@@ -1483,7 +1508,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   modeDarkS:"Dark", modeLightS:"Light", pvActive:"Subscribed", pvSoon:"Ending", pvEnded:"Ended", pvNew:"New customer",
   pvHint:"This is the real app: changes show at once and are kept with Save.",
   secSales:"Sales", secPeople:"People", secSystem:"System",
-  dashSub:"sales and server health", usersSub:"everyone who opened the app", ordersSub:"paid orders; unpaid ones on their own tab", oPaidTab:"paid", oUnpaidTab:"unpaid",
+  dashSub:"sales and server health", usersSub:"everyone who opened the app", ordersSub:"payments and subscription delivery", oPaidTab:"paid", oUnpaidTab:"unpaid",
   plansSub:"what the app sells", promosSub:"discounts and bonus days", serversSub:"3x-ui, Marzban and Remnawave panels that host the clients",
   castWhen:"Time on this device", castLater:"Schedule", castScheduled:"Scheduled", castFuture:"Choose a future date and time", castLaterQ:"Schedule for {when}? Current audience: {n}.", castsSub:"messages to everyone or a segment", reviewsSub:"published after moderation", giftsSub:"purchased gift codes",
   settingsSub:"texts, prices, behaviour", logsSub:"what happened in the service",
@@ -1541,7 +1566,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   revenue:"Revenue by day", last30:"30 days", byPlan:"Active by plan", noActive:"After the first purchases the split by plan appears here",
   ghostRevenue:"Revenue by day appears here after the first sale", ghostPlan:"{n} mo",
   health:"Servers", noServers:"No servers — nothing to sell. Add a 3x-ui, Marzban or Remnawave panel.", addServer:"Add server",
-  stuck:"{n} order(s) are paid but access is not granted yet — it retries by itself, or grant manually in Orders.",
+  stuck:"Orders awaiting delivery: {n}. The shop will retry automatically.",
   syncErr:"{n} client(s) could not be updated on some servers — retried automatically.",
   search:"Search: name, @username, ID", all:"All", active:"Active", expired:"Expired", never:"Never paid",
   blocked:"Blocked", errors:"With errors", user:"User", status:"Status", plan:"Plan",
@@ -1560,7 +1585,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   kPurchase:"subscription", kGift:"gift", kDevices:"devices", kTraffic:"traffic", kBypass:"whitelist bypass",
   rcTab:"Receipts", rcOff:"«Мой налог» receipts are off. To turn them on, run vpn-seller → Payment methods → «Мой налог» on the server and enter the INN and password.",
   rcNone:"No receipts yet — they appear after the first payment through {g}.", rcOrder:"Order", rcLine:"Receipt line",
-  rcPending:"queued", rcSending:"sending", rcSent:"created", rcFailed:"refused", rcUncertain:"check by hand", rcSkipped:"not needed",
+  rcPending:"queued", rcSending:"sending", rcSent:"created", rcFailed:"refused", rcUncertain:"check by hand", rcSkipped:"not needed", rcReviewPayment:"review payment",
   rcRetry:"Send again", rcFound:"It is in «Мой налог»", rcMissing:"Not there — create", rcSkip:"Not needed",
   rcUncertainN:"«Мой налог» did not answer in time. The receipt may exist — open the «Мой налог» app and look at the income of that day. The shop never resends it by itself, so there are never two receipts.",
   rcUuidQ:"Receipt number from «Мой налог» (may be left empty):", rcMissingQ:"Sure it is not in «Мой налог»? The shop will create it.",
@@ -1570,7 +1595,11 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   rcPaused:"The receipt queue is stopped: FNS refused the INN or password. Check them on the server (vpn-seller → Payment methods → «Мой налог»), then press “Check sign-in” in Settings.",
   rcSend:"Money came — create", rcSendQ:"Did the money for this order really come? The shop will create the receipt.", rcResumed:"Sign-in works — the receipt queue goes on",
   rcOnTag:"on", rcOffTag:"off", rcCheck:"Check sign-in", rcCheckOk:"Sign-in to «Мой налог» works",
-  sPending:"awaiting payment", sPaid:"paid, not granted", sSuccess:"done", sProcessing:"granting",
+  deliveryQueue:"Awaiting delivery", orderNumber:"Order number", findOrder:"Find", clearOrder:"Clear search", retryDelivery:"Retry delivery",
+  deliveryManual:"Payment confirmation needs review", deliveryPaidAt:"Payment confirmed {at}", deliveryTries:"Failed retries · {n}",
+  deliveryNext:"Next attempt after {at}", deliveryDue:"Queued for the next check", deliveryOpen:"Open delivery queue",
+  orderRangePrev:"Previous orders", orderRangeNext:"Next orders",
+  sPending:"awaiting payment", sAwait:"awaiting delivery", sPaid:"paid, not granted", sSuccess:"done", sProcessing:"granting",
   sCancelled:"cancelled", sFailed:"failed",
   grant:"Grant", cancel:"Cancel", grantQ:"Grant this order without a payment check? It will be logged.",
   newPlan:"New plan", editPlan:"Plan", name:"Name", nameEn:"Name (EN)", days:"Days",
@@ -1931,7 +1960,7 @@ async function pDash(){
     <div id="dashUpd"></div><div id="dashDb"></div>
     ${setupCard(d)}
     ${d.problems.filter(p => !(d.setup && !d.setup_hidden && p.code === "no_servers")).map(problem).join("")}
-    ${d.stuck_orders ? `<div class="alert y">${ic("i-alert")}<span>${esc(t("stuck", { n:d.stuck_orders }))}</span></div>` : ""}
+    ${d.stuck_orders ? `<div class="alert y">${ic("i-alert")}<span>${esc(t("stuck", { n:d.stuck_orders }))}</span><button class="btn ghost sm" onclick="showOrders('paid')">${esc(t("deliveryOpen"))}</button></div>` : ""}
     ${d.sync_errors ? `<div class="alert y">${ic("i-sync")}<span>${esc(t("syncErr", { n:d.sync_errors }))}</span></div>` : ""}
     ${d.support_waiting ? `<a class="alert y" href="#support" style="text-decoration:none">${ic("i-chat")}<span>${esc(t("supWaiting", { n:d.support_waiting }))}</span></a>` : ""}
     <div class="kpis">
@@ -2237,7 +2266,7 @@ async function userCard(tgId){
       : `<div class="usub">${esc(t("noDevices"))}</div>`}
     <div class="sect">${esc(t("ordersL"))}</div>
     ${u.orders.length ? u.orders.map(o => `<div class="hrow"><span>${dtime(o.created_at)}</span>
-      <span>#${o.id} ${esc(t(kinds[o.kind] || o.kind))} · ${statusTag(o.status)}</span><b>${money(o.amount)}</b></div>`).join("")
+      <span>#${o.id} ${esc(t(kinds[o.kind] || o.kind))} · ${statusTag(o.status, o)}</span><b>${money(o.amount)}</b></div>`).join("")
       : `<div class="usub">${esc(t("noOrders"))}</div>`}
     <div class="sect">${esc(t("message"))}</div>
     <div class="field"><textarea id="uMsg" maxlength="4000"></textarea></div>
@@ -2256,44 +2285,80 @@ async function uAct(tgId, body, question){
 }
 
 /* ============================ orders ============================ */
-let oStatus = "";
-function statusTag(s){
+let oStatus = "", orderSearch = "", orderOffset = 0;
+const ORDERS_PER_PAGE = 50;
+function showOrders(status, id = ""){
+  oStatus = status; orderSearch = id; orderOffset = 0;
+  if (page === "orders") pOrders();
+  else location.hash = "#orders";
+}
+function pageOrders(offset){ orderOffset = offset; pOrders(); }
+function deliveryInfo(o){
+  if (o.status !== "paid") return "";
+  const lines = [];
+  if (o.receipt_hold) lines.push(t("deliveryManual"));
+  else if (o.money_at) lines.push(t("deliveryPaidAt", {at:dtime(o.money_at)}));
+  if (o.tries) lines.push(t("deliveryTries", {n:o.tries}));
+  lines.push(o.next_try_at > Date.now() / 1000 ? t("deliveryNext", {at:dtime(o.next_try_at)}) : t("deliveryDue"));
+  return lines.map(line => `<div class="usub">${esc(line)}</div>`).join("");
+}
+function statusTag(s, order){
+  if (s === "paid" && order && (!order.amount || order.receipt_hold)) return `<span class="tag y">${esc(t("sAwait"))}</span>`;
   const m = { pending:["m", "sPending"], paid:["y", "sPaid"], success:["g", "sSuccess"], processing:["y", "sProcessing"],
               cancelled:["m", "sCancelled"], failed:["r", "sFailed"] }[s] || ["m", s];
   return `<span class="tag ${m[0]}">${esc(t(m[1]))}</span>`;
 }
 async function pOrders(){
   head(t("orders"), t("ordersSub"), `<button class="btn ghost sm" onclick="exportModal()">${ic("i-download", "xs")}${esc(t("exExcel"))}</button>`);
-  const tabs = [["", "oPaidTab"], ["paid", "sPaid"], ["unpaid", "oUnpaidTab"], ["receipts", "rcTab"]];
-  $("content").innerHTML = `<div class="filters"><div class="tabs">${tabs.map(([k, l]) =>
-    `<button class="${oStatus === k ? "on" : ""}" onclick="oStatus='${k}';pOrders()">${esc(t(l))}${
+  const tabs = [["", "oPaidTab"], ["paid", "deliveryQueue"], ["unpaid", "oUnpaidTab"], ["receipts", "rcTab"]];
+  $("content").innerHTML = `<div class="filters order-filters"><div class="tabs">${tabs.map(([k, l]) =>
+    `<button class="${oStatus === k ? "on" : ""}" onclick="showOrders('${k}')">${esc(t(l))}${
       k === "receipts" && badges.receipts ? ` <span class="tag r" style="padding:0 6px">${badges.receipts}</span>` : ""}</button>`).join("")}</div></div>
+    ${oStatus === "receipts" ? "" : `<form class="filters order-search" onsubmit="showOrders(this.elements.orderId.value ? 'all' : '', this.elements.orderId.value);return false">
+      <label class="search">${ic("i-search")}<input name="orderId" aria-label="${esc(t("orderNumber"))}" placeholder="${esc(t("orderNumber"))}" inputmode="numeric" pattern="[0-9]{1,19}" maxlength="19" value="${esc(orderSearch)}"></label>
+      <button class="btn ghost sm" type="submit">${esc(t("findOrder"))}</button>
+      ${orderSearch ? `<button class="btn ghost sm" type="button" onclick="showOrders('')">${esc(t("clearOrder"))}</button>` : ""}</form>`}
     <div class="card" style="padding:12px 5px"><div id="olist"></div></div>`;
   if (oStatus === "receipts") return receiptsList();
+  const list = $("olist");
+  const query = new URLSearchParams({status:oStatus, limit:ORDERS_PER_PAGE, offset:orderOffset});
+  if (orderSearch) query.set("order_id", orderSearch);
   let d;
-  try { d = await api(`/orders?status=${oStatus}&limit=200`); } catch (e){ return fail(e); }
+  try { d = await api("/orders?" + query); } catch (e){ if (list.isConnected) fail(e); return; }
+  if (!list.isConnected) return;
+  if (!d.items.length && orderOffset){
+    return pageOrders(Math.max(0, Math.floor((d.total - 1) / ORDERS_PER_PAGE) * ORDERS_PER_PAGE));
+  }
   const kinds = { purchase:"kPurchase", gift:"kGift", devices:"kDevices", traffic:"kTraffic", bypass:"kBypass" };
-  $("olist").innerHTML = d.items.length ? `<div class="tblwrap"><table><thead><tr><th>${esc(t("oId"))}</th><th>${esc(t("oDate"))}</th>
+  list.innerHTML = d.items.length ? `<div class="tblwrap${oStatus === "paid" || (orderSearch && d.items[0].status === "paid") ? " delivery-table" : ""}"><table><thead><tr><th>${esc(t("oId"))}</th><th>${esc(t("oDate"))}</th>
     <th>${esc(t("oUser"))}</th><th>${esc(t("oKind"))}</th><th class="num">${esc(t("oAmount"))}</th><th>${esc(t("oMethod"))}</th>
     <th>${esc(t("oStatus"))}</th><th></th></tr></thead><tbody>
-    ${d.items.map(o => `<tr><td class="mono">${o.id}</td><td>${dtime(o.created_at)}</td>
-      <td><a href="#users" onclick="setTimeout(()=>userCard(${o.tg_id}),60)" style="color:var(--txt)">${esc(o.username ? "@" + o.username : o.tg_id)}</a></td>
-      <td>${esc(t(kinds[o.kind] || o.kind))}${o.qty ? " +" + o.qty : ""}${o.gb ? " " + o.gb + " GB" : ""}</td>
-      <td class="num">${money(o.amount)}</td><td>${esc(payName(o))}</td>
-      <td>${statusTag(o.status)}${o.error ? `<div class="usub" title="${esc(o.error)}" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.error)}</div>` : ""}</td>
-      <td style="white-space:nowrap">${["paid", "pending", "failed"].includes(o.status) ? `<button class="btn ok sm" onclick="grantOrder(${o.id})">${esc(t("grant"))}</button>` : ""}
+    ${d.items.map(o => `<tr><td class="mono order-id">${o.id}</td><td class="order-date">${dtime(o.created_at)}</td>
+      <td class="order-user"><a href="#users" onclick="setTimeout(()=>userCard(${o.tg_id}),60)" style="color:var(--txt)">${esc(o.username ? "@" + o.username : o.tg_id)}</a></td>
+      <td class="order-kind">${esc(t(kinds[o.kind] || o.kind))}${o.qty ? " +" + o.qty : ""}${o.gb ? " " + o.gb + " GB" : ""}</td>
+      <td class="num">${money(o.amount)}</td><td class="order-method">${esc(payName(o))}</td>
+      <td class="order-state">${statusTag(o.status, o)}${deliveryInfo(o)}${o.error ? `<div class="usub order-error">${esc(o.error)}</div>` : ""}</td>
+      <td class="order-action">${o.status === "paid" ? `<button class="btn ok sm" onclick="retryDelivery(${o.id}, this)">${esc(t("retryDelivery"))}</button>` : ""}
+        ${["pending", "failed"].includes(o.status) ? `<button class="btn ok sm" onclick="grantOrder(${o.id})">${esc(t("grant"))}</button>` : ""}
         ${["pending", "failed"].includes(o.status) ? `<button class="btn ghost sm" onclick="cancelOrder(${o.id})">${esc(t("cancel"))}</button>` : ""}</td></tr>`).join("")}
     </tbody></table></div>` : `<div class="empty">${ic("i-card", "")}${esc(t("noOrders"))}</div>`;
+  if (d.total > ORDERS_PER_PAGE){
+    const end = orderOffset + d.items.length;
+    list.insertAdjacentHTML("beforeend", `<div class="pager"><span>${esc(t("shown", {a:orderOffset+1, b:end, n:d.total}))}</span>
+      <button class="btn ghost sm" aria-label="${esc(t("orderRangePrev"))}" onclick="pageOrders(${orderOffset-ORDERS_PER_PAGE})" ${orderOffset ? "" : "disabled"}>‹</button>
+      <button class="btn ghost sm" aria-label="${esc(t("orderRangeNext"))}" onclick="pageOrders(${end})" ${end < d.total ? "" : "disabled"}>›</button></div>`);
+  }
 }
 /* «Мой налог» receipts. An uncertain one is never resent by the shop:
    the admin looks in the app and says what is there. */
 const RC_TAG = { pending:["m", "rcPending"], sending:["y", "rcSending"], sent:["g", "rcSent"], failed:["r", "rcFailed"],
                  uncertain:["y", "rcUncertain"], skipped:["m", "rcSkipped"] };
 async function receiptsList(){
-  let d;
-  try { d = await api("/receipts?limit=300"); } catch (e){ return fail(e); }
-  badges.receipts = (d.counts.uncertain || 0) + (d.counts.failed || 0);
   const box = $("olist");
+  let d;
+  try { d = await api("/receipts?limit=300"); } catch (e){ if (box.isConnected) fail(e); return; }
+  if (!box.isConnected) return;
+  badges.receipts = d.attention;
   if (!d.on && !d.items.length){ box.innerHTML = `<div class="alert y" style="margin:8px 10px">${ic("i-alert")}<span>${esc(t("rcOff"))}</span></div>`; return; }
   const gws = d.gateways.map(g => PAY_NAMES[g] || g).join(", ");
   box.innerHTML = (!d.on ? `<div class="alert y" style="margin:8px 10px">${ic("i-alert")}<span>${esc(t("rcOff"))}</span></div>` : "")
@@ -2301,7 +2366,7 @@ async function receiptsList(){
     + (d.counts.uncertain ? `<div class="alert y" style="margin:8px 10px">${ic("i-alert")}<span>${esc(t("rcUncertainN"))}</span></div>` : "")
     + (d.items.length ? `<div class="tblwrap"><table><thead><tr><th>${esc(t("rcOrder"))}</th><th>${esc(t("oDate"))}</th>
     <th class="num">${esc(t("oAmount"))}</th><th>${esc(t("rcLine"))}</th><th>${esc(t("oStatus"))}</th><th></th></tr></thead><tbody>
-    ${d.items.map(r => { const m = RC_TAG[r.status] || ["m", r.status];
+    ${d.items.map(r => { const m = r.needs_review ? ["y", "rcReviewPayment"] : RC_TAG[r.status] || ["m", r.status];
       return `<tr><td class="mono">#${r.tx_id}</td><td>${dtime(r.paid_at || r.created_at)}</td><td class="num">${money(r.amount)}</td>
       <td style="max-width:260px">${esc(r.name)}</td>
       <td><span class="tag ${m[0]}">${esc(t(m[1]))}</span>${r.uuid ? (r.url ? ` <a class="usub" href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(t("rcOpen"))}</a>` : ` <span class="usub mono">${esc(r.uuid)}</span>`) : ""}
@@ -2310,7 +2375,7 @@ async function receiptsList(){
         ${r.status === "uncertain" ? `<button class="btn ok sm" onclick="rcResolve(${r.id},'sent',this)">${esc(t("rcFound"))}</button>
           <button class="btn ghost sm" onclick="rcResolve(${r.id},'pending',this)">${esc(t("rcMissing"))}</button>` : ""}
         ${r.status === "skipped" ? `<button class="btn ghost sm" onclick="rcResolve(${r.id},'send',this)">${esc(t("rcSend"))}</button>` : ""}
-        ${["uncertain", "failed", "pending"].includes(r.status) ? `<button class="btn ghost sm" onclick="rcResolve(${r.id},'skipped',this)">${esc(t("rcSkip"))}</button>` : ""}</td></tr>`; }).join("")}
+        ${r.needs_review || ["uncertain", "failed", "pending"].includes(r.status) ? `<button class="btn ghost sm" onclick="rcResolve(${r.id},'skipped',this)">${esc(t("rcSkip"))}</button>` : ""}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">${ic("i-doc", "")}${esc(t("rcNone", { g:gws }))}</div>`);
 }
 async function rcRetry(id, btn){
@@ -2334,6 +2399,12 @@ async function checkNalog(btn){
     $("rcRes").textContent = t(r.resumed ? "rcResumed" : "rcCheckOk"); $("rcRes").style.color = "var(--ok)";
   } catch (e){ $("rcRes").textContent = e.message || String(e); $("rcRes").style.color = "var(--danger)"; }
   finally { btn.disabled = false; }
+}
+async function retryDelivery(id, btn){
+  btn.disabled = true;
+  try { await api(`/orders/${id}/retry`, {method:"POST"}); toast(t("done")); }
+  catch (e){ fail(e); }
+  finally { if (btn.isConnected) pOrders(); }
 }
 async function grantOrder(id){ if (!(await ask(t("grantQ")))) return;
   try { await api(`/orders/${id}/grant`, { method:"POST" }); toast(t("done")); pOrders(); } catch (e){ fail(e); } }

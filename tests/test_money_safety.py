@@ -443,3 +443,213 @@ def test_stale_checkout_hidden_but_late_payment_still_honoured(client, db, serve
     assert status["status"] == "pending" and status["checkout_message"] and "pay" not in status
     paid = _pay(client, db, tx.id, owner, "late-charge")
     assert paid.money_at > 0 and paid.external_id == "late-charge" and paid.status == "success"
+
+
+@pytest.mark.parametrize("with_trial", [True, False])
+def test_restart_recovers_trial_and_promo_together(client, db, server, monkeypatch, with_trial):
+    from app import access, billing
+    from app.db import SessionLocal
+    from app.models import Plan, Promo, PromoUse, Transaction, User
+
+    client.get("/api/app/me", headers=tg(7950))
+    user = db.query(User).filter_by(tg_id=7950).one()
+    plan = db.query(Plan).filter_by(is_trial=with_trial).order_by(Plan.sort).first()
+    db.add(Promo(code="EXTRADAYS", kind="days", value=3, limit=1))
+    db.commit()
+    tx = billing.new_order(db, user, "purchase", "stars", plan=plan, promo_code="EXTRADAYS")
+    tx_id, user_id, days = tx.id, user.id, plan.days
+    assert tx.bonus_days == 3
+
+    class ProcessStopped(BaseException):
+        pass
+
+    def stop_before_panel_commit(*args, **kwargs):
+        raise ProcessStopped()
+
+    with monkeypatch.context() as m, SessionLocal() as interrupted:
+        m.setattr(access, "_parallel", stop_before_panel_commit)
+        with pytest.raises(ProcessStopped):
+            billing.finish(interrupted, interrupted.get(Transaction, tx_id))
+
+    db.expire_all()
+    assert db.get(Transaction, tx_id).status == "processing"
+    assert not db.get(User, user_id).trial_used and db.query(PromoUse).count() == 0
+    assert db.query(Promo).filter_by(code="EXTRADAYS").one().used == 0
+    assert billing.recover_interrupted(db) == 1
+    assert billing.retry_paid(db) == 1
+    db.expire_all()
+    user = db.get(User, user_id)
+    assert user.trial_used == with_trial
+    assert abs(user.expires_at - billing.now() - (days + 3) * 86400) < 10
+    assert db.query(PromoUse).count() == db.query(Promo).filter_by(code="EXTRADAYS").one().used == 1
+    assert billing.retry_paid(db) == 0
+
+
+@pytest.mark.parametrize("status", ["pending", "failed", "cancelled", "processing"])
+def test_delivery_retry_requires_a_confirmed_order(client, db, admin, server, status):
+    from app.models import Transaction
+    tx_id = _order(client, 7960, plan_id=_plan(client)["id"], method="stars")["order_id"]
+    tx = db.get(Transaction, tx_id)
+    tx.status = status
+    db.commit()
+    assert client.post(f"/api/admin/orders/{tx_id}/retry", headers=admin).status_code == 409
+    db.refresh(tx)
+    assert tx.status == status and not tx.money_at and not _user(db, 7960).expires_at
+
+
+def test_gift_stays_with_its_recipient_during_an_outage(client, db, admin, server, monkeypatch):
+    from app import access, billing
+    from app.models import Gift, Plan, Transaction
+
+    buyer, recipient, other = 7970, 7971, 7972
+    client.get("/api/app/me", headers=tg(buyer))
+    plan = db.query(Plan).filter_by(is_trial=False).order_by(Plan.sort).first()
+    gift = Gift(code="TEST-2345", plan_id=plan.id, buyer_id=_user(db, buyer).id)
+    db.add(gift)
+    db.commit()
+
+    def redeem(uid, endpoint="/api/app/code"):
+        return client.post(endpoint, headers=tg(uid), json={"code": gift.code})
+
+    with monkeypatch.context() as m:
+        m.setattr(access, "_parallel", lambda fn, items, **kw: [access.PanelError("offline")] * len(items))
+        first = redeem(recipient).json()
+        assert first["kind"] == "gift" and first["status"] == "paid"
+        again = redeem(recipient, "/api/app/gift/redeem").json()
+        assert again["order_id"] == first["order_id"] and again["status"] == "paid"
+        assert redeem(other, "/api/app/gift/redeem").status_code == 400
+        db.refresh(gift)
+        assert gift.used_by_id == _user(db, recipient).id and gift.redeem_tx_id == first["order_id"]
+        me = client.get("/api/app/me", headers=tg(recipient)).json()
+        assert me["gift_preparing"] and me["subscription_preparing"] and not me["active"]
+        assert client.get("/api/app/gifts", headers=tg(buyer)).json()[0]["preparing"]
+        assert db.query(Transaction).filter_by(method="gift", external_id=gift.code).count() == 1
+
+    tx = db.get(Transaction, first["order_id"])
+    tx.next_try_at = 0
+    db.commit()
+    assert billing.retry_paid(db) == 1
+    expires = _user(db, recipient).expires_at
+    assert abs(expires - billing.now() - plan.days * 86400) < 10
+    assert redeem(recipient).json()["status"] == "success"
+    assert _user(db, recipient).expires_at == expires
+    assert not client.get("/api/app/me", headers=tg(recipient)).json()["gift_preparing"]
+    assert not client.get("/api/app/gifts", headers=tg(buyer)).json()[0]["preparing"]
+    assert not _user(db, other).expires_at
+    messages = [m for m in Fake.sent("sendMessage") if m.get("chat_id") == recipient and "Подарок активирован" in m["text"]]
+    assert len(messages) == 1
+
+
+def test_gift_reservation_and_delivery_order_survive_restart(client, db, server, monkeypatch):
+    from app import billing
+    from app.db import SessionLocal
+    from app.models import Gift, Plan, Transaction, User
+
+    client.get("/api/app/me", headers=tg(7980))
+    plan = db.query(Plan).filter_by(is_trial=False).first()
+    gift = Gift(code="STOP-2345", plan_id=plan.id)
+    db.add(gift)
+    db.commit()
+
+    class ProcessStopped(BaseException):
+        pass
+
+    def stop_after_reservation(*args, **kwargs):
+        raise ProcessStopped()
+
+    with monkeypatch.context() as m, SessionLocal() as interrupted:
+        m.setattr(billing, "finish", stop_after_reservation)
+        with pytest.raises(ProcessStopped):
+            billing.redeem(interrupted, interrupted.query(User).filter_by(tg_id=7980).one(), gift.code)
+    db.refresh(gift)
+    assert gift.used_by_id and db.get(Transaction, gift.redeem_tx_id).status == "paid"
+    assert billing.retry_paid(db) == 1
+    assert _user(db, 7980).is_active
+
+
+def test_gift_with_a_removed_plan_is_not_consumed(client, db):
+    from app.models import Gift
+    gift = Gift(code="GONE-2345")
+    db.add(gift)
+    db.commit()
+    response = client.post("/api/app/gift/redeem", headers=tg(7981), json={"code": gift.code})
+    assert response.status_code == 400
+    db.refresh(gift)
+    assert not gift.used_by_id and not gift.used_at and not gift.redeem_tx_id
+
+
+def test_scheduler_and_owner_retry_deliver_once(client, db, server, admin, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from app import access, billing
+    from app.models import Transaction
+
+    uid = 7982
+    tx_id = _order(client, uid, plan_id=_plan(client)["id"], method="stars")["order_id"]
+    tx = db.get(Transaction, tx_id)
+    tx.status = "paid"
+    db.commit()
+    started, release = threading.Event(), threading.Event()
+    real = access._parallel
+
+    def wait_on_panel(fn, items, **kwargs):
+        started.set()
+        assert release.wait(5)
+        return real(fn, items, **kwargs)
+
+    monkeypatch.setattr(access, "_parallel", wait_on_panel)
+    with ThreadPoolExecutor(1) as pool:
+        owner = pool.submit(client.post, f"/api/admin/orders/{tx_id}/retry", headers=admin)
+        try:
+            assert started.wait(5)
+            assert billing.retry_paid(db) == 0
+            assert client.post(f"/api/admin/orders/{tx_id}/retry", headers=admin).status_code == 409
+        finally:
+            release.set()
+        assert owner.result().status_code == 200
+    assert 29.5 < _days_left(_user(db, uid)) < 30.5
+    db.refresh(tx)
+    assert tx.status == "success" and not tx.error and not tx.next_try_at
+
+
+def test_two_people_opening_one_gift_receive_one_subscription(client, db, server):
+    from concurrent.futures import ThreadPoolExecutor
+    from app.models import Gift, Plan, Transaction, User
+
+    plan = db.query(Plan).filter_by(is_trial=False).order_by(Plan.sort).first()
+    gift = Gift(code="RACE-2345", plan_id=plan.id)
+    db.add(gift)
+    db.commit()
+    barrier = threading.Barrier(2)
+
+    def redeem(uid):
+        client.get("/api/app/me", headers=tg(uid))
+        barrier.wait(timeout=5)
+        return client.post("/api/app/gift/redeem", headers=tg(uid), json={"code": "RACE-2345"}).status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(redeem, (7983, 7984)))
+    assert sorted(results) == [200, 400]
+    db.refresh(gift)
+    winner = db.get(User, gift.used_by_id)
+    assert winner.is_active and db.get(Transaction, gift.redeem_tx_id).user_id == winner.id
+    assert db.query(Transaction).filter_by(method="gift", status="success").count() == 1
+
+
+def test_gift_delivers_the_terms_the_buyer_paid_for(client, db, server):
+    from app.models import GB, Gift, Plan
+    p = db.get(Plan, _plan(client)["id"])
+    p.days, p.devices, p.traffic_gb, p.bypass_gb = 30, 2, 50, 3
+    db.commit()
+    order = _order(client, 7985, kind="gift", plan_id=p.id, method="stars", devices=4)
+    assert _pay(client, db, order["order_id"], 7985).status == "success"
+    code = db.query(Gift).filter_by(tx_id=order["order_id"]).one().code
+    p.days, p.devices, p.traffic_gb, p.bypass_gb = 7, 1, 10, 0
+    db.commit()
+    response = client.post("/api/app/gift/redeem", headers=tg(7986), json={"code": code})
+    assert response.status_code == 200 and response.json()["status"] == "success"
+    bought = client.get("/api/app/gifts", headers=tg(7985)).json()[0]["plan"]
+    for shown in (bought, response.json()["plan"]):
+        assert (shown["days"], shown["devices"], shown["traffic_gb"], shown["bypass_gb"]) == (30, 4, 50, 3)
+    recipient = _user(db, 7986)
+    assert 29.5 < _days_left(recipient) < 30.5
+    assert (recipient.device_limit, recipient.traffic_limit, recipient.bypass_limit) == (4, 50 * GB, 3 * GB)

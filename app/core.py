@@ -371,6 +371,8 @@ TEXTS: dict[str, dict[str, str]] = {
                          "Top up in the app; the other servers work as usual."},
     "paid_bypass": {"ru": "Добавлено {gb} ГБ для обхода белых списков.",
                     "en": "{gb} GB added for getting through whitelists."},
+    "gift_delivered": {"ru": "Подарок активирован. Подписка действует до {date}.",
+                       "en": "Your gift is active. Your subscription runs until {date}."},
     "paid_gift": {"ru": "Подарочный код: <code>{code}</code>\nСсылка для получателя: {link}",
                   "en": "Gift code: <code>{code}</code>\nLink for the recipient: {link}"},
     "remind": {"ru": "Подписка заканчивается через {days} дн. Продлите, чтобы доступ не прервался.",

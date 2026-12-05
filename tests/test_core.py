@@ -333,8 +333,10 @@ def test_old_database_gets_new_columns(tmp_path):
     from sqlalchemy import create_engine, inspect
     path = tmp_path / "old.db"
     con = sqlite3.connect(path)
-    con.execute("create table transactions (id integer primary key, external_id varchar(128))")
+    con.execute("create table transactions (id integer primary key, external_id varchar(128), status text, amount float)")
     con.execute("insert into transactions(external_id) values ('previous-charge')")
+    con.executemany("insert into transactions(status, amount) values (?, ?)",
+                    [("paid", 199), ("processing", 100), ("success", 199), ("paid", 0)])
     con.execute("create table gifts (id integer primary key, code varchar(16))")
     con.execute("insert into gifts(code) values ('ABCD-EFGH')")
     con.commit()
@@ -344,12 +346,13 @@ def test_old_database_gets_new_columns(tmp_path):
     added = migrate.run(engine)
     assert "gifts.tx_id" in added and "gifts.amount" in added
     cols = {c["name"] for c in inspect(engine).get_columns("gifts")}
-    assert {"tx_id", "used_at", "amount"} <= cols
+    assert {"tx_id", "used_at", "amount", "redeem_tx_id"} <= cols
     assert migrate.run(engine) == []          # idempotent
     row = sqlite3.connect(path).execute("select code, amount from gifts").fetchone()
     assert row == ("ABCD-EFGH", 0)
     with sqlite3.connect(path) as old:
-        assert old.execute("select external_id, stars_charge_id from transactions").fetchone() == ("previous-charge", None)
+        assert old.execute("select receipt_hold from transactions order by id").fetchall() == [(0,), (1,), (1,), (0,), (0,)]
+        assert old.execute("select external_id, stars_charge_id from transactions order by id").fetchone() == ("previous-charge", None)
 
 
 def test_platega_callback_needs_merchant_credentials(client, env, monkeypatch, db):

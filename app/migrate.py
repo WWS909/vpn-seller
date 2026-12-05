@@ -62,6 +62,11 @@ def run(engine) -> list[str]:
                        f"{_default_sql(column, dialect)}")
                 conn.execute(text(sql))
                 added.append(f"{table.name}.{column.name}")
+            if table.name == "transactions" and "receipt_hold" not in have:
+                # Earlier versions did not record whether the owner or the
+                # gateway confirmed an undelivered sale. Keep its receipt for review.
+                conn.execute(text("UPDATE transactions SET receipt_hold = TRUE "
+                                  "WHERE status IN ('paid', 'processing') AND amount > 0"))
     for name in added:
         log.info("schema: added column %s", name)
     return added

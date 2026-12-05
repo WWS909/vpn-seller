@@ -13,7 +13,7 @@ States of a receipt row:
   sent       FNS registered it, `uuid` is the receipt
   failed     FNS refused it for sure (bad password, bad data) — safe to resend
   uncertain  no answer: maybe registered, maybe not — check by hand
-  skipped    the admin decided not to send it
+  skipped    held for a payment decision, or skipped by the admin
 
 A refund or a cancelled order does not cancel the receipt by itself: that
 is done by hand in the «Мой налог» app (it asks for the reason).
@@ -158,7 +158,16 @@ def wanted(tx) -> bool:
             and (tx.gateway or "") in env.nalog_gateways)
 
 
-HOLD_NOTE = "выдано вручную, оплата не подтверждена кассой — если деньги пришли, отправьте чек"
+HOLD_NOTE = "Проверьте оплату вручную. Если деньги поступили, отправьте чек."
+HOLD_NOTES = (HOLD_NOTE, "выдано вручную, оплата не подтверждена кассой — если деньги пришли, отправьте чек")
+
+
+def held_receipts():
+    return (Receipt.status == "skipped") & Receipt.error.is_not(None) & Receipt.error.in_(HOLD_NOTES)
+
+
+def attention_receipts():
+    return Receipt.status.in_(("failed", "uncertain")) | held_receipts()
 
 
 def claim(db: Session, tx, *, hold: bool = False) -> Receipt | None:
@@ -289,6 +298,7 @@ def recover_after_restore(db: Session) -> int:
 
 def out(r: Receipt) -> dict:
     return {"id": r.id, "tx_id": r.tx_id, "amount": r.amount, "name": r.name, "status": r.status,
+            "needs_review": r.status == "skipped" and r.error in HOLD_NOTES,
             "uuid": r.uuid, "error": r.error, "tries": r.tries, "paid_at": r.paid_at,
             "created_at": r.created_at, "updated_at": r.updated_at,
             "url": receipt_url(env.nalog_inn, r.uuid) if r.uuid and env.nalog_inn else ""}

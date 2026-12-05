@@ -353,3 +353,60 @@ def test_receipts_list_for_the_admin(client, db, fns, admin):
     item = d["items"][0]
     assert item["uuid"] == "r1" and item["url"].endswith("/receipt/123456789012/r1/print")
     assert client.get("/api/admin/receipts").status_code == 401
+
+
+def test_manual_receipt_decision_survives_failed_delivery(client, db, fns, admin, monkeypatch):
+    from app import access, billing, nalog
+    from app.models import Plan, Receipt, User
+
+    client.get("/api/app/me", headers=tg(8097))
+    user = db.query(User).filter_by(tg_id=8097).one()
+    plan = db.query(Plan).filter_by(is_trial=False).first()
+    tx = billing.new_order(db, user, "purchase", "card", plan=plan)
+    tx.gateway = "lava"
+    db.commit()
+    url = f"/api/admin/orders/{tx.id}"
+
+    with monkeypatch.context() as m:
+        m.setattr(access, "_parallel", lambda fn, items, **kw: [access.PanelError("offline")] * len(items))
+        assert client.post(url + "/grant", headers=admin).status_code == 503
+        db.refresh(tx)
+        confirmed_at = tx.money_at
+        assert tx.receipt_hold and confirmed_at
+        assert billing.retry_paid(db) == 0
+        assert client.post(url + "/retry", headers=admin).status_code == 503
+        response = client.get("/api/admin/orders", params={"status": "paid", "order_id": tx.id}, headers=admin)
+        row = response.json()["items"][0]
+        assert row["tries"] == 2 and row["next_try_at"] > billing.now()
+        assert row["receipt_hold"] and row["money_at"] == confirmed_at
+        assert db.query(Receipt).count() == 0
+
+    assert client.post(url + "/retry", headers=admin).status_code == 200
+    db.refresh(user)
+    expires_at = user.expires_at
+    assert client.post(url + "/retry", headers=admin).json()["already"]
+    db.refresh(user)
+    db.refresh(tx)
+    assert user.expires_at == expires_at and tx.status == "success"
+    assert tx.money_at == confirmed_at and not tx.next_try_at and not tx.error
+    assert _receipt(db, tx.id).status == "skipped"
+    nalog.run(db)
+    assert not fns.incomes
+
+
+def test_receipts_waiting_for_a_decision_stay_visible(client, db, admin, fns):
+    from app.models import Receipt
+
+    # A receipt held by the previous version and a more recent ordinary one.
+    held = Receipt(tx_id=8171, amount=199, name="Subscription", status="skipped",
+                   error="выдано вручную, оплата не подтверждена кассой — если деньги пришли, отправьте чек")
+    db.add_all([held, Receipt(tx_id=8172, amount=199, name="Subscription", status="sent")])
+    db.commit()
+    queue = client.get("/api/admin/receipts?limit=1", headers=admin).json()
+    assert queue["attention"] == 1 and queue["items"][0]["id"] == held.id
+    assert queue["items"][0]["needs_review"]
+    assert client.get("/api/admin/overview", headers=admin).json()["receipts_attention"] == 1
+    assert client.post(f"/api/admin/receipts/{held.id}/resolve", headers=admin,
+                       json={"status": "skipped"}).status_code == 200
+    assert client.get("/api/admin/receipts", headers=admin).json()["attention"] == 0
+    assert not fns.incomes

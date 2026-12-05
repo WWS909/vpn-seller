@@ -3,6 +3,12 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.15.0 — 2026-12-04
+- Orders now has a delivery queue with the latest error, retry count and next attempt time on mobile. Owners can retry delivery from the panel or Telegram, and find an order by number across all statuses.
+- When the owner manually approves an order and the VPN server is offline, its receipt still waits for manual review after delivery succeeds. Existing undelivered paid orders from earlier versions also require receipt review.
+- Promo use and trial activation are committed with the subscription. A restart during delivery preserves bonus days and trial eligibility.
+- During an outage, a gift stays reserved for its recipient. The shop retries delivery automatically and both the recipient and the buyer can see its status. The bot confirms delivery. Gifts retain the days, devices and traffic the buyer paid for, even after a plan changes.
+
 ## 1.14.0 — 2026-12-04
 - Update a saved design in the builder and see how many campaign links use it. Font previews load as you scroll.
 - Stars payments are matched to the buyer and the invoice amount. Overlapping deliveries can retry if the first attempt fails.

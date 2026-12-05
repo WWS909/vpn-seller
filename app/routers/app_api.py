@@ -164,14 +164,14 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     history = (db.query(Transaction)
                .filter(Transaction.user_id == user.id, Transaction.status == "success")
                .order_by(Transaction.id.desc()).limit(20).all())
-    subscription_preparing = db.query(Transaction.id).filter(
-        Transaction.user_id == user.id,
-        Transaction.kind == "purchase",
-        Transaction.amount > 0,
-        Transaction.gateway.is_distinct_from("test"),
+    preparing = db.query(Transaction.method).filter(
+        Transaction.user_id == user.id, Transaction.kind == "purchase",
         Transaction.status.in_(("paid", "processing")),
-        (Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"),
-    ).first() is not None
+        (Transaction.method == "gift") | (
+            (Transaction.amount > 0) & Transaction.gateway.is_distinct_from("test") &
+            ((Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"))
+        ),
+    ).order_by(Transaction.id.desc()).first()
     latest_purchase = (db.query(func.max(Transaction.id)).filter_by(user_id=user.id, kind="purchase", status="success").scalar() or 0)
     pending = (db.query(Transaction).filter(Transaction.user_id == user.id, Transaction.kind == "purchase",
                Transaction.id > latest_purchase, Transaction.status == "pending", Transaction.checkout_url != "").order_by(Transaction.id.desc()).first())
@@ -194,7 +194,8 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
         "pending_checkout": {"id": pending.id, "plan_id": pending.plan_id, "devices": pending.devices,
                              "method": pending.method, "promo": pending.checkout_promo or ""} if pending else None,
         "has_subscription": user.has_subscription,
-        "subscription_preparing": subscription_preparing,
+        "subscription_preparing": preparing is not None,
+        "gift_preparing": bool(preparing and preparing.method == "gift"),
         "blocked": bool(user.is_blocked),
         "traffic_blocked": bool(user.traffic_blocked),
         "expires_at": user.expires_at or 0,
@@ -534,6 +535,11 @@ def _gift_input(value: str) -> str:
     return value
 
 
+def gift_result(plan: Plan, tx: Transaction) -> dict:
+    return {"ok": True, "plan": {**plan_out(plan), **billing.gift_terms(plan, tx)},
+            "order_id": tx.id, "status": tx.status}
+
+
 class RedeemBody(BaseModel):
     code: str = Field(..., max_length=128)
 
@@ -543,12 +549,12 @@ def redeem(body: RedeemBody, tg: dict = Depends(tg_user), db: Session = Depends(
     user = current_user(db, tg)
     _throttle(user, "code", 20)          # the same budget as the one code field
     try:
-        plan = billing.redeem(db, user, _gift_input(body.code))
+        plan, tx = billing.redeem(db, user, _gift_input(body.code))
     except billing.OrderError as e:
         order_error(user, e)
     except access.AccessError:
         fail(user, "no_servers", 503)
-    return {"ok": True, "plan": plan_out(plan)}
+    return gift_result(plan, tx)
 
 
 @router.get("/gifts")
@@ -556,9 +562,18 @@ def my_gifts(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     user = current_user(db, tg)
     rows = (db.query(Gift).filter(Gift.buyer_id == user.id)
             .order_by(Gift.id.desc()).limit(20).all())
-    return [{"code": g.code, "link": billing.gift_link(g.code),
-             "plan": plan_out(g.plan) if g.plan else None,
-             "used": bool(g.used_by_id), "used_at": g.used_at or 0, "created_at": g.created_at} for g in rows]
+    ids = {i for g in rows for i in (g.redeem_tx_id, g.tx_id) if i}
+    orders = {tx.id: tx for tx in db.query(Transaction).filter(Transaction.id.in_(ids)).all()} if ids else {}
+    result = []
+    for gift in rows:
+        redemption = orders.get(gift.redeem_tx_id)
+        terms = billing.gift_terms(gift.plan, redemption or orders.get(gift.tx_id)) if gift.plan else {}
+        result.append({"code": gift.code, "link": billing.gift_link(gift.code),
+                       "plan": {**plan_out(gift.plan), **terms} if gift.plan else None,
+                       "used": bool(gift.used_by_id or gift.redeem_tx_id),
+                       "preparing": bool(redemption and redemption.status in ("paid", "processing")),
+                       "used_at": gift.used_at or 0, "created_at": gift.created_at})
+    return result
 
 
 class CodeBody(BaseModel):
@@ -576,8 +591,8 @@ def any_code(body: CodeBody, tg: dict = Depends(tg_user), db: Session = Depends(
     gift_like = re.fullmatch(r"[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}", code.replace(" ", ""))
     if gift_like:
         try:
-            plan = billing.redeem(db, user, code)
-            return {"ok": True, "kind": "gift", "plan": plan_out(plan)}
+            plan, tx = billing.redeem(db, user, code)
+            return {"kind": "gift", **gift_result(plan, tx)}
         except billing.OrderError as e:
             if e.args[0] != "gift_invalid":
                 order_error(user, e)

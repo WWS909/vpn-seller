@@ -248,6 +248,7 @@ class Transaction(Base):
     # paid_at it does not move when access is granted later: it is the date
     # of the income, e.g. on a «Мой налог» receipt.
     money_at = Column(Integer, default=0)
+    receipt_hold = Column(Boolean, default=False)    # manual or pre-upgrade confirmation needs review
     # A paid order that could not be granted yet: how often it was tried and
     # when the next try is due (the retry job slows down for stubborn ones).
     tries = Column(Integer, default=0)
@@ -309,6 +310,7 @@ class Gift(Base):
     plan_id = Column(Integer, ForeignKey("plans.id", ondelete="SET NULL"), nullable=True)
     buyer_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     used_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    redeem_tx_id = Column(Integer, nullable=True)            # order delivering the gift to its recipient
     amount = Column(Float, default=0)
     created_at = Column(Integer, default=now)
     used_at = Column(Integer, default=0)

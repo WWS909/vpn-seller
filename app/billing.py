@@ -1,10 +1,9 @@
 """
 Orders and what a paid order gives.
 
-The one rule that matters: an order becomes "success" only after access
-has actually been granted on the servers. If granting fails, the order
-goes back to "pending", the gateway gets an error, retries its
-notification, and the person gets what they paid for on the next try.
+A subscription order succeeds when a server accepts the new access.
+Confirmed orders and reserved gifts stay in the delivery queue if all
+servers are unavailable.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ import datetime as dt
 import math
 import secrets
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import case, func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,9 +25,8 @@ class OrderError(Exception):
     """A request that cannot be fulfilled; the message key is in args[0]."""
 
 
-_USER_FIELDS = ("expires_at", "plan_id", "device_limit", "traffic_limit",
-                "traffic_used", "traffic_blocked", "trial_used", "traffic_extra",
-                "bypass_limit", "bypass_used")
+RETRY_MAX_WAIT = 3600
+RETRY_ALERT = 5
 
 
 # ---------------------------------------------------------------------------
@@ -279,7 +277,7 @@ def new_order(db: Session, user: User, kind: str, method: str, *, plan: Plan | N
 
 
 def finish(db: Session, tx: Transaction, *, external_id: str = "",
-           confirmed: bool = True, manual: bool = False) -> bool:
+           confirmed: bool = True, manual: bool = False, paid_only: bool = False) -> bool:
     """
     Close a paid order: grant what was bought, then mark it success.
 
@@ -305,36 +303,53 @@ def finish(db: Session, tx: Transaction, *, external_id: str = "",
     # The admin's "grant" on an order no gateway confirmed: access is given,
     # but whether money came is only the admin's word — its receipt waits
     # for them instead of going to the tax office by itself.
-    hold = manual and db.execute(select(Transaction.status).where(Transaction.id == tx.id)).scalar() != "paid"
+    if paid_only:
+        open_states = ("paid",)
+    changes = {"status": "processing"}
+    if confirmed and tx.amount > 0 and tx.gateway != "test":
+        changes["money_at"] = case((func.coalesce(Transaction.money_at, 0) == 0, now()),
+                                   else_=Transaction.money_at)
+    if manual:
+        changes["receipt_hold"] = case((Transaction.status != "paid", True), else_=Transaction.receipt_hold)
     res = db.execute(update(Transaction)
                      .where(Transaction.id == tx.id, Transaction.status.in_(open_states))
-                     .values(status="processing"))
+                     .values(**changes))
     db.commit()
+    db.refresh(tx)
     if not res.rowcount:
-        db.refresh(tx)
         return False
-    if confirmed:
-        db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.money_at == 0)
-                   .values(money_at=now()))
-        db.commit()
     if was_cancelled:
         core.audit(db, "Payment for a cancelled order — granted", f"tx:{tx.id}", "", level="warn")
     # Two orders of one person closing at once (a parked order granted by
     # the retry job while a new payment comes in, a referral reward) must
     # not read the same expiry and both write "+30 days" over it: the
     # customer's part is done under their lock, one order after another.
-    try:
-        with access.user_lock(tx.user_id):
-            user, extra = _grant(db, tx, confirmed, hold)
-    except Exception:
-        # Whatever went wrong, a captured order must not stay "processing":
-        # nothing would ever pick it up again. Paid money goes back to the
-        # retry queue.
-        db.rollback()
-        db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.status == "processing")
-                   .values(status="paid" if confirmed else "pending"))
-        db.commit()
-        raise
+    with access.user_lock(tx.user_id):
+        try:
+            user, extra = _grant(db, tx)
+        except Exception as e:
+            db.rollback()
+            changes = {"status": "paid" if confirmed else "pending", "error": str(e)[:250]}
+            tries = int(tx.tries or 0) + 1
+            terminal = isinstance(e, OrderError) and e.args[0] in ("gift_invalid", "trial_used")
+            if terminal:
+                changes.update(status="cancelled", next_try_at=0)
+            elif paid_only:
+                delay = min(RETRY_MAX_WAIT, 60 * 2 ** min(tries, 6))
+                changes.update(tries=tries, next_try_at=now() + delay)
+            parked = db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.status == "processing")
+                                .values(**changes)).rowcount
+            if parked and terminal and tx.method == "gift":
+                db.execute(update(Gift).where(Gift.redeem_tx_id == tx.id)
+                           .values(redeem_tx_id=None, used_by_id=None, used_at=0))
+            db.commit()
+            if parked:
+                core.audit(db, "Order not granted", f"tg:{tx.user.tg_id}", f"#{tx.id} {tx.kind}: {e}", level="error")
+                if paid_only and not terminal and tries == RETRY_ALERT:
+                    from . import notify
+                    notify.admins(f"Заказ #{tx.id} не удаётся выдать уже {tries} раз / "
+                                  f"Order #{tx.id} still awaits delivery. Проверьте серверы в панели.")
+            raise
     from . import marketing, referral
     if tx.offer_id and not marketing.spend_offer(db, tx.offer_id, tx):
         core.audit(db, "Personal discount used twice", f"tg:{user.tg_id}",
@@ -349,11 +364,21 @@ def finish(db: Session, tx: Transaction, *, external_id: str = "",
     return True
 
 
-def _grant(db: Session, tx: Transaction, confirmed: bool, hold: bool = False) -> tuple[User, dict]:
+def _grant(db: Session, tx: Transaction) -> tuple[User, dict]:
     """The part of finish() that changes the customer. Runs under their lock."""
     db.refresh(tx)
     user = db.get(User, tx.user_id)
-    db.refresh(user)            # fresh values: the snapshot below may be written back
+    db.refresh(user)            # include earlier orders completed under this lock
+    if tx.method == "gift":
+        gift = db.query(Gift).filter_by(code=tx.external_id, used_by_id=user.id).first()
+        # Older failed redemptions could leave an open order after returning
+        # the code. That historical order must never deliver a second gift.
+        if not gift or gift.redeem_tx_id not in (None, tx.id) or (
+            gift.redeem_tx_id is None and db.query(Transaction.id).filter_by(
+                method="gift", external_id=tx.external_id, status="success").first()
+        ):
+            raise OrderError("gift_invalid")
+    claimed = _claim_promo(db, tx, user) if tx.promo_id else False
     trial = tx.kind == "purchase" and bool(getattr(db.get(Plan, tx.plan_id), "is_trial", False))
     if trial:
         # Two trial orders opened at once (a double tap) both passed the
@@ -361,42 +386,13 @@ def _grant(db: Session, tx: Transaction, confirmed: bool, hold: bool = False) ->
         # UPDATE: only one of them gets it.
         took = db.execute(update(User).where(User.id == user.id, User.trial_used.is_(False))
                           .values(trial_used=True)).rowcount
-        db.commit()
         if not took:
-            db.execute(update(Transaction).where(Transaction.id == tx.id)
-                       .values(status="cancelled", error="the trial was already taken"))
-            db.commit()
             raise OrderError("trial_used")
         db.refresh(user)
-    # access.push() commits along the way (server health, sync status), so a
-    # failed grant cannot be undone with a rollback alone — the customer's
-    # fields are put back explicitly.
-    before = {f: getattr(user, f) for f in _USER_FIELDS}
-    if trial:
-        before["trial_used"] = False      # not granted after all: the trial can be tried again
-
-    # A promo code is taken here, with one conditional UPDATE: several
-    # orders opened with a one-time code before any was paid get it once.
-    claimed = _claim_promo(db, tx, user) if tx.promo_id else False
-    try:
-        extra = _apply(db, tx, user, promo_ok=claimed, hold=hold)
-    except Exception as e:
-        db.rollback()
-        if claimed:
-            _release_promo(db, tx.promo_id, user.id)     # the retry takes it again
-        for field, value in before.items():
-            setattr(user, field, value)
-        db.execute(update(Transaction).where(Transaction.id == tx.id)
-                   .values(status="paid" if confirmed else "pending", paid_at=0, error=str(e)[:250]))
-        db.commit()
-        core.audit(db, "Order not granted", f"tg:{user.tg_id}",
-                   f"#{tx.id} {tx.kind}: {e}", level="error")
-        raise
-
-    tx.status = "success"
-    tx.paid_at = tx.paid_at or now()
-    tx.error = ""
-    db.commit()
+    extra = _apply(db, tx, user, promo_ok=claimed, hold=bool(tx.receipt_hold))
+    if tx.kind == "purchase" and tx.promo_id and not claimed:
+        core.audit(db, "Promo code was already used", f"tg:{user.tg_id}",
+                   f"#{tx.id}: paid {tx.amount:g} {tx.currency} with a code that was spent by another order", level="warn")
     return user, extra
 
 
@@ -408,6 +404,8 @@ def _apply(db: Session, tx: Transaction, user: User, promo_ok: bool = True, hold
     # right after), nor get a second one.
     from . import nalog
     nalog.claim(db, tx, hold=hold)
+    tx.error = ""
+    tx.next_try_at = 0
     if tx.kind == "gift":
         plan = db.get(Plan, tx.plan_id)
         if not plan:
@@ -431,9 +429,6 @@ def _apply(db: Session, tx: Transaction, user: User, promo_ok: bool = True, hold
             # Several orders were opened with one code and paid one by one:
             # the code went with the first of them.
             bonus = 0
-            core.audit(db, "Promo code was already used", f"tg:{user.tg_id}",
-                       f"#{tx.id}: paid {tx.amount:g} {tx.currency} with a code that was spent "
-                       "by another order", level="warn")
         days = int(tx.days) if tx.days is not None else int(plan.days or 0)
         traffic_gb = int(tx.traffic_gb) if tx.traffic_gb is not None else int(plan.traffic_gb or 0)
         # Renewing the same plan while it runs keeps devices bought on top
@@ -514,15 +509,8 @@ def _claim_promo(db: Session, tx: Transaction, user: User) -> bool:
     if not took:
         db.rollback()
         return False
-    db.commit()
+    # The grant commits this reservation together with the user's access.
     return True
-
-
-def _release_promo(db: Session, promo_id: int, user_id: int) -> None:
-    n = db.query(PromoUse).filter(PromoUse.promo_id == promo_id, PromoUse.user_id == user_id).delete()
-    if n:
-        db.execute(update(Promo).where(Promo.id == promo_id, Promo.used > 0).values(used=Promo.used - 1))
-    db.commit()
 
 
 def promo_open(db: Session, promo_id: int, user_id: int) -> bool:
@@ -590,7 +578,9 @@ def _after_paid(db: Session, tx: Transaction, user: User, extra: dict) -> None:
         what = core.t(lang, "paid_bypass", gb=tx.bypass_gb)
     else:
         what = core.t(lang, "paid_traffic", gb=tx.gb)
-    if tx.amount > 0 or tx.kind == "gift":
+    if tx.method == "gift":
+        notify.send_safe(db, user, core.t(lang, "gift_delivered", date=_date(user.expires_at, lang)))
+    elif tx.amount > 0 or tx.kind == "gift":
         notify.send_safe(db, user, core.t(lang, "paid", what=what))
     if tx.amount > 0:
         notify.admins(f"Оплата / Payment: {tx.amount:g} {tx.currency} · {tx.kind} · "
@@ -629,35 +619,53 @@ def gift_link(code: str) -> str:
     return f"https://t.me/{name}?start=gift{clean}" if name else code
 
 
-def redeem(db: Session, user: User, code: str) -> Plan:
-    """Activate a gift code. The capture is one conditional UPDATE, so two
-    people racing with the same code cannot both get a subscription."""
+def gift_terms(plan: Plan, order: Transaction | None) -> dict:
+    """The purchased limits, with the catalog plan as fallback on older gifts."""
+    terms = {}
+    for key in ("days", "devices", "traffic_gb", "bypass_gb"):
+        stored = getattr(order, key, None)
+        terms[key] = int(stored if stored is not None else getattr(plan, key) or 0)
+    return terms
+
+
+def redeem(db: Session, user: User, code: str) -> tuple[Plan, Transaction]:
+    """Reserve the gift for its recipient and queue delivery in one commit."""
+    if user.is_blocked:
+        raise OrderError("blocked")
     code = (code or "").strip().upper().replace(" ", "")
     if "-" not in code and len(code) == 8:
         code = f"{code[:4]}-{code[4:]}"
-    res = db.execute(update(Gift).where(Gift.code == code, Gift.used_by_id.is_(None))
-                     .values(used_by_id=user.id, used_at=now()))
-    db.commit()
-    if not res.rowcount:
+    gift = db.query(Gift).filter_by(code=code).first()
+    if not gift or not gift.plan:
         raise OrderError("gift_invalid")
-    gift = db.query(Gift).filter(Gift.code == code).first()
-    plan = db.get(Plan, gift.plan_id) if gift and gift.plan_id else None
-    if not plan:
+    plan = gift.plan
+    reserved = db.execute(update(Gift).where(Gift.id == gift.id, Gift.used_by_id.is_(None),
+                                             Gift.plan_id == plan.id, Gift.redeem_tx_id.is_(None))
+                          .values(used_by_id=user.id, used_at=now())).rowcount
+    if not reserved:
+        db.rollback()
+        # Opening the same link again shows the recipient their own order.
+        # A gift from before tracked redemptions keeps its original used state.
+        if gift.used_by_id == user.id and gift.redeem_tx_id:
+            tx = db.get(Transaction, gift.redeem_tx_id)
+            if tx and tx.user_id == user.id and tx.status in ("paid", "processing", "success"):
+                return plan, tx
         raise OrderError("gift_invalid")
-    tx = Transaction(user_id=user.id, kind="purchase", plan_id=plan.id, amount=0,
-                     currency=env.currency, method="gift", devices=plan.devices or 0,
-                     external_id=code)
+    # Paid gift orders keep what the buyer selected, including extra devices.
+    # Older or manually created codes may have only the plan to refer to.
+    purchase = db.get(Transaction, gift.tx_id) if gift.tx_id else None
+    tx = Transaction(user_id=user.id, kind="purchase", plan_id=plan.id, status="paid", amount=0,
+                     currency=env.currency, method="gift", external_id=code, **gift_terms(plan, purchase))
     db.add(tx)
+    db.flush()
+    gift.redeem_tx_id = tx.id
     db.commit()
     try:
-        finish(db, tx, confirmed=False)
-    except Exception:
-        # Access could not be granted right now: give the code back so it
-        # can be used again, instead of burning it.
-        db.execute(update(Gift).where(Gift.code == code).values(used_by_id=None, used_at=0))
-        db.commit()
-        raise
-    return plan
+        finish(db, tx, paid_only=True)
+    except access.AccessError:
+        # The job will deliver this same gift to this same person.
+        db.refresh(tx)
+    return plan, tx
 
 
 def gift_of_order(db: Session, tx: Transaction) -> Gift | None:
@@ -682,34 +690,20 @@ def recover_interrupted(db: Session) -> int:
     return res.rowcount or 0
 
 
-RETRY_MAX_WAIT = 3600            # a stubborn order is still tried at least hourly
-RETRY_ALERT = 5                 # after this many failed tries the admins are told
-
-
 def retry_paid(db: Session) -> int:
-    """Grant orders whose money arrived while every server was down.
+    """Retry confirmed orders and reserved gifts that still await delivery.
 
     Each failure makes the next try wait longer (2, 4, 8 … up to 60 min),
     and the order goes to the back of the queue: one order a panel keeps
     refusing does not hold up the newer ones."""
-    from . import notify
     done = 0
     t = now()
     for tx in (db.query(Transaction).filter(Transaction.status == "paid",
                                             Transaction.next_try_at <= t)
                .order_by(Transaction.next_try_at, Transaction.id).limit(50).all()):
         try:
-            if finish(db, tx):
+            if finish(db, tx, paid_only=True):
                 done += 1
-            continue
-        except Exception as e:  # noqa: BLE001 — stays "paid", next round tries again
-            error = str(e)[:200]
-        tries = int(tx.tries or 0) + 1
-        db.execute(update(Transaction).where(Transaction.id == tx.id)
-                   .values(tries=tries, next_try_at=now() + min(RETRY_MAX_WAIT, 60 * 2 ** tries)))
-        db.commit()
-        if tries == RETRY_ALERT:
-            notify.admins(f"Оплаченный заказ #{tx.id} не удаётся выдать уже {tries} раз / "
-                          f"Paid order #{tx.id} still not granted: {error}. "
-                          "Проверьте серверы в панели; магазин продолжит пытаться сам.")
+        except Exception:  # the order already carries its error and the next retry time
+            db.rollback()
     return done

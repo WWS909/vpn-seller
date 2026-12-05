@@ -3790,6 +3790,7 @@ ru: {
   dN:["день","дня","дней"],
   billReady:"Оплата", goPay:"Перейти к оплате",
   waiting:"Ждём подтверждение оплаты…", activating:"Включаем доступ…",
+  giftReserved:"Подарок закреплён за вами", giftPreparing:"Готовим подписку. Повторно вводить код не нужно.", giftInQueue:"ожидает выдачи",
   paymentReceived:"Оплата получена", purchasePreparing:"Готовим подписку. Повторно платить не нужно.",
   paidQueued:"Продолжим автоматически. Можно закрыть приложение.", orderCancelled:"Заказ отменён", paidOk:"Оплачено", payFailed:"Платёж не прошёл", payChecking:"Проверяем оплату",
   subActive:"Подписка активна", starsOnlyTg:"Звёздами можно платить только внутри Telegram",
@@ -3943,6 +3944,7 @@ en: {
   dN:["day","days"],
   billReady:"Payment", goPay:"Go to payment",
   waiting:"Waiting for payment confirmation…", activating:"Setting up your access…",
+  giftReserved:"This gift is yours", giftPreparing:"We’re setting up your subscription. You can close the app.", giftInQueue:"awaiting delivery",
   paymentReceived:"Payment received", purchasePreparing:"We’re setting up your subscription. You don’t need to pay again.",
   paidQueued:"We’ll finish automatically. You can close the app.", orderCancelled:"The order was cancelled", paidOk:"Paid", payFailed:"Payment failed", payChecking:"Checking the payment",
   subActive:"Subscription is active", starsOnlyTg:"Stars can only be paid inside Telegram",
@@ -4642,9 +4644,10 @@ function drawHome(){
   const preparing = !!ME?.subscription_preparing;
   const status = $("homePurchaseStatus");
   $("s-home").classList.toggle("awaiting-subscription", preparing && !ME.active);
-  if (preparing && (status.hidden || status.dataset.lang !== LANG)){
+  const statusKey = LANG + (ME.gift_preparing ? "-gift" : "-paid");
+  if (preparing && (status.hidden || status.dataset.key !== statusKey)){
     status.innerHTML = purchaseStatus();
-    status.dataset.lang = LANG;
+    status.dataset.key = statusKey;
   }
   status.hidden = !preparing;
 
@@ -5285,7 +5288,7 @@ async function requote(loud){
 /* One entry point for every purchase: subscription, gift, devices, traffic. */
 async function order(body, title, after, trial){
   if (!ME) return toast(t("openInTg"), "bad");
-  if (body.kind === "purchase" && ME.subscription_preparing) return toast(t("purchasePreparing"));
+  if (body.kind === "purchase" && ME.subscription_preparing) return toast(t(ME.gift_preparing ? "giftPreparing" : "purchasePreparing"));
   if (salesPaused()) return toast(t("emSales"), "bad");
   if (!body.method) body.method = pick.method || "stars";
   const attempt = stopPolling();
@@ -5429,7 +5432,7 @@ function openStars(r, after){
 }
 function purchaseStatus(){
   return `<div class="purchase-status">${svg("i-shield", 20, 'aria-hidden="true"')}
-    <div><h2>${esc(t("paymentReceived"))}</h2><p>${esc(t("purchasePreparing"))}</p></div></div>`;
+    <div><h2>${esc(t(ME?.gift_preparing ? "giftReserved" : "paymentReceived"))}</h2><p>${esc(t(ME?.gift_preparing ? "giftPreparing" : "purchasePreparing"))}</p></div></div>`;
 }
 function billSheet(r, title, after){
   openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
@@ -5647,7 +5650,7 @@ async function sheetMyGifts(){
   openSheet(`<h3>${esc(t("myGifts"))}<i>.</i></h3><div class="rows">${rows.length ? rows.map(g => `
     <${g.used ? 'div class="row"' : `button class="row" onclick="copyText('${jsq(g.link)}','${jsq(t("linkCopied"))}')"`}>
       <span class="ic">${svg("i-gift")}</span>
-      <span class="t"><b>${esc(g.used ? planName(g.plan) : g.code)}</b><span>${esc(g.used ? [t("giftUsed"), g.used_at ? fmtTime(g.used_at) : ""].filter(Boolean).join(" · ") : planName(g.plan) + " · " + t("giftFree"))}</span></span>
+      <span class="t"><b>${esc(g.used ? planName(g.plan) : g.code)}</b><span>${esc(g.used ? [t(g.preparing ? "giftInQueue" : "giftUsed"), g.used_at ? fmtTime(g.used_at) : ""].filter(Boolean).join(" · ") : planName(g.plan) + " · " + t("giftFree"))}</span></span>
       ${g.used ? "" : svg("i-copy", 16, 'class="ch"')}</${g.used ? "div" : "button"}>`).join("")
     : `<div class="empty">${svg("i-gift", 26)}<b>${esc(t("noGifts"))}</b></div>`}</div>`);
 }
@@ -5673,7 +5676,7 @@ async function redeem(){
     }
     await loadAll();
     closeSheet();
-    toast(t("activated", { p:planName(r.plan) }));
+    toast(r.status && r.status !== "success" ? t("giftReserved") : t("activated", { p:planName(r.plan) }));
     go("home");
   } catch (e){ toast(apiError(e), "bad"); }
 }
@@ -6117,7 +6120,7 @@ function connectionHelp(){
     checks.push(t(message));
     if (label) actions.push(`<button class="btn gho wide" onclick="${action}">${esc(t(label))}</button>`);
   };
-  if (ME.subscription_preparing) add("diagPending");
+  if (ME.subscription_preparing) add(ME.gift_preparing ? "giftPreparing" : "diagPending");
   else if (ME.blocked) add("diagBlocked");
   else if (!ME.has_subscription && !ME.grace_until && !ME.tg_only_until) add("diagExpired","renew","closeSheet();go('sub')");
   else {

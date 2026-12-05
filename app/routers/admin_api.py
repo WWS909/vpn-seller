@@ -10,7 +10,7 @@ import threading
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, exists, func, or_
+from sqlalchemy import and_, exists, func, or_, update
 from sqlalchemy.orm import Session
 
 from .. import access, auth, billing, clients, core, notify, payments
@@ -408,6 +408,7 @@ def support_close(tg_id: int, db: Session = Depends(get_db), _=A):
 
 @router.get("/overview")
 def overview(db: Session = Depends(get_db), _=A):
+    from .. import nalog
     t = now()
     day0 = int(dt.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
     month0 = t - 30 * 86400
@@ -470,7 +471,7 @@ def overview(db: Session = Depends(get_db), _=A):
         "avg_check": round(float(revenue_month) / orders_month, 2) if orders_month else 0,
         "traffic_bytes": int(db.query(func.coalesce(func.sum(User.traffic_used), 0)).scalar() or 0),
         "stuck_orders": db.query(Transaction).filter(Transaction.status == "paid").count(),
-        "receipts_attention": db.query(Receipt).filter(Receipt.status.in_(("failed", "uncertain"))).count(),
+        "receipts_attention": db.query(Receipt).filter(nalog.attention_receipts()).count(),
         "payouts_waiting": db.query(Payout).filter(Payout.status == "pending").count(),
         "support_waiting": db.query(User).filter(User.support_at > User.support_answered_at).count(),
         "sync_errors": db.query(User).filter(User.sync_error != "",
@@ -1214,7 +1215,9 @@ def _tx_out(t: Transaction) -> dict:
             "plan_id": t.plan_id, "amount": t.amount, "currency": t.currency,
             "method": t.method, "gateway": t.gateway, "status": t.status,
             "external_id": t.stars_charge_id or t.external_id, "error": t.error, "created_at": t.created_at,
-            "paid_at": t.paid_at, "devices": t.devices, "qty": t.qty,
+            "paid_at": t.paid_at, "money_at": t.money_at or 0, "tries": t.tries or 0,
+            "next_try_at": t.next_try_at or 0, "receipt_hold": bool(t.receipt_hold),
+            "devices": t.devices, "qty": t.qty,
             "gb": t.gb or (t.bypass_gb if t.kind == "bypass" else 0)}
 
 
@@ -1353,11 +1356,15 @@ UNPAID = ("pending", "failed", "cancelled")
 
 
 @router.get("/orders")
-def orders(status: str = "", limit: int = 100, offset: int = 0,
+def orders(status: str = "", limit: int = 100, offset: int = 0, order_id: int | None = None,
            db: Session = Depends(get_db), _=A):
     # By default only what was paid: a tap on a plan makes an order too, and
     # those unpaid ones are kept apart ("unpaid") so they do not look like sales.
     q = db.query(Transaction)
+    if order_id is not None:
+        if not 0 < order_id < 2**63:
+            return {"total": 0, "items": []}
+        q = q.filter(Transaction.id == order_id)
     if status == "unpaid":
         q = q.filter(Transaction.status.in_(UNPAID))
     elif status == "all":
@@ -1367,8 +1374,29 @@ def orders(status: str = "", limit: int = 100, offset: int = 0,
     else:
         q = q.filter(Transaction.status.notin_(UNPAID))
     total = q.count()
-    rows = q.order_by(Transaction.id.desc()).offset(offset).limit(min(300, limit)).all()
+    if offset >= total:
+        return {"total": total, "items": []}
+    rows = q.order_by(Transaction.id.desc()).offset(max(0, offset)).limit(max(1, min(300, limit))).all()
     return {"total": total, "items": [_tx_out(t) for t in rows]}
+
+
+@router.post("/orders/{order_id}/retry")
+def retry_order(order_id: int, db: Session = Depends(get_db), admin=A):
+    tx = db.get(Transaction, order_id)
+    if not tx:
+        raise HTTPException(404, "order not found")
+    try:
+        done = billing.finish(db, tx, paid_only=True)
+    except billing.OrderError as e:
+        raise HTTPException(409, core.t("en", e.args[0])) from e
+    except access.AccessError as e:
+        raise HTTPException(503, f"access not granted: {e}")
+    if not done:
+        if tx.status == "success":
+            return {"ok": True, "already": True}
+        raise HTTPException(409, "only an order waiting for delivery can be retried")
+    core.audit(db, "Admin retried order delivery", admin, f"#{tx.id}")
+    return {"ok": True}
 
 
 @router.post("/orders/{order_id}/grant")
@@ -1382,12 +1410,10 @@ def grant_order(order_id: int, db: Session = Depends(get_db), admin=A):
         return {"ok": True, "already": True}
     if tx.status == "processing":
         raise HTTPException(409, "the order is being processed right now")
-    if tx.status == "cancelled":
-        # The money came after all (a late payment on a cancelled order).
-        tx.status = "pending"
-        db.commit()
     try:
         done = billing.finish(db, tx, confirmed=True, manual=True)
+    except billing.OrderError as e:
+        raise HTTPException(409, core.t("en", e.args[0])) from e
     except access.AccessError as e:
         raise HTTPException(503, f"access not granted: {e}")
     if not done:
@@ -1403,9 +1429,10 @@ def receipts(status: str = "", limit: int = 200, db: Session = Depends(get_db), 
     q = db.query(Receipt)
     if status:
         q = q.filter(Receipt.status == status)
-    rows = q.order_by(Receipt.id.desc()).limit(max(1, min(limit, 500))).all()
+    rows = q.order_by(nalog.attention_receipts().desc(), Receipt.id.desc()).limit(max(1, min(limit, 500))).all()
     counts = dict(db.query(Receipt.status, func.count(Receipt.id)).group_by(Receipt.status).all())
     return {"on": nalog.configured(), "paused": nalog.paused(db), "gateways": list(env.nalog_gateways),
+            "attention": db.query(Receipt).filter(nalog.attention_receipts()).count(),
             "counts": counts, "items": [nalog.out(r) for r in rows]}
 
 
@@ -1445,16 +1472,17 @@ def receipt_resolve(rid: int, body: ReceiptDecision, db: Session = Depends(get_d
     allowed = {"uncertain": ("sent", "pending", "skipped"), "failed": ("skipped",),
                "pending": ("skipped",)}.get(r.status, ())
     if r.status == "skipped":
-        allowed = ("pending",)            # the admin decided it is needed after all
+        from .. import nalog
+        allowed = ("pending", "skipped") if r.error in nalog.HOLD_NOTES else ("pending",)
     if body.status not in allowed:
         raise HTTPException(409, f"a {r.status} receipt cannot become {body.status}")
     values = {"status": body.status, "next_try_at": 0,
               "updated_at": now()}
-    if body.status in ("sent", "pending"):
+    if body.status in ("sent", "pending") or r.status == "skipped":
         values["error"] = ""
     if body.status == "sent":
         values["uuid"] = body.uuid.strip()
-    done = db.execute(_upd(Receipt).where(Receipt.id == r.id, Receipt.status == r.status)
+    done = db.execute(_upd(Receipt).where(Receipt.id == r.id, Receipt.status == r.status, Receipt.error == r.error)
                       .values(**values)).rowcount
     db.commit()
     if not done:
@@ -1484,12 +1512,12 @@ def receipt_check(db: Session = Depends(get_db), admin=A):
 
 @router.post("/orders/{order_id}/cancel")
 def cancel_order(order_id: int, db: Session = Depends(get_db), admin=A):
-    tx = db.get(Transaction, order_id)
-    if not tx or tx.status not in ("pending", "failed"):
-        raise HTTPException(400, "only unpaid orders can be cancelled")
-    tx.status = "cancelled"
+    cancelled = db.execute(update(Transaction).where(Transaction.id == order_id,
+                           Transaction.status.in_(("pending", "failed"))).values(status="cancelled")).rowcount
     db.commit()
-    core.audit(db, "Order cancelled", admin, f"#{tx.id}")
+    if not cancelled:
+        raise HTTPException(400, "only unpaid orders can be cancelled")
+    core.audit(db, "Order cancelled", admin, f"#{order_id}")
     return {"ok": True}
 
 

@@ -47,7 +47,7 @@ T = {
         "stats": ("<b>Статистика</b>\n\nКлиентов: {users} (+{new_today} сегодня)\nАктивных подписок: {active}\n"
                   "Выручка сегодня: {today}\nЗа 30 дней: {month} · заказов: {orders} · средний чек: {avg}\n"
                   "Трафик: {traffic} ГБ"),
-        "stuck": "\nОплачено, но ещё не выдано: {n}",
+        "stuck": "\nВ очереди на выдачу: {n}",
         "sync_err": "\nКлиентов с ошибкой синхронизации: {n}",
         "problems": "\n\n<b>Требует внимания</b>\n{list}",
         "servers": "<b>Серверы</b>\n\n{list}",
@@ -65,9 +65,9 @@ T = {
         "node_restart_q": "<b>{name}</b>\n\nПерезапустить Xray? Все клиенты этого сервера переподключатся.",
         "node_restarted": "Xray перезапущен", "node_updated": "Агент обновляется до {v}",
         "node_chain_on": "Цепочка включена", "node_chain_off": "Цепочка выключена",
-        "orders": "<b>Заказы</b>", "orders_stuck": "\n\nОплачены, но не выданы:\n{list}",
+        "orders": "<b>Заказы</b>", "orders_stuck": "\n\nОжидают выдачи:\n{list}",
         "orders_last": "\n\nПоследние оплаты:\n{list}", "orders_none": "\n\nОплат пока нет.",
-        "b_grant": "Выдать #{id}", "granted": "Заказ #{id} выдан", "grant_fail": "Заказ #{id}: {e}",
+        "b_grant": "Повторить выдачу #{id}", "granted": "Заказ #{id} выдан", "grant_fail": "Заказ #{id}: {e}",
         "trial": "<b>Пробный период</b>\n\n{state}\nВзяли: {used} · за неделю: {week}\n\n"
                  "Изменить: /trial 7 — семь дней, /trial off — выключить.",
         "trial_on": "Включён: {days} дн., устройств: {dev}, трафик: {gb}", "trial_off": "Выключен.",
@@ -126,7 +126,7 @@ T = {
         "stats": ("<b>Stats</b>\n\nCustomers: {users} (+{new_today} today)\nActive subscriptions: {active}\n"
                   "Revenue today: {today}\n30 days: {month} · orders: {orders} · average: {avg}\n"
                   "Traffic: {traffic} GB"),
-        "stuck": "\nPaid but not granted yet: {n}",
+        "stuck": "\nAwaiting delivery: {n}",
         "sync_err": "\nCustomers with sync errors: {n}",
         "problems": "\n\n<b>Needs attention</b>\n{list}",
         "servers": "<b>Servers</b>\n\n{list}",
@@ -144,9 +144,9 @@ T = {
         "node_restart_q": "<b>{name}</b>\n\nRestart Xray? Everyone on this server reconnects.",
         "node_restarted": "Xray restarted", "node_updated": "The agent is updating to {v}",
         "node_chain_on": "Chain on", "node_chain_off": "Chain off",
-        "orders": "<b>Orders</b>", "orders_stuck": "\n\nPaid, not granted:\n{list}",
+        "orders": "<b>Orders</b>", "orders_stuck": "\n\nAwaiting delivery:\n{list}",
         "orders_last": "\n\nLatest payments:\n{list}", "orders_none": "\n\nNo payments yet.",
-        "b_grant": "Grant #{id}", "granted": "Order #{id} granted", "grant_fail": "Order #{id}: {e}",
+        "b_grant": "Retry delivery #{id}", "granted": "Order #{id} granted", "grant_fail": "Order #{id}: {e}",
         "trial": "<b>Free trial</b>\n\n{state}\nTaken: {used} · this week: {week}\n\n"
                  "Change: /trial 7 — seven days, /trial off — turn off.",
         "trial_on": "On: {days} d, devices: {dev}, traffic: {gb}", "trial_off": "Off.",
@@ -969,7 +969,7 @@ def _grant(db: Session, lang: str, sender: dict, order_id: int) -> str:
 
     from .routers import admin_api
     try:
-        admin_api.grant_order(order_id, db=db, admin=_actor(sender))
+        admin_api.retry_order(order_id, db=db, admin=_actor(sender))
     except HTTPException as e:
         return _t(lang, "grant_fail", id=order_id, e=str(e.detail)[:120])
     return _t(lang, "granted", id=order_id)
