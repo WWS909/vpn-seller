@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
 
+from sqlalchemy import case, func, update
 from sqlalchemy.orm import Session
 
 from . import core
@@ -590,6 +591,7 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
     lang = user.lang or env.default_lang
     brand = core.get(db, "brand_name")
 
+    headers = {k.lower(): v for k, v in headers.items()}
     problem = None
     until = access_until(db, user)
     grace = grace_until(db, user)
@@ -600,7 +602,15 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
     elif user.traffic_blocked:
         problem = "sub_traffic" if core.get(db, "traffic_topup") == "1" else "sub_traffic_renew"
     else:
-        problem = register_device(db, user, headers)
+        hwid = (headers.get("x-hwid") or "").strip()[:128]
+        if not hwid and core.get(db, "require_hwid") == "1":
+            problem = "sub_hwid"
+        elif hwid:
+            device = db.query(Device).filter_by(user_id=user.id, hwid=hwid).first()
+            if device and device.blocked:
+                problem = "sub_device_removed"
+            elif not device and user.device_limit and active_devices(db, user).count() >= user.device_limit:
+                problem = "sub_devices"
 
     tg = tg_until(db, user) if problem == "sub_expired" else 0
     if tg:
@@ -617,16 +627,21 @@ def subscription(db: Session, user: User, headers: dict) -> tuple[str, dict]:
             # the VPN itself may well work. An error makes VPN apps keep the
             # keys they have; a 200 with a notice would replace them.
             raise Unavailable()
-        first_import = bool(links) and not user.first_import_at
-        links = links or [notice(core.t(lang, "sub_empty"))]
-        if grace and links:
-            # The paid time is over, the VPN still works: the app says so at the top.
-            links = [notice(core.t(lang, "sub_grace", date=_short_date(grace, lang)))] + links
-        if first_import or not user.connected_at:
-            if first_import:
-                user.first_import_at = now()
-            user.connected_at = user.connected_at or now()
-            db.commit()
+        if links:
+            problem = register_device(db, user, headers)
+        if problem:
+            links = [notice(core.t(lang, problem))]
+        elif links:
+            if not user.first_import_at:
+                stamp = now()
+                db.execute(update(User).where(User.id == user.id, func.coalesce(User.first_import_at, 0) == 0)
+                           .values(first_import_at=stamp, connected_at=case(
+                               (func.coalesce(User.connected_at, 0) == 0, stamp), else_=User.connected_at)))
+            db.commit()  # device registration and first import are durable before emitting keys
+            if grace:
+                links = [notice(core.t(lang, "sub_grace", date=_short_date(grace, lang)))] + links
+        else:
+            links = [notice(core.t(lang, "sub_empty"))]
 
     body = base64.b64encode("\n".join(links).encode()).decode()
     out_headers = {
@@ -689,23 +704,27 @@ def refresh_load(db: Session, rows: list[Server] | None = None) -> int:
 # ---------------------------------------------------------------------------
 #  Devices
 # ---------------------------------------------------------------------------
-def register_device(db: Session, user: User, headers: dict) -> str | None:
-    """
-    Note the device that is refreshing the subscription. Returns a text key
-    when it must be refused (limit reached, or no device id while one is
-    required), None when it may connect.
-    """
-    h = {k.lower(): v for k, v in headers.items()}
+def _lock_device_slots(db: Session, user: User) -> int:
+    # Serialize short slot changes, including across workers. An UPDATE takes
+    # the write lock on SQLite as well as a row lock on PostgreSQL.
+    db.execute(update(User).where(User.id == user.id).values(device_limit=User.device_limit)
+               .execution_options(synchronize_session=False))
+    return int(db.query(User.device_limit).filter(User.id == user.id).scalar() or 0)
+
+
+def register_device(db: Session, user: User, h: dict) -> str | None:
+    """Reserve a slot only after keys are available. The caller commits the import."""
     hwid = (h.get("x-hwid") or "").strip()[:128]
     if not hwid:
-        return "sub_hwid" if core.get(db, "require_hwid") == "1" else None
-
-    dev = db.query(Device).filter(Device.user_id == user.id, Device.hwid == hwid).first()
+        return None
+    limit = _lock_device_slots(db, user)
+    dev = db.query(Device).filter_by(user_id=user.id, hwid=hwid).populate_existing().first()
     if dev is not None and dev.blocked:
+        db.rollback()
         return "sub_device_removed"
     if dev is None:
-        limit = int(user.device_limit or 0)
         if limit and active_devices(db, user).count() >= limit:
+            db.rollback()
             return "sub_devices"
         dev = Device(user_id=user.id, hwid=hwid)
         db.add(dev)
@@ -713,11 +732,7 @@ def register_device(db: Session, user: User, headers: dict) -> str | None:
     dev.os = unquote(h.get("x-device-os", ""))[:64] or dev.os or ""
     dev.os_version = unquote(h.get("x-ver-os", ""))[:64] or dev.os_version or ""
     dev.user_agent = h.get("user-agent", "")[:255]
-    dev.last_seen = now()
-    try:
-        db.commit()
-    except Exception:  # noqa: BLE001 — the same device raced itself; it is registered
-        db.rollback()
+    dev.last_seen = dev.last_import_at = now()
     return None
 
 
@@ -726,7 +741,8 @@ def active_devices(db: Session, user: User):
 
 
 def _dev_out(d: Device) -> dict:
-    return {"id": d.id, "model": d.model or _app_name(d.user_agent), "os": d.os,
+    return {"id": d.id, "nickname": d.nickname or "", "last_import_at": d.last_import_at or 0,
+            "model": d.model or _app_name(d.user_agent), "os": d.os,
             "os_version": d.os_version, "app": _app_name(d.user_agent),
             "last_seen": d.last_seen, "first_seen": d.first_seen}
 
@@ -758,12 +774,14 @@ def forget_device(db: Session, user: User, device_id: int) -> bool:
 
 def restore_device(db: Session, user: User, device_id: int) -> str | None:
     """Let a removed device in again. Returns an error key or None."""
+    limit = _lock_device_slots(db, user)
     dev = db.query(Device).filter(Device.user_id == user.id, Device.id == device_id,
-                                  Device.blocked.is_(True)).first()
+                                  Device.blocked.is_(True)).populate_existing().first()
     if dev is None:
+        db.rollback()
         return "device_not_found"
-    limit = int(user.device_limit or 0)
     if limit and active_devices(db, user).count() >= limit:
+        db.rollback()
         return "devices_full"
     dev.blocked = False
     db.commit()

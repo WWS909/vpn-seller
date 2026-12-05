@@ -194,6 +194,8 @@ class Device(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
     hwid = Column(String(128), nullable=False)
+    nickname = Column(String(64), default="")
+    last_import_at = Column(Integer, default=0)   # last response containing working subscription keys
     model = Column(String(128), default="")
     os = Column(String(64), default="")
     os_version = Column(String(64), default="")

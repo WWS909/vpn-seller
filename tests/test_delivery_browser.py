@@ -117,3 +117,59 @@ def test_recipient_sees_their_reserved_gift_after_reopening(client, db, mobile):
     if os.getenv("GIFT_WAIT_SCREENSHOT"):
         mobile.locator("html:not(.splashing)").wait_for()
         mobile.screenshot(path=os.environ["GIFT_WAIT_SCREENSHOT"], animations="disabled")
+
+
+def test_customer_history_support_and_named_device(client, db, mobile):
+    from playwright.sync_api import expect
+    from app.models import Device, Transaction, User, now
+    from e2e.e2e import STUB
+
+    uid = 981247
+    user = User(tg_id=uid, first_name="Тест", expires_at=now() + 30 * 86400, device_limit=3)
+    db.add(user)
+    db.flush()
+    db.add(Device(user_id=user.id, hwid="phone", model="Pixel 8", last_import_at=now()))
+
+    def order(status, age=0):
+        kind = ("purchase", "devices", "gift", "traffic")[age % 4]
+        stamp = now() - age * 86400
+        return Transaction(user_id=user.id, kind=kind, amount=199 if kind in ("purchase", "gift") else 49,
+                           currency="RUB", days=30 if kind in ("purchase", "gift") else None,
+                           devices=3 if kind in ("purchase", "gift") else 0,
+                           qty=1 if kind == "devices" else 0, gb=20 if kind == "traffic" else 0,
+                           status=status, method="card", gateway="platega", created_at=stamp,
+                           money_at=stamp, paid_at=stamp if status == "success" else 0)
+    db.add_all(order("success", age) for age in range(24, 0, -1))
+    queued = order("paid")
+    db.add(queued)
+    db.commit()
+
+    mobile.add_init_script(STUB % {"init": json.dumps(init_data(uid)), "scheme": '"dark"',
+                                  "user": json.dumps({"id":uid,"language_code":"ru"})})
+    mobile.route("**/telegram-web-app.js", lambda route: route.fulfill(body="", content_type="application/javascript"))
+    mobile.goto("http://shop.test/app")
+    mobile.locator("#homePurchaseStatus button").click()
+    expect(mobile.locator("#sheet h3")).to_have_text(f"Заказ #{queued.id}")
+    mobile.get_by_role("button", name="Спросить о заказе").click()
+    expect(mobile.locator("#chatIn")).to_have_value(f"Заказ #{queued.id} · Подписка · " +
+        mobile.evaluate("new Intl.NumberFormat('ru', {style:'currency',currency:'RUB',maximumFractionDigits:2}).format(199)") + " · Ожидает выдачи\n")
+    mobile.locator("#sheet .sheet-x").click()
+    mobile.locator('button[onclick="sheetProfile()"]').first.click()
+    mobile.locator('button[onclick="sheetHistory()"]').click()
+    expect(mobile.locator("#purchaseList button")).to_have_count(20)
+    mobile.get_by_role("button", name="Показать ещё").click()
+    expect(mobile.locator("#purchaseList button")).to_have_count(25)
+    mobile.locator("#purchaseList button").last.click()
+    mobile.locator("#ordersBack").click()
+    expect(mobile.locator("#purchaseList button")).to_have_count(25)
+    if os.getenv("ORDER_HISTORY_SCREENSHOT"):
+        mobile.locator("#sheet").evaluate("(el) => { el.scrollTop = 0; }")
+        mobile.screenshot(path=os.environ["ORDER_HISTORY_SCREENSHOT"], animations="disabled")
+    mobile.locator("#sheet .sheet-x").click()
+    mobile.locator("#nav").get_by_text("Устройства", exact=True).click()
+    mobile.get_by_role("button", name="Переименовать · Pixel 8").click()
+    mobile.get_by_role("textbox", name="Название устройства").fill("Домашний телефон")
+    mobile.get_by_role("button", name="Сохранить", exact=True).click()
+    expect(mobile.locator("#devList")).to_contain_text("Домашний телефон")
+    db.expire_all()
+    assert db.query(Device).filter_by(hwid="phone").one().nickname == "Домашний телефон"

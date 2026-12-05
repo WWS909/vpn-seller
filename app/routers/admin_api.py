@@ -194,7 +194,7 @@ def analytics(days: int = 30, db: Session = Depends(get_db), _=A):
     started = cohort.count()
     opened = cohort.filter(User.app_opened_at > 0).count()
     trial = cohort.filter(User.trial_used.is_(True)).count()
-    connected = cohort.filter(User.connected_at > 0).count()
+    connected = cohort.filter(User.first_import_at > 0).count()
     paid_c = cohort.join(per_user, per_user.c.user_id == User.id).count()
     renewed = cohort.join(per_user, per_user.c.user_id == User.id).filter(per_user.c.n >= 2).count()
     trial_paid = (cohort.filter(User.trial_used.is_(True))
@@ -640,7 +640,7 @@ def user_card(tg_id: int, db: Session = Depends(get_db), _=A):
             "spent": round(sum(t.amount for t in orders if t.status == "success"), 2),
             "synced_at": user.synced_at or 0,
             "support": db.query(SupportMessage).filter(SupportMessage.user_id == user.id).count(),
-            "connected_at": user.connected_at or 0,
+            "connected_at": user.connected_at or 0, "first_import_at": user.first_import_at or 0,
             "source": user.source or "",
             "blacklisted": _bl_out(db, user)}
 

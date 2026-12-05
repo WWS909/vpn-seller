@@ -3,6 +3,12 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.16.0 — 2026-12-05
+- The profile now has a paginated purchase history with order numbers, dates and delivery status. Customers can open an issued tax receipt or prepare a support message about an order. Completed purchases are totaled across the entire history, separately for each currency.
+- Customers can open an order awaiting delivery from Home. Owners can open an order by number from the customer card.
+- Customers can name their devices and see when each one received settings. Names survive subscription refreshes, removal and restoration.
+- An empty response from a VPN server no longer consumes a device slot or counts as an import. When two devices request the last slot at the same time, only one receives keys.
+
 ## 1.15.0 — 2026-12-04
 - Orders now has a delivery queue with the latest error, retry count and next attempt time on mobile. Owners can retry delivery from the panel or Telegram, and find an order by number across all statuses.
 - When the owner manually approves an order and the VPN server is offline, its receipt still waits for manual review after delivery succeeds. Existing undelivered paid orders from earlier versions also require receipt review.

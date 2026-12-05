@@ -754,7 +754,7 @@ ru: {
   stats:"Аналитика", statsSub:"воронка продаж и откуда деньги", support2:"Поддержка",
   supportSub:"вопросы клиентов из бота и приложения", periodN:"{n} дн.",
   fn_started:"Пришли", fn_startedN:"запустили бота или приложение", fn_opened:"Открыли приложение", fn_openedN:"хотя бы раз",
-  fn_trial:"Взяли пробный", fn_trialN:"бесплатный период", fn_connected:"Подключились", fn_connectedN:"VPN-клиент забрал подписку",
+  fn_trial:"Взяли пробный", fn_trialN:"бесплатный период", fn_connected:"Получили настройки", fn_connectedN:"VPN-клиент получил ключи",
   fn_paid:"Оплатили", fn_paidN:"хотя бы одна оплата", fn_renewed:"Продлили", fn_renewedN:"две оплаты и больше",
   ofFirst:"от пришедших", funnel:"Воронка", funnelSub:"клиенты, пришедшие за {n} дн.",
   funnelHint:"Конверсия в оплату — {c}%, из пробного в оплату — {tr}%, повторные оплаты — {r}% платящих. Шаги «Открыли» и «Подключились» считаются с этой версии.",
@@ -1262,7 +1262,7 @@ en: {
   stats:"Analytics", statsSub:"the sales funnel and where the money comes from", support2:"Support",
   supportSub:"customer questions from the bot and the app", periodN:"{n} days",
   fn_started:"Came", fn_startedN:"started the bot or the app", fn_opened:"Opened the app", fn_openedN:"at least once",
-  fn_trial:"Took the trial", fn_trialN:"free period", fn_connected:"Connected", fn_connectedN:"a VPN client fetched the subscription",
+  fn_trial:"Took the trial", fn_trialN:"free period", fn_connected:"Imported settings", fn_connectedN:"the VPN client received keys",
   fn_paid:"Paid", fn_paidN:"at least one payment", fn_renewed:"Renewed", fn_renewedN:"two payments or more",
   ofFirst:"of those who came", funnel:"Funnel", funnelSub:"customers who came in {n} days",
   funnelHint:"Conversion to paid — {c}%, trial to paid — {tr}%, repeat payments — {r}% of payers. “Opened” and “Connected” are counted from this version on.",
@@ -2262,11 +2262,11 @@ async function userCard(tgId){
     </div>
     <div class="sect">${esc(t("deviceL"))}${u.devices.length ? ` · <a href="#" style="color:var(--danger)" onclick="uAct(${u.tg_id},{action:'clear_devices'});return false">${esc(t("clearDev"))}</a>` : ""}</div>
     ${u.devices.length ? u.devices.map(d => `<div class="hrow"><span>${esc(ago(d.last_seen))}</span>
-      <span>${esc(d.model || d.app || "—")}</span><b>${esc([d.os, d.os_version].filter(Boolean).join(" "))}</b></div>`).join("")
+      <span>${esc(d.nickname || d.model || d.app || "—")}</span><b>${esc([d.os, d.os_version].filter(Boolean).join(" "))}</b></div>`).join("")
       : `<div class="usub">${esc(t("noDevices"))}</div>`}
     <div class="sect">${esc(t("ordersL"))}</div>
     ${u.orders.length ? u.orders.map(o => `<div class="hrow"><span>${dtime(o.created_at)}</span>
-      <span>#${o.id} ${esc(t(kinds[o.kind] || o.kind))} · ${statusTag(o.status, o)}</span><b>${money(o.amount)}</b></div>`).join("")
+      <span><a href="#orders" onclick="closeAll();showOrders('all',String(${Number(o.id)}));return false">#${o.id}</a> ${esc(t(kinds[o.kind] || o.kind))} · ${statusTag(o.status, o)}</span><b>${money(o.amount)}</b></div>`).join("")
       : `<div class="usub">${esc(t("noOrders"))}</div>`}
     <div class="sect">${esc(t("message"))}</div>
     <div class="field"><textarea id="uMsg" maxlength="4000"></textarea></div>

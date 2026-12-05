@@ -5,16 +5,16 @@ from __future__ import annotations
 import re
 import time
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from .. import access, billing, channel, clients, core, emergency, legal, marketing, payments, referral, support, support_ai, theme
 from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
-from ..models import Gift, Payout, Plan, Review, Transaction, User, now
+from ..models import Device, Gift, Payout, Plan, Receipt, Review, Transaction, User, now
 
 router = APIRouter(prefix="/api/app", tags=["mini app"])
 
@@ -150,6 +150,18 @@ def config(db: Session = Depends(get_db), source: str = ""):
 # ---------------------------------------------------------------------------
 #  The person
 # ---------------------------------------------------------------------------
+def _order_out(tx: Transaction, receipt_id: str | None = None) -> dict:
+    """Customer-visible history without payment or subscription credentials."""
+    from .. import nalog
+    return {"id": tx.id, "kind": tx.kind, "status": tx.status,
+            "stars": (tx.stars or 0) if tx.gateway == "stars" else 0,
+            "receipt_url": nalog.receipt_url(env.nalog_inn, receipt_id) if env.nalog_inn and receipt_id else None,
+            "amount": tx.amount, "currency": tx.currency, "method": tx.method,
+            "created_at": tx.created_at, "delivered_at": tx.paid_at or 0,
+            "days": tx.days, "devices": tx.devices, "traffic_gb": tx.traffic_gb,
+            "bypass_gb": tx.bypass_gb, "qty": tx.qty, "gb": tx.gb}
+
+
 @router.get("/me")
 def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     user = current_user(db, tg)
@@ -164,7 +176,11 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     history = (db.query(Transaction)
                .filter(Transaction.user_id == user.id, Transaction.status == "success")
                .order_by(Transaction.id.desc()).limit(20).all())
-    preparing = db.query(Transaction.method).filter(
+    totals = (db.query(Transaction.currency, func.count(Transaction.id), func.sum(case(
+        (Transaction.status == "success", Transaction.amount), else_=0))).filter(
+        Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing")))
+        .group_by(Transaction.currency).order_by(Transaction.currency).all())
+    preparing = db.query(Transaction).filter(
         Transaction.user_id == user.id, Transaction.kind == "purchase",
         Transaction.status.in_(("paid", "processing")),
         (Transaction.method == "gift") | (
@@ -195,6 +211,7 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
                              "method": pending.method, "promo": pending.checkout_promo or ""} if pending else None,
         "has_subscription": user.has_subscription,
         "subscription_preparing": preparing is not None,
+        "preparing_order": _order_out(preparing) if preparing else None,
         "gift_preparing": bool(preparing and preparing.method == "gift"),
         "blocked": bool(user.is_blocked),
         "traffic_blocked": bool(user.traffic_blocked),
@@ -216,7 +233,10 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
         "trial_available": billing.trial_available(db, user),
         "history": [{"id": t.id, "kind": t.kind, "amount": t.amount, "currency": t.currency,
                      "method": t.method, "at": t.paid_at or t.created_at} for t in history],
-        "spent": round(sum(t.amount for t in history), 2),
+        "history_total": sum(count for _, count, _ in totals),
+        "spent": round(sum(float(amount or 0) for _, _, amount in totals), 2),
+        "spent_by_currency": [{"currency": currency or env.currency, "amount": round(amount, 2)}
+                              for currency, _, amount in totals if amount],
         "show_admin": link_rule == "all" or (link_rule == "admins" and is_admin),
         "is_admin": is_admin,
         "offer": _offer_out(db, user),
@@ -364,6 +384,20 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
             "status": tx.status, "pay": pay}
 
 
+@router.get("/orders")
+def my_orders(before: int = Query(0, ge=0, le=2**63 - 1), tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Read-only purchase history. Browsing it never polls a payment provider."""
+    user = current_user(db, tg)
+    q = (db.query(Transaction, Receipt.uuid).outerjoin(Receipt, (Receipt.tx_id == Transaction.id) &
+                                                     (Receipt.status == "sent")).filter(
+             Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing"))))
+    if before:
+        q = q.filter(Transaction.id < before)
+    rows = q.order_by(Transaction.id.desc()).limit(21).all()
+    return {"items": [_order_out(tx, receipt_id) for tx, receipt_id in rows[:20]],
+            "next_before": rows[19][0].id if len(rows) > 20 else None}
+
+
 @router.get("/order/{order_id}")
 def order_status(order_id: int, tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     user = current_user(db, tg)
@@ -478,6 +512,23 @@ def channel_check(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 #  Devices and the link
 # ---------------------------------------------------------------------------
+class DeviceName(BaseModel):
+    name: str = Field(..., max_length=64)
+
+
+@router.put("/devices/{device_id}/name")
+def rename_device(device_id: int, body: DeviceName, tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    user = current_user(db, tg)
+    if not 0 < device_id < 2**63:
+        fail(user, "device_not_found", 404)
+    name = " ".join(body.name.split())
+    changed = db.query(Device).filter_by(id=device_id, user_id=user.id).update({"nickname": name})
+    db.commit()
+    if not changed:
+        fail(user, "device_not_found", 404)
+    return {"ok": True, "nickname": name}
+
+
 @router.post("/devices/{device_id}/forget")
 def forget(device_id: int, tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     user = current_user(db, tg)

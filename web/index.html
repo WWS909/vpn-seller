@@ -733,6 +733,8 @@ button.row:active{opacity:.6}
              overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .v{font-size:13.5px;color:var(--txt-2);white-space:nowrap}
 .row .ch{color:var(--txt-3);flex:none;opacity:.65}
+.row .t .awaiting-order{color:var(--accent)}
+.row .device-name{border:0;background:none;text-align:start;padding:4px 0;color:inherit;font:inherit;min-height:44px;cursor:pointer}
 .row .x{color:var(--txt-3);padding:6px;flex:none}
 
 /* ------------------------------ icons ------------------------------ */
@@ -3771,7 +3773,12 @@ ru: {
   forgetQ:"Отвязать «{n}»? Место освободится, а это устройство перестанет получать подписку, пока вы его не вернёте. Если ссылка попала к чужим, после этого сбросьте ссылку.",
   removedDevs:"Отвязанные", restoreDev:"Вернуть", restored:"Устройство снова подключено", removedNote:"не получает подписку",
   resetPartial:"Новая ссылка готова. Часть серверов обновится чуть позже",
-  forgotten:"Устройство отвязано", lastSeen:"активно {w}", today:"сегодня", yesterday:"вчера",
+  deviceTitle:"Название устройства", deviceDefault:"Название по умолчанию", renameDev:"Переименовать", nameSaved:"Имя сохранено",
+  importAt:"Настройки получены {when}", importNotYet:"Ожидаем запрос из VPN-приложения", saveDevice:"Сохранить",
+  openReceipt:"Открыть чек", orderNumber:"Заказ #{id}", orderDelivered:"Выдан", orderWaiting:"Ожидает выдачи", orderWorking:"Выдаётся",
+  orderMore:"Показать ещё", orderHelp:"Спросить о заказе", orderDays:"Срок тарифа · {n} дн.", orderSlots:"Устройства · {n}",
+  orderTraffic:"Трафик · {n} ГБ", orderBypass:"Дополнительный трафик для обхода · {n} ГБ", orderFree:"Бесплатно", orderTotal:"Всего по выполненным заказам",
+  forgotten:"Устройство отвязано", lastSeen:"обновление {w}", today:"сегодня", yesterday:"вчера",
   daysAgo:"{n} дн. назад", deviceX:"Устройство",
   subOver:"Больше свободы", plansFail:"Тарифы не загрузились", plansLoading:"Загружаем тарифы",
   checkNet:"Проверьте связь и обновите экран.", sec:"Секунду…",
@@ -3925,7 +3932,12 @@ en: {
   forgetQ:"Remove “{n}”? The slot frees up, and that device stops getting the subscription until you bring it back. If the link got to strangers, reset the link afterwards.",
   removedDevs:"Removed", restoreDev:"Bring back", restored:"Device connected again", removedNote:"gets no subscription",
   resetPartial:"New link is ready. Some servers will catch up a bit later",
-  forgotten:"Device removed", lastSeen:"active {w}", today:"today", yesterday:"yesterday",
+  deviceTitle:"Device name", deviceDefault:"Default device name", renameDev:"Rename", nameSaved:"Name saved",
+  importAt:"Settings received {when}", importNotYet:"Waiting for a request from your VPN app", saveDevice:"Save",
+  openReceipt:"Open receipt", orderNumber:"Order #{id}", orderDelivered:"Delivered", orderWaiting:"Awaiting delivery", orderWorking:"Being delivered",
+  orderMore:"Show more", orderHelp:"Ask about this order", orderDays:"Plan duration · {n} days", orderSlots:"Devices · {n}",
+  orderTraffic:"Traffic · {n} GB", orderBypass:"Extra bypass traffic · {n} GB", orderFree:"Free", orderTotal:"Total for completed orders",
+  forgotten:"Device removed", lastSeen:"refreshed {w}", today:"today", yesterday:"yesterday",
   daysAgo:"{n} d ago", deviceX:"Device",
   subOver:"More freedom", plansFail:"Plans did not load", plansLoading:"Loading plans",
   checkNet:"Check your connection and refresh.", sec:"One moment…",
@@ -4644,7 +4656,7 @@ function drawHome(){
   const preparing = !!ME?.subscription_preparing;
   const status = $("homePurchaseStatus");
   $("s-home").classList.toggle("awaiting-subscription", preparing && !ME.active);
-  const statusKey = LANG + (ME.gift_preparing ? "-gift" : "-paid");
+  const statusKey = LANG + (ME.gift_preparing ? "-gift" : "-paid") + (ME.preparing_order?.id || "");
   if (preparing && (status.hidden || status.dataset.key !== statusKey)){
     status.innerHTML = purchaseStatus();
     status.dataset.key = statusKey;
@@ -4913,7 +4925,7 @@ function homeDevices(st){
   const free = st.lim ? Math.max(0, st.lim - st.used) : 1;
   const canConnect = ME.active && free > 0;
   let rows = devs.map(d => `<button class="hc-dev" onclick="go('devs')"><span class="ic">${svg(devIcon(d), 20)}</span>
-      <span class="t"><b>${esc(d.model || d.app || t("deviceX"))}</b><span>${esc([d.model ? d.app : "", ago(d.last_seen)].filter(Boolean).join(", "))}</span></span></button>`).join("");
+      <span class="t"><b>${esc(deviceName(d))}</b><span>${esc([d.model ? d.app : "", ago(d.last_seen)].filter(Boolean).join(", "))}</span></span></button>`).join("");
   if (!canConnect) rows += `<button class="hc-dev free" onclick="${free ? "sheetConnect()" : "sheetDevices()"}"><span class="ic">${svg("i-plus", 20, 'stroke-width="2"')}</span>
       <span class="t"><b>${esc(devs.length ? t("hcAdd") : t("connectDevice"))}</b><span>${esc(!st.lim ? t("unlimitedDev") : free ? t("hcFree", { n:free }) : t("hcNoFree"))}</span></span>
       ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>`;
@@ -4994,6 +5006,32 @@ function loadHtml(l){
 }
 
 /* ============================ devices ============================ */
+function deviceName(d){ return d.nickname || d.model || d.app || t("deviceX"); }
+function editDevice(id){
+  const device = [...ME.devices, ...(ME.removed_devices || [])].find(d => d.id === id);
+  if (!device) return;
+  openSheet(`<h3>${esc(t("deviceTitle"))}</h3>
+    <p class="lead">${esc([device.model, device.os, device.os_version].filter(Boolean).join(" · "))}</p>
+    <form id="deviceNameForm"><input class="field" id="deviceNameInput" aria-label="${esc(t("deviceTitle"))}"
+      placeholder="${esc(device.model || t("deviceDefault"))}" maxlength="64">
+    <button class="btn pri wide" type="submit">${esc(t("saveDevice"))}</button></form>
+    ${device.last_import_at ? `<p class="lead">${esc(t("importAt", {when:fmtTime(device.last_import_at)}))}</p>` : ""}`);
+  const input = $("deviceNameInput"), form = $("deviceNameForm");
+  input.value = device.nickname || "";
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const result = await API.call(`/api/app/devices/${id}/name`, {method:"PUT", body:{name:input.value.trim()}});
+      const current = [...ME.devices, ...(ME.removed_devices || [])].find(d => d.id === id);
+      if (current) current.nickname = result.nickname;
+      drawAll();
+      if (form.isConnected && sheetOpen()){ closeSheet(); toast(t("nameSaved")); }
+    } catch (e){ if (form.isConnected) toast(apiError(e), "bad"); }
+    finally { button.disabled = false; }
+  };
+}
 function drawDevs(){
   const has = ME && ME.has_subscription;
   const devs = ME ? ME.devices : [];
@@ -5008,10 +5046,10 @@ function drawDevs(){
   $("devList").innerHTML = devs.length
     ? devs.map(d => `<div class="row${fresh(d.id) ? " row-in" : ""}" data-dev="${Number(d.id)}">
         <span class="ic">${svg(devIcon(d), 18)}</span>
-        <span class="t"><b>${esc(d.model || d.app || t("deviceX"))}</b>
+        <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
           <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), d.app && d.model ? d.app : "",
-                       t("lastSeen", { w:ago(d.last_seen) })].filter(Boolean).join(", "))}</span></span>
-        <button class="x" onclick="forgetDev(${Number(d.id)}, '${jsq(d.model || d.app || t("deviceX"))}')"
+                       t("lastSeen", { w:ago(d.last_seen) })].filter(Boolean).join(", "))}</span></button>
+        <button class="x" onclick="forgetDev(${Number(d.id)}, '${jsq(deviceName(d))}')"
           aria-label="${esc(t("forgotten"))}">${svg("i-trash", 17)}</button>
       </div>`).join("")
     : `<div class="empty">${svg("i-dev", 26)}
@@ -5021,8 +5059,8 @@ function drawDevs(){
   $("devRemovedSec").hidden = !(has && gone.length);
   $("devRemoved").innerHTML = gone.map(d => `<div class="row" data-dev="${Number(d.id)}">
         <span class="ic">${svg(devIcon(d), 18)}</span>
-        <span class="t"><b>${esc(d.model || d.app || t("deviceX"))}</b>
-          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), t("removedNote")].filter(Boolean).join(", "))}</span></span>
+        <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
+          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), t("removedNote")].filter(Boolean).join(", "))}</span></button>
         <button class="btn gho sm" onclick="restoreDev(${Number(d.id)})">${esc(t("restoreDev"))}</button>
       </div>`).join("");
 }
@@ -5324,7 +5362,7 @@ async function finished(r, after){
   if (after) return after(r);
   closeSheet();
   go("home");
-  if (!was && ME?.active && !ME.first_import_at && !ME.connected_before){ sheetConnect(); return; }
+  if (!was && ME?.active && !ME.first_import_at){ sheetConnect(); return; }
   if (r && r.trial && !was) celebrateTrial();
   else celebrate(t("doneTitle"), t("subActive"));
 }
@@ -5432,7 +5470,8 @@ function openStars(r, after){
 }
 function purchaseStatus(){
   return `<div class="purchase-status">${svg("i-shield", 20, 'aria-hidden="true"')}
-    <div><h2>${esc(t(ME?.gift_preparing ? "giftReserved" : "paymentReceived"))}</h2><p>${esc(t(ME?.gift_preparing ? "giftPreparing" : "purchasePreparing"))}</p></div></div>`;
+    <div><h2>${esc(t(ME?.gift_preparing ? "giftReserved" : "paymentReceived"))}</h2><p>${esc(t(ME?.gift_preparing ? "giftPreparing" : "purchasePreparing"))}</p>
+    ${ME?.preparing_order ? `<button class="btn gho sm" onclick="sheetOrderDetails(ME.preparing_order)">${esc(t("orderNumber", {id:ME.preparing_order.id}))}</button>` : ""}</div></div>`;
 }
 function billSheet(r, title, after){
   openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
@@ -5718,7 +5757,7 @@ function sheetProfile(){
   const name = (ME && ME.first_name) || u.first_name || t("yourProfile");
   const uname = (ME && ME.username) || u.username || "";
   const id = (ME && ME.tg_id) || u.id || "";
-  const hist = ME ? ME.history : [];
+  const historyCount = ME?.history_total ?? ME?.history?.length ?? 0;
   openSheet(`<h3>${esc(t("yourProfile"))}<i>.</i></h3>
     <div class="me">
       <span class="av">${svg("i-user", 26)}</span>
@@ -5731,8 +5770,8 @@ function sheetProfile(){
         <span class="v">${esc(String(id || "—"))}</span></button>
       <button class="row" onclick="sheetHistory()">
         <span class="ic">${svg("i-list")}</span>
-        <span class="t"><b>${esc(t("history"))}</b><span>${esc(hist.length
-          ? hist.length + " " + pl(hist.length, "ops") : t("empty"))}</span></span>
+        <span class="t"><b>${esc(t("history"))}</b><span>${esc(historyCount
+          ? historyCount + " " + pl(historyCount, "ops") : t("empty"))}</span></span>
         ${svg("i-chev", 15, 'class="ch" stroke-width="2"')}</button>
       ${inviteRow() ? `<button class="row" onclick="sheetInvite()">
         <span class="ic">${svg("i-friends")}</span>
@@ -5968,18 +6007,78 @@ async function checkChannel(btn, inSheet){
   finally { btn.disabled = false; }
 }
 
-function sheetHistory(){
-  const names = { purchase:"hPurchase", gift:"hGift", devices:"hDevices", traffic:"hTraffic", bypass:"hBypass" };
-  const hist = ME ? ME.history : [];
-  openSheet(`<h3>${esc(t("history"))}<i>.</i></h3>
-    <div class="rows">${hist.length
-      ? hist.map(h => `<div class="row">
-          <span class="ic">${svg("i-wallet")}</span>
-          <span class="t"><b>${esc(t(names[h.kind] || "hPurchase"))}</b><span>${esc(new Date(h.at * 1000)
-            .toLocaleDateString(LANG === "ru" ? "ru-RU" : "en-US"))}</span></span>
-          <span class="v">${h.amount ? "−" + money(h.amount) : "0"}</span></div>`).join("")
-      : `<div class="empty">${svg("i-wallet", 26)}<b>${esc(t("noHistory"))}</b>
-         <span>${esc(t("noHistoryN"))}</span></div>`}</div>`);
+function orderKind(o){
+  return t(({purchase:"hPurchase", gift:"hGift", devices:"hDevices", traffic:"hTraffic", bypass:"hBypass"})[o.kind] || "hPurchase");
+}
+function orderState(o){
+  return t(o.status === "paid" ? "orderWaiting" : o.status === "processing" ? "orderWorking" : "orderDelivered");
+}
+function orderAmount(o){
+  if (!o.amount) return t("orderFree");
+  try { return new Intl.NumberFormat(LANG, {style:"currency",currency:o.currency,maximumFractionDigits:2}).format(o.amount); }
+  catch (e){ return String(o.amount) + " " + (o.currency || ""); }
+}
+function sheetOrderDetails(o, back = sheetHistory){
+  if (!o) return;
+  const title = t("orderNumber", {id:o.id});
+  const limits = [];
+  if (o.days) limits.push(t("orderDays", {n:o.days}));
+  if (o.devices || o.qty) limits.push(t("orderSlots", {n:o.qty || o.devices}));
+  if (o.traffic_gb || o.gb) limits.push(t("orderTraffic", {n:o.gb || o.traffic_gb}));
+  if (o.bypass_gb) limits.push(t("orderBypass", {n:o.bypass_gb}));
+  openSheet(`<h3>${esc(title)}</h3><p class="lead">${esc(orderKind(o))} · ${esc(orderAmount(o))}${o.stars ? " · " + esc(String(o.stars)) + " ⭐" : ""}</p>
+    <div class="rows"><div class="row"><span class="t"><b>${esc(orderState(o))}</b>
+    <span>${esc(fmtTime(o.delivered_at || o.created_at || o.at))}</span></span></div>
+    ${limits.map(line => `<div class="row">${esc(line)}</div>`).join("")}</div>
+    ${CFG?.support_chat || supportUrl() ? `<button class="btn pri wide" id="orderToSupport">${esc(t("orderHelp"))}</button>` : ""}
+    ${o.receipt_url ? `<button class="btn gho wide" id="orderReceipt">${esc(t("openReceipt"))}</button>` : ""}
+    <button class="btn gho wide" id="ordersBack">${esc(t("history"))}</button>`);
+  $("ordersBack").onclick = () => back();
+  if ($("orderReceipt")) $("orderReceipt").onclick = () => openPay(o.receipt_url, false);
+  if ($("orderToSupport")) $("orderToSupport").onclick = () => sheetSupport([title, orderKind(o), orderAmount(o), orderState(o)].join(" · ") + "\n");
+}
+function sheetHistory(saved){
+  const totals = (ME?.spent_by_currency || []).map(o => orderAmount(o)).join(" · ");
+  openSheet(`<h3>${esc(t("history"))}</h3>
+    ${totals ? `<p class="lead">${esc(t("orderTotal"))} · ${esc(totals)}</p>` : ""}
+    <div class="rows" id="purchaseList"></div><button class="btn gho wide" id="olderOrders"></button>`);
+  const list = $("purchaseList"), button = $("olderOrders");
+  let before = saved?.before || 0;
+  const items = [];
+  function addRow(o){
+    items.push(o);
+    const row = document.createElement("button");
+    row.className = "row";
+    row.innerHTML = `<span class="ic">${svg("i-wallet")}</span><span class="t"><b>${esc(orderKind(o))} · ${esc(t("orderNumber", {id:o.id}))}</b>
+      <span class="${o.status === "paid" || o.status === "processing" ? "awaiting-order" : ""}">${esc(orderState(o))} · ${esc(fmtTime(o.delivered_at || o.created_at || o.at))}</span></span>
+      <span class="v">${esc(orderAmount(o))}</span>`;
+    row.onclick = () => {
+      const scroll = $("sheet").scrollTop;
+      sheetOrderDetails(o, () => sheetHistory({items, before, scroll}));
+    };
+    list.append(row);
+  }
+  async function loadPage(){
+    button.disabled = true; button.textContent = t("sec");
+    try {
+      const response = PREVIEW || !ME ? {items:ME?.history || [], next_before:null}
+        : await API.call("/api/app/orders?before=" + before);
+      if (!list.isConnected || !sheetOpen()) return;
+      response.items.forEach(addRow);
+      before = response.next_before;
+      button.hidden = !before;
+      if (!items.length) list.innerHTML = `<div class="empty">${svg("i-wallet", 26)}<b>${esc(t("noHistory"))}</b></div>`;
+      button.textContent = t("orderMore");
+    } catch (e){ if (list.isConnected && sheetOpen()){ toast(apiError(e), "bad"); button.textContent = t("retry"); } }
+    finally { button.disabled = false; }
+  }
+  button.onclick = loadPage;
+  if (saved){
+    saved.items.forEach(addRow);
+    button.hidden = !before;
+    button.textContent = t("orderMore");
+    $("sheet").scrollTop = saved.scroll;
+  } else loadPage();
 }
 function sheetFaq(){
   const own = ((CFG && CFG.faq) || []).filter(x => !x.lang || x.lang === LANG).map(x => [x.q, x.a]);
@@ -6145,8 +6244,8 @@ function sheetConnect(){
       <button class="btn pri wide" onclick="closeSheet();go('sub')">${esc(t("chooseSub"))}</button>`);
     return;
   }
-  openSheet(`<h3>${esc(t(ME.first_import_at || ME.connected_before ? "connT" : "firstSetup"))}<i>.</i></h3>
-    <p id="importState" role="status" data-waiting="${ME.first_import_at ? "0" : "1"}">${ME.first_import_at ? esc(t("importHistory", {when:fmtTime(ME.first_import_at)})) : ""}</p>
+  openSheet(`<h3>${esc(t(ME.first_import_at ? "connT" : "firstSetup"))}<i>.</i></h3>
+    <p id="importState" role="status" data-waiting="${ME.first_import_at ? "0" : "1"}">${ME.first_import_at ? esc(t("importHistory", {when:fmtTime(ME.first_import_at)})) : esc(t("importNotYet"))}</p>
     <div class="chips seg" style="margin-bottom:16px">
       <button class="chip on" id="cnPhone" onclick="connTab('phone')">${esc(t("phonePc"))}</button>
       <button class="chip" id="cnTv" onclick="connTab('tv')">${esc(t("tv"))}</button>
@@ -6324,7 +6423,7 @@ async function backAgain(){
   const was = ME && ME.active;
   await loadAll();
   if (!was && ME?.active && !sheetOpen()){
-    if (!ME.first_import_at && !ME.connected_before) sheetConnect();
+    if (!ME.first_import_at) sheetConnect();
     else celebrate(t("doneTitle"), t("subActive"));
   }
 }
