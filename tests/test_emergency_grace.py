@@ -180,7 +180,7 @@ def test_emergency_refuses_stars_before_money_but_grants_paid(client, db, admin,
     client.post("/api/admin/emergency", headers=admin, json={"on": True, "stop_sales": True})
     tx = db.get(Transaction, tx_id)
     ok, reason = stars.pre_checkout(db, {"invoice_payload": f"tx:{tx.id}", "currency": "XTR",
-                                         "total_amount": tx.stars, "from": {"language_code": "ru"}})
+                                         "total_amount": tx.stars, "from": {"id": 6200002, "language_code": "ru"}})
     assert ok is False and "технические работы" in reason
     # but money that already came (Telegram charged before the mode) is granted
     upd = {"update_id": 91002, "message": {

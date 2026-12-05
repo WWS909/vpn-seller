@@ -34,16 +34,24 @@ def create(db: Session, tx: Transaction, user: User) -> dict:
 
 
 def order_from_payload(db: Session, payload: str) -> Transaction | None:
-    if not str(payload).startswith("tx:"):
+    if not isinstance(payload, str) or not payload.startswith("tx:"):
         return None
-    tx_id = str(payload)[3:]
-    return db.get(Transaction, int(tx_id)) if tx_id.isdigit() else None
+    digits = payload[3:]
+    if not 1 <= len(digits) <= 19 or not digits.isascii() or not digits.isdecimal():
+        return None
+    order_id = int(digits)
+    return db.get(Transaction, order_id) if 0 < order_id < 2**63 else None
 
 
-def _lang(query: dict, tx: Transaction | None) -> str:
-    user = tx.user if tx is not None else None
-    lang = (user.lang if user else "") or str((query.get("from") or {}).get("language_code") or "")
-    return "ru" if lang.startswith("ru") else "en" if lang else env.default_lang
+def _invoice_error(tx: Transaction, payment: dict, payer_id: int | None) -> str:
+    if tx.method != "stars" or tx.gateway not in ("stars", "", None):
+        return "order_closed"
+    if not tx.user or type(payer_id) is not int or tx.user.tg_id != payer_id:
+        return "order_payer"
+    amount = payment.get("total_amount")
+    if payment.get("currency") != "XTR" or type(amount) is not int or amount <= 0 or amount != tx.stars:
+        return "order_price"
+    return ""
 
 
 def pre_checkout(db: Session, query: dict) -> tuple[bool, str]:
@@ -55,11 +63,14 @@ def pre_checkout(db: Session, query: dict) -> tuple[bool, str]:
     The text of a refusal is shown to the person by Telegram.
     """
     tx = order_from_payload(db, query.get("invoice_payload", ""))
-    lang = _lang(query, tx)
+    sender = query.get("from") or {}
+    owner_lang = tx.user.lang if tx and tx.user and tx.user.tg_id == sender.get("id") else None
+    lang = core.lang_of(owner_lang or sender.get("language_code"))
     if not tx or tx.status not in ("pending", "failed"):
         return False, core.t(lang, "order_closed")
-    if query.get("currency") != "XTR" or int(query.get("total_amount") or 0) != int(tx.stars or 0):
-        return False, core.t(lang, "order_price")
+    error = _invoice_error(tx, query, sender.get("id"))
+    if error:
+        return False, core.t(lang, error)
     reason = billing.stale_reason(db, tx)
     if reason:
         core.audit(db, "Stars payment refused", f"tx:{tx.id}", reason)
@@ -88,31 +99,31 @@ def _refund(db: Session, tx: Transaction, payment: dict) -> bool:
     return ok
 
 
-def paid(db: Session, payment: dict) -> bool:
+def paid(db: Session, payment: dict, payer_id: int | None) -> bool:
     tx = order_from_payload(db, payment.get("invoice_payload", ""))
-    if not tx or payment.get("currency") != "XTR" \
-            or int(payment.get("total_amount") or 0) < int(tx.stars or 0):
+    charge = payment.get("telegram_payment_charge_id")
+    if (not tx or _invoice_error(tx, payment, payer_id)
+            or not isinstance(charge, str) or not charge):
         # The stars are already taken from the customer, but there is no
         # order to close: an admin has to look (and refund if needed).
         what = (f"#{tx.id}, ждали {tx.stars} ⭐" if tx else "заказ не найден / order not found")
         core.audit(db, "Stars payment does not match an order", f"tx:{tx.id}" if tx else "stars",
-                   str(payment)[:300], level="error")
+                   f"payer {payer_id}, {payment.get('total_amount')} {payment.get('currency')}, charge {str(charge)[:128]}", level="error")
         notify.admins("Оплата Stars не сопоставлена с заказом / Stars payment not matched: "
                       f"{payment.get('total_amount')} {payment.get('currency')} · {what} · "
-                      f"charge {payment.get('telegram_payment_charge_id', '?')}. "
+                      f"payer {payer_id}, charge {payment.get('telegram_payment_charge_id', '?')}. "
                       "Проверьте и при необходимости верните звёзды (refundStarPayment).")
         return False
-    charge = str(payment.get("telegram_payment_charge_id") or "")[:128]
-    if charge:
-        # The first charge that arrives owns the order (one conditional
-        # UPDATE). The same invoice paid twice — opened on two phones, both
-        # accepted while the order was open — is granted once, and every
-        # other charge goes back, whatever state the order is in by then.
-        db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.external_id == "")
-                   .values(external_id=charge))
-        db.commit()
-        db.refresh(tx)
-        if tx.external_id != charge:
-            _refund(db, tx, payment)
-            return False
-    return billing.finish(db, tx, external_id=charge)
+    # The first charge that arrives owns the order (one conditional
+    # UPDATE). The same invoice paid twice — opened on two phones, both
+    # accepted while the order was open — is granted once, and every
+    # other charge goes back, whatever state the order is in by then.
+    db.execute(update(Transaction).where(Transaction.id == tx.id,
+               (Transaction.external_id == "") | Transaction.external_id.is_(None))
+               .values(external_id=charge[:128], stars_charge_id=charge if len(charge) > 128 else None))
+    db.commit()
+    db.refresh(tx)
+    if (tx.stars_charge_id or tx.external_id) != charge:
+        _refund(db, tx, payment)
+        return False
+    return billing.finish(db, tx)

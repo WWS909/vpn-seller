@@ -70,7 +70,7 @@ def test_failed_payment_update_is_left_to_telegram_to_repeat(client, monkeypatch
     from app.payments import stars
     calls = []
 
-    def flaky(db, payment):
+    def flaky(db, payment, payer_id):
         calls.append(1)
         if len(calls) == 1:
             raise RuntimeError("database is locked")
@@ -192,3 +192,35 @@ def test_trial_command_with_nonsense_changes_nothing(client, admin):
                                                  "chat": {"id": 999, "type": "private"}, "from": {"id": 999}}})
     after = client.get("/api/admin/logs?limit=50", headers=admin).json()
     assert [x for x in after if x["action"] == "Trial changed"] == [x for x in before if x["action"] == "Trial changed"]
+
+
+def test_overlapping_payment_waits_for_the_first_delivery(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from app.payments import stars
+
+    entered, finish_first = Event(), Event()
+    calls = []
+
+    def paid(db, payment, payer_id):
+        calls.append(payer_id)
+        if len(calls) == 1:
+            entered.set()
+            assert finish_first.wait(10)
+            raise RuntimeError("payment temporarily unavailable")
+        return True
+
+    monkeypatch.setattr(stars, "paid", paid)
+    update = {"update_id": 867400, "message": {"chat": {"id": 61}, "from": {"id": 61},
+                                               "successful_payment": {"invoice_payload": "tx:1"}}}
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(_bot, client, update)
+        try:
+            assert entered.wait(10)
+            assert _bot(client, update).status_code == 503
+        finally:
+            finish_first.set()
+        assert first.result(timeout=10).status_code == 500
+    assert _bot(client, update).status_code == 200
+    assert _bot(client, update).status_code == 200
+    assert calls == [61, 61]

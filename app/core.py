@@ -301,6 +301,8 @@ TEXTS: dict[str, dict[str, str]] = {
                           "en": "Your plan already has no device limit"},
     # Telegram shows these when it refuses a Stars payment (before taking money).
     "order_closed": {"ru": "Этот счёт уже оплачен или закрыт", "en": "This invoice is already paid or closed"},
+    "order_payer": {"ru": "Этот счёт создан для другого аккаунта. Откройте магазин со своего аккаунта.",
+                    "en": "This invoice belongs to another account. Open the shop from your own account."},
     "order_price": {"ru": "Цена изменилась — откройте заказ заново",
                     "en": "The price has changed, open the order again"},
     "order_old": {"ru": "Счёт устарел — откройте приложение, чтобы оплатить по актуальной цене",

@@ -66,6 +66,9 @@ def main(argv):
                 with open(path) as f:
                     cfg = json.load(f)
                 for ib in cfg["inbounds"]:
+                    if not 1 <= ib.get("port", 0) <= 65535:
+                        print("inbound port is required", file=sys.stderr)
+                        return 1
                     tag_users = s["users"].setdefault(ib["tag"], {})
                     for c in ib["settings"]["clients"]:
                         if c["email"] not in tag_users:

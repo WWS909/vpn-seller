@@ -239,6 +239,7 @@ class Transaction(Base):
     checkout_url = Column(Text, default="")
     ext_amount = Column(Float, default=0)            # the invoice in the gateway's own currency (Lave Pay: USD)
     external_id = Column(String(128), default="", index=True)
+    stars_charge_id = Column(Text, nullable=True)    # full Stars receipt when it exceeds the indexed reference
     status = Column(String(16), default="pending")   # pending | processing | success | failed
     error = Column(String(255), default="")
     created_at = Column(Integer, default=now)

@@ -5091,25 +5091,28 @@ function dismissCheckout(id){
   });
 }
 async function resumeCheckout(){
+  const attempt = stopPolling();
   if (!ME?.pending_checkout){
     await reload();
-    if (!API.live) return;
+    if (attempt !== checkoutAttempt || !API.live) return;
   }
   const pending = ME?.pending_checkout;
   if (pending){
     try {
       const r = await API.call("/api/app/order/" + pending.id);
+      if (attempt !== checkoutAttempt) return;
       if (r.status === "success"){ forgetCheckout(); await finished(r); return; }
       if (r.status === "paid" || r.status === "processing"){ waitFor(r, null, r.status === "paid"); return; }
       if (r.status === "pending" && r.pay){
-        if (r.pay.type === "invoice" && tg?.openInvoice)
-          tg.openInvoice(r.pay.link, () => waitFor(r, null, false));
+        if (r.pay.type === "invoice") openStars(r, null);
         else if (r.pay.type === "url") billSheet(r, "", null);
         else waitFor(r, null, false);
         return;
       }
+      if (r.checkout_message) toast(r.checkout_message);
       await reload();
-    } catch (e){ toast(apiError(e), "bad"); return; }
+    } catch (e){ if (attempt === checkoutAttempt) toast(apiError(e), "bad"); return; }
+    if (attempt !== checkoutAttempt) return;
   }
   const d = checkoutDraft();
   if (d){
@@ -5256,16 +5259,22 @@ async function applyPromo(){
   pick.promo = ($("promoIn").value || "").trim().toUpperCase();
   await requote(true); rememberCheckout();
 }
+let quoteRequest = 0;
 async function requote(loud){
-  if (!ME || !pick.promo){ pick.quote = null; drawSub(); return; }
+  const request = ++quoteRequest;
   const p = paidPlans().find(x => x.id === pick.planId);
+  const promo = pick.promo;
+  if (!ME || !p || !promo){ pick.quote = null; drawSub(); return; }
+  const current = () => request === quoteRequest && pick.planId === p.id && pick.promo === promo;
   const devs = p.devices ? Math.max(p.devices, pick.devices || p.devices) : 0;
   try {
     const q = await API.call("/api/app/quote", { method:"POST",
-      body:{ plan_id:p.id, devices:devs, promo:pick.promo }});
+      body:{ plan_id:p.id, devices:devs, promo }});
+    if (!current()) return;
     pick.quote = { ...q, plan:p.id, devices:devs };
     if (loud) toast(t(q.promo_applied === false ? "promoKept" : "promoOk"));
   } catch (e){
+    if (!current()) return;
     pick.quote = null;
     if (loud) toast(apiError(e), "bad");
     pick.promo = "";
@@ -5279,9 +5288,11 @@ async function order(body, title, after, trial){
   if (body.kind === "purchase" && ME.subscription_preparing) return toast(t("purchasePreparing"));
   if (salesPaused()) return toast(t("emSales"), "bad");
   if (!body.method) body.method = pick.method || "stars";
+  const attempt = stopPolling();
   const btn = $("payBtn"); if (btn) btn.disabled = true;
   try {
     const r = await API.call("/api/app/order", { method:"POST", body });
+    if (attempt !== checkoutAttempt) return;
     const pay = r.pay || {};
     if (body.kind === "purchase"){
       forgetCheckout();
@@ -5291,29 +5302,22 @@ async function order(body, title, after, trial){
     if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after); return; }
     // Paid from the balance, access is on its way (no server answered yet).
     if (pay.type === "paid"){ waitFor(r, after, true); return; }
-    if (pay.type === "invoice"){
-      if (!tg || !tg.openInvoice) return toast(t("starsOnlyTg"), "bad");
-      tg.openInvoice(pay.link, async status => {
-        if (status === "paid"){ waitFor(r, after, true); }
-        // Telegram sometimes reports "failed" or "pending" for a payment
-        // that went through (a slow network on the way back): the order
-        // itself is asked before anything is said.
-        else if (status === "failed" || status === "pending") checkStars(r, after, status);
-      });
-      return;
-    }
+    if (pay.type === "invoice"){ openStars(r, after); return; }
     billSheet(r, title, after);
-  } catch (e){ toast(apiError(e), "bad"); }
+  } catch (e){ if (attempt === checkoutAttempt) toast(apiError(e), "bad"); }
   finally { if (btn) btn.disabled = false; }
 }
 
 async function finished(r, after){
+  const attempt = checkoutAttempt;
   const was = !!(ME && ME.active);
   await reload();
-  for (let i = 0; i < 8 && !(ME && ME.active) && !after; i++){   // up to ~12 s for a slow server
+  for (let i = 0; i < 8 && attempt === checkoutAttempt && !(ME && ME.active) && !after; i++){   // up to ~12 s for a slow server
     await new Promise(ok => setTimeout(ok, 1500));
+    if (attempt !== checkoutAttempt) return;
     await reload();
   }
+  if (attempt !== checkoutAttempt) return;
   if (after) return after(r);
   closeSheet();
   go("home");
@@ -5412,7 +5416,17 @@ function doneHide(){
 
 /* A bill at an external page: the person goes to pay and comes back.
    The app asks the server about the order until it is closed. */
-let polling = null;
+let polling = null, checkoutAttempt = 0;
+
+function openStars(r, after){
+  if (!tg?.openInvoice) return toast(t("starsOnlyTg"), "bad");
+  const attempt = checkoutAttempt;
+  tg.openInvoice(r.pay.link, status => {
+    if (attempt !== checkoutAttempt) return;
+    if (status === "paid") waitFor(r, after, true);
+    else if (status === "failed" || status === "pending") checkStars(r, after, status);
+  });
+}
 function purchaseStatus(){
   return `<div class="purchase-status">${svg("i-shield", 20, 'aria-hidden="true"')}
     <div><h2>${esc(t("paymentReceived"))}</h2><p>${esc(t("purchasePreparing"))}</p></div></div>`;
@@ -5442,12 +5456,13 @@ function checkStars(r, after, status){
   openSheet(`<div class="bill">
     <h2>${esc(t("payChecking"))}</h2>
     <p class="wait" id="waitRow" role="status"><i></i>${esc(t("waiting"))}</p></div>`);
-  stopPolling();
+  const attempt = stopPolling();
   let n = 0;
   const tick = async () => {
     n++;
     let s = null;
     try { s = await API.call(`/api/app/order/${r.order_id}`); } catch (e) {}
+    if (attempt !== checkoutAttempt) return;
     if (s && (s.status === "success" || s.status === "paid")){ waitFor(r, after, true); return; }
     if (n < 12){ polling = setTimeout(tick, 2500); return; }
     polling = null;
@@ -5462,14 +5477,15 @@ function guardClose(on){
   try { on ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
 }
 function startPolling(r, after){
-  stopPolling();
+  const attempt = stopPolling();
   let n = 0, queued = false;
   const tick = async () => {
     n++;
     try {
       const s = await API.call(`/api/app/order/${r.order_id}`);
+      if (attempt !== checkoutAttempt) return;
       if (s.status === "success"){ stopPolling(); toast(t("paidOk")); await finished(r, after ? () => after(r, s) : null); return; }
-      if (["cancelled","failed","expired"].includes(s.status)){ stopPolling(); closeSheet(); await reload(); toast(t("orderCancelled"), "bad"); return; }
+      if (["cancelled","failed","expired"].includes(s.status)){ stopPolling(); closeSheet(); toast(t("orderCancelled"), "bad"); await reload(); return; }
       if (s.status === "paid" && !queued){
         // The money is in, no server took the customer yet: the server
         // grants it by itself, the person does not have to wait here.
@@ -5487,6 +5503,7 @@ function startPolling(r, after){
         if (s.kind === "purchase") await reload();
       }
     } catch (e) {}
+    if (attempt !== checkoutAttempt) return;
     // About half an hour of checking; the server keeps checking after that.
     if (n > 240){ stopPolling(); return; }
     polling = setTimeout(tick, queued ? 15000 : n < 20 ? 3000 : 8000);
@@ -5495,7 +5512,12 @@ function startPolling(r, after){
   polling = setTimeout(tick, 2500);
   onSheetClose = () => {};     // keep polling after the payment sheet closes
 }
-function stopPolling(){ if (polling){ clearTimeout(polling); polling = null; } guardClose(false); }
+function stopPolling(){
+  clearTimeout(polling);
+  polling = null;
+  guardClose(false);
+  return ++checkoutAttempt;
+}
 
 /* An admin stays inside Telegram and is signed in by its signature; anyone
    else gets the panel's login page in the browser. */

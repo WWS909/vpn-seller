@@ -1213,7 +1213,7 @@ def _tx_out(t: Transaction) -> dict:
             "username": t.user.username if t.user else "", "kind": t.kind,
             "plan_id": t.plan_id, "amount": t.amount, "currency": t.currency,
             "method": t.method, "gateway": t.gateway, "status": t.status,
-            "external_id": t.external_id, "error": t.error, "created_at": t.created_at,
+            "external_id": t.stars_charge_id or t.external_id, "error": t.error, "created_at": t.created_at,
             "paid_at": t.paid_at, "devices": t.devices, "qty": t.qty,
             "gb": t.gb or (t.bypass_gb if t.kind == "bypass" else 0)}
 
@@ -2017,13 +2017,15 @@ def diagnostics_run(db: Session = Depends(get_db), _=A):
 
 
 # ================================================================ look
-class StyleBody(BaseModel):
-    name: str = Field(min_length=1, max_length=64)
+class StyleParts(BaseModel):
     parts: dict[str, str]
 
 
-@router.post("/theme/styles")
-def save_style(body: StyleBody, db: Session = Depends(get_db), _=A):
+class StyleBody(StyleParts):
+    name: str = Field(min_length=1, max_length=64)
+
+
+def _checked_style(parts: dict[str, str]) -> str:
     from .. import theme
     allowed = {"preset": (*theme.PRESETS, "custom"), "surface": theme.SURFACES, "layout": theme.LAYOUTS,
                "font": (*theme.FONTS, "custom"), "buttons": theme.BUTTONS, "backdrop": theme.BACKDROPS,
@@ -2033,18 +2035,33 @@ def save_style(body: StyleBody, db: Session = Depends(get_db), _=A):
                "top": theme.TOPS, "mode": theme.MODES, "celebrate": theme.CELEBRATES,
                "splashKind": theme.SPLASHES, **theme.SPLASH_OPTS,
                **{k: ("0", "1") for k in ("homeLocations", "homeShortcuts", "haptics", "splash")}}
-    parts = body.parts
-    if (not body.name.strip() or set(parts) != set(allowed) | {"accent", "topColor", "fontCustom", "splash_color"}
+    if (set(parts) != set(allowed) | {"accent", "topColor", "fontCustom", "splash_color"}
             or any(parts[k] not in values for k, values in allowed.items())
             or (parts["splash_color"] not in ("style", "logo") and not theme.HEX.fullmatch(parts["splash_color"]))
             or not theme.HEX.fullmatch(parts["accent"])
             or (parts["topColor"] and not theme.HEX.fullmatch(parts["topColor"]))
             or (parts["fontCustom"] and not theme.custom_font(parts["fontCustom"]))):
         raise HTTPException(400, "invalid style")
-    row = SavedStyle(name=body.name.strip(), parts=json.dumps(parts))
+    return json.dumps(parts)
+
+
+@router.post("/theme/styles")
+def save_style(body: StyleBody, db: Session = Depends(get_db), _=A):
+    if not body.name.strip():
+        raise HTTPException(400, "invalid style name")
+    row = SavedStyle(name=body.name.strip(), parts=_checked_style(body.parts))
     db.add(row)
     db.commit()
-    return {"id": row.id, "name": row.name, "parts": parts}
+    return {"id": row.id, "name": row.name, "parts": body.parts, "source_count": 0}
+
+
+@router.put("/theme/styles/{style_id}")
+def replace_style(style_id: int, body: StyleParts, db: Session = Depends(get_db), _=A):
+    changed = db.query(SavedStyle).filter_by(id=style_id).update({"parts": _checked_style(body.parts)})
+    if not changed:
+        raise HTTPException(404, "style not found")
+    db.commit()
+    return {"ok": True}
 
 
 @router.delete("/theme/styles/{style_id}")
@@ -2064,7 +2081,10 @@ def theme_info(db: Session = Depends(get_db), _=A):
         th = theme.resolve(p["accent"], p["surface"])
         presets.append({"id": key, "name": p["name"], "accent": th["fill"], "surface": p["surface"],
                         "ground": th["s_ground"], "card": th["s_card"], "on": th["on_fill"]})
-    return {"saved_styles": [{"id": r.id, "name": r.name, "parts": json.loads(r.parts)}
+    usage = dict(db.query(Source.offer_style_id, func.count(Source.id))
+                 .filter(Source.offer_style_id > 0).group_by(Source.offer_style_id).all())
+    return {"saved_styles": [{"id": r.id, "name": r.name, "parts": json.loads(r.parts),
+                              "source_count": usage.get(r.id, 0)}
                        for r in db.query(SavedStyle).order_by(SavedStyle.id)], "presets": presets, "surfaces": {k: v["card"] for k, v in theme.SURFACES.items()},
             "current": theme.current(db), "logo": theme.logo_url(db),
             "look": theme.look(db),

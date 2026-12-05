@@ -45,7 +45,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 STATE_DIR = os.environ.get("BN_STATE_DIR", "/etc/vpn-seller-node")
 XRAY_BIN = os.environ.get("BN_XRAY_BIN", "/usr/local/bin/xray")
@@ -399,7 +399,9 @@ class Node:
                 for tag in TAGS:
                     clients = [user_obj(tag, e, users[(t, e)]) for (t, e) in new if t == tag]
                     if clients:
+                        key = "tcp" if tag == TAG_TCP else "xhttp"
                         add["inbounds"].append({"tag": tag, "protocol": "vless",
+                                                "port": self.state["inbounds"][key]["port"],
                                                 "settings": {"clients": clients, "decryption": "none"}})
                 fd, tmp = tempfile.mkstemp(suffix=".json")
                 try:
@@ -475,12 +477,12 @@ class Node:
 
     def poller(self) -> None:
         while True:
-            time.sleep(POLL)
             try:
                 self.poll()
             except Exception as e:  # noqa: BLE001 — the loop must live on
                 self.last_error = f"poll: {e}"
                 log("poll failed:", e)
+            time.sleep(POLL)
 
     # ---------------------------------------------------------- API
     def info(self) -> dict:

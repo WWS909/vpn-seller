@@ -3,6 +3,12 @@
 Each version is a `## X.Y.Z — date` heading with one change per "-" line.
 The shop reads this file to tell the owner what is new.
 
+## 1.14.0 — 2026-12-04
+- Update a saved design in the builder and see how many campaign links use it. Font previews load as you scroll.
+- Stars payments are matched to the buyer and the invoice amount. Overlapping deliveries can retry if the first attempt fails.
+- Expired checkouts are hidden. Late responses for an earlier invoice or promo code leave the current selection intact.
+- Node agent 1.1.1 checks Xray on startup and adds customers to Xray 26.11.9 without restarting it.
+
 ## 1.13.0 — 2026-12-01
 - Campaign links can open a selected plan with a saved shop design.
 - Admins can send themselves a preview, schedule a broadcast and cancel it before delivery.

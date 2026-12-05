@@ -83,7 +83,17 @@ def test_named_style_is_a_copy_of_the_parts(client, admin):
     config_url = "/api/app/config?source=" + source["code"]
     offer = client.get(config_url).json()["source_offer"]
     assert offer["plan_id"] == plan["id"] and offer["look"]["attrs"]["buttons"] == "stitch"
+    parts["buttons"] = "spine"
+    edit_url = path + "/styles/" + str(style_id)
+    assert client.put(edit_url, json={"parts": parts}).status_code in (401, 403)
+    assert client.put(edit_url, headers=admin, json={"parts": parts}).status_code == 200
+    updated = client.get(path, headers=admin).json()
+    assert updated["saved_styles"] == [{"id": style_id, "name": "BRIDGE", "parts": parts, "source_count": 1}]
+    assert updated["look"] == original
+    assert client.get(config_url).json()["source_offer"]["look"]["attrs"]["buttons"] == "spine"
     parts["buttons"] = "unknown"
+    assert client.put(edit_url, headers=admin, json={"parts": parts}).status_code == 400
+    assert client.get(config_url).json()["source_offer"]["look"]["attrs"]["buttons"] == "spine"
     assert client.post(path + "/styles", headers=admin, json={"name": "X", "parts": parts}).status_code == 400
     assert client.delete(path + "/styles/" + str(created.json()["id"]), headers=admin).status_code == 200
     assert not client.get(path, headers=admin).json()["saved_styles"]

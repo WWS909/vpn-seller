@@ -149,11 +149,20 @@ def test_bot_start_with_gift_passes_the_code_to_the_app(client):
     assert button["web_app"]["url"].endswith("/app?gift=ABCD2345")
 
 
+def test_unavailable_payment_method_does_not_open_a_stars_invoice(client, db):
+    from app.models import Transaction
+    plan = client.get("/api/app/config").json()["plans"][0]
+    response = client.post("/api/app/order", headers=tg(58301), json={"plan_id": plan["id"], "method": "gone"})
+    assert response.status_code == 400
+    assert not db.query(Transaction).count()
+    assert not Fake.sent("createInvoiceLink")
+
+
 def test_stars_pre_checkout_checks_the_amount(client):
     plan = client.get("/api/app/config").json()["plans"][0]
     order = client.post("/api/app/order", json={"plan_id": plan["id"], "method": "stars"},
                         headers=tg(58)).json()
-    q = {"id": "q1", "invoice_payload": f"tx:{order['order_id']}", "currency": "XTR",
+    q = {"id": "q1", "from": {"id": 58}, "invoice_payload": f"tx:{order['order_id']}", "currency": "XTR",
          "total_amount": 1}
     _bot(client, {"pre_checkout_query": q})
     ans = Fake.sent("answerPreCheckoutQuery")[-1]
@@ -324,6 +333,8 @@ def test_old_database_gets_new_columns(tmp_path):
     from sqlalchemy import create_engine, inspect
     path = tmp_path / "old.db"
     con = sqlite3.connect(path)
+    con.execute("create table transactions (id integer primary key, external_id varchar(128))")
+    con.execute("insert into transactions(external_id) values ('previous-charge')")
     con.execute("create table gifts (id integer primary key, code varchar(16))")
     con.execute("insert into gifts(code) values ('ABCD-EFGH')")
     con.commit()
@@ -337,6 +348,8 @@ def test_old_database_gets_new_columns(tmp_path):
     assert migrate.run(engine) == []          # idempotent
     row = sqlite3.connect(path).execute("select code, amount from gifts").fetchone()
     assert row == ("ABCD-EFGH", 0)
+    with sqlite3.connect(path) as old:
+        assert old.execute("select external_id, stars_charge_id from transactions").fetchone() == ("previous-charge", None)
 
 
 def test_platega_callback_needs_merchant_credentials(client, env, monkeypatch, db):

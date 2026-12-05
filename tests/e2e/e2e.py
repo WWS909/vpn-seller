@@ -321,6 +321,7 @@ def main() -> int:
             uid = int(time.time()) % 1_000_000 + 7_000_000
             run_clean_start(browser, base, http, adm, uid, shots)
             run_app(browser, base, http, adm, uid, shots)
+            run_checkout_retries(browser, base, uid + 78)
             run_admin(browser, base, uid, shots)
             run_receipts(browser, base, Path(tmp) / "e2e.db", shots)
             run_extras(browser, base, http, adm, uid, shots)
@@ -441,9 +442,8 @@ def run_app(browser, base, http, adm, uid, shots):
     check("brand comes from the server", page.text_content("#brandName") == "Orbit VPN")
     check("no subscription yet", "Нет подписки" in page.text_content("#stateTxt"))
     check("locations tile counts real servers", page.text_content("#tLoc") == "2")
-    check("Telegram main button offers a plan",
-          page.evaluate("window.__mb.visible && window.__mb.text.startsWith('Выбрать подписку')"),
-          page.evaluate("window.__mb.text"))
+    check("home offers a plan inside the app", page.locator(".hero button", has_text="Выбрать подписку").is_visible()
+          and not page.evaluate("window.__mb.visible"))
     shot(page, shots, "01-home-new-ru-dark")
 
     page.click(".nav button:nth-child(2)")
@@ -489,7 +489,7 @@ def run_app(browser, base, http, adm, uid, shots):
     hook = {"X-Telegram-Bot-Api-Secret-Token": notify.webhook_secret()}
     stars = [c for m, c in TG.calls if m == "createInvoiceLink"][-1]["prices"][0]["amount"]
     http.post("/api/bot/webhook", headers=hook, json={"pre_checkout_query": {
-        "id": "q", "invoice_payload": f"tx:{order_id}", "currency": "XTR", "total_amount": stars}})
+        "id": "q", "from": {"id": uid}, "invoice_payload": f"tx:{order_id}", "currency": "XTR", "total_amount": stars}})
     ans = [c for m, c in TG.calls if m == "answerPreCheckoutQuery"][-1]
     check("pre-checkout accepted", ans["ok"] is True)
     http.post("/api/bot/webhook", headers=hook, json={"message": {
@@ -511,8 +511,8 @@ def run_app(browser, base, http, adm, uid, shots):
               for m, c in TG.calls))
     shot(page, shots, "05-home-active-ru-dark")
 
-    # ---- connect: the subscription link really contains both servers
-    page.click(".hero .btn.pri")
+    # First-time buyers land directly in the setup sheet.
+    page.wait_for_selector("#sheet.on #connBody")
     page.wait_for_timeout(400)
     shot(page, shots, "06-connect")
     sub_url = page.evaluate("ME.sub_url")
@@ -681,6 +681,51 @@ def run_app(browser, base, http, adm, uid, shots):
     fresh.context.close()
 
 
+def run_checkout_retries(browser, base, uid):
+    page, errors = new_page(browser, base, uid)
+    # Delay only the old order. The new sheet must survive its late response.
+    page.evaluate("""() => {
+        const original = API.call.bind(API);
+        API.call = (path, ...args) => path === '/api/app/order/901'
+            ? new Promise(resolve => window.finishOld = resolve) : original(path, ...args);
+        waitFor({order_id:901}, null, false);
+    }""")
+    page.wait_for_function("typeof window.finishOld === 'function'")
+    page.evaluate("""() => {
+        waitFor({order_id:902}, null, false);
+        window.finishOld({status:'cancelled'});
+    }""")
+    page.wait_for_selector('#sheet.on .bill[data-order-id="902"]')
+    check("late cancellation leaves the new bill open", page.locator('#sheet.on .bill[data-order-id="902"]').count() == 1)
+    page.evaluate("stopPolling()")
+    # Re-open an invoice saved by the backend, then cancel in Telegram.
+    page.evaluate("""async () => {
+        ME.pending_checkout = {id:903};
+        API.call = async () => ({status:'pending', order_id:903, pay:{type:'invoice', link:'https://t.me/test'}});
+        closeSheet();
+        await resumeCheckout();
+        window.__invoiceCb('cancelled');
+    }""")
+    check("cancelling a resumed Stars invoice leaves no payment spinner", not page.locator("#sheet.on .bill").count())
+    # A slow error for an old code must not erase the new code or its price.
+    result = page.evaluate("""async () => {
+        const plan = paidPlans()[0];
+        pick.planId = plan.id; pick.promo = 'FIRST';
+        let rejectFirst;
+        API.call = () => new Promise((resolve, reject) => rejectFirst = reject);
+        const first = requote();
+        pick.promo = 'SECOND';
+        API.call = async () => ({amount:12, promo:'SECOND'});
+        await requote();
+        rejectFirst(new Error('old code'));
+        await first;
+        return [pick.promo, pick.quote?.amount];
+    }""")
+    check("latest promo and its price survive a delayed error", result == ["SECOND", 12], str(result))
+    check("no JS errors when switching checkouts", not errors, "; ".join(errors))
+    page.context.close()
+
+
 def run_admin(browser, base, uid, shots):
     print("Admin panel")
     ctx = with_cdn(browser.new_context(viewport={"width": 1400, "height": 900}, device_scale_factor=1,
@@ -719,7 +764,7 @@ def run_admin(browser, base, uid, shots):
     page.evaluate("closeAll()")
 
     if os.getenv("MARZBAN_TEST_URL"):
-        page.click("#tbRight .btn")                             # add server
+        page.click("#tbRight button[onclick='serverModal()']")
         page.wait_for_selector("#sKind")
         page.click("#sKind button[data-k=marzban]")
         check("Marzban form hides the API token and sub URL", page.is_hidden("#fToken") and page.is_hidden("#fSub"))
@@ -1191,6 +1236,12 @@ def run_look(browser, base, uid, shots):
     from app import theme as _theme
     check(f"{len(_theme.PRESETS)} colour shortcuts", page.locator("#themeGrid .dot").count() == len(_theme.PRESETS))
     check("no style gallery", page.locator("#styleGrid").count() == 0)
+    check("offscreen font previews are deferred",
+          page.locator("link[data-font]").count() < page.locator("[data-sample-font]").count())
+    sample = page.locator("[data-sample-font]").last
+    sample.scroll_into_view_if_needed()
+    page.wait_for_selector('link[data-font="' + sample.get_attribute("data-sample-font") + '"]', state="attached")
+    check("visible font preview has a stylesheet", True)
     page.fill("#accHex", "#12AB34")
     page.wait_for_timeout(200)
     check("a hand-typed colour leaves the shortcuts", page.locator("#themeGrid .dot.on").count() == 0)
@@ -1198,6 +1249,18 @@ def run_look(browser, base, uid, shots):
     check("a shortcut fills in accent and background",
           page.input_value("#accHex").upper() == "#4DA3FF" and page.input_value("#sfIn") == "midnight",
           page.input_value("#accHex") + " " + page.input_value("#sfIn"))
+    page.fill("#styleName", "Ocean")
+    page.click("button[onclick^='rememberStyle']")
+    page.click("#styleList button[onclick^='restoreStyle']")
+    page.click("#themeGrid .dot:nth-child(4)")
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response(lambda r: "/theme/styles/" in r.url and r.request.method == "PUT") as saved:
+        page.click("#updateStyle")
+    check("the saved style updates in place", saved.value.status == 200 and page.locator("#styleList .rowtg").count() == 1)
+    if shots:
+        page.locator(".card:has(#styleList)").screenshot(path=shots / "27-saved-style.png")
+    page.click("#undoStyle")
+    check("undo restores the shop design", page.input_value("#accHex").upper() == "#4DA3FF")
     logo = Path(tempfile.mkdtemp()) / "logo.png"
     make_logo(logo)
     page.set_input_files("#logoIn", str(logo))
@@ -1291,7 +1354,7 @@ def run_growth(browser, base, http, adm, shots):
     actx, admin, aerr = admin_page(browser, base, shots)
     admin.goto(base + "/admin#servers")
     admin.wait_for_selector(".srv")
-    admin.click("#tbRight .btn")
+    admin.click("#tbRight button[onclick='serverModal()']")
     admin.wait_for_selector("#sKind")
     admin.click("#sKind button[data-k=remnawave]")
     check("Remnawave form: token shown, sub URL hidden", admin.is_visible("#fToken") and admin.is_hidden("#fSub"))
@@ -1316,8 +1379,8 @@ def run_growth(browser, base, http, adm, shots):
     page.wait_for_timeout(300)
     page.evaluate("setPlan(CFG.plans.find(p => p.days === 30 && !p.is_trial).id)")
     page.wait_for_timeout(200)
-    check("no auto-renewal anywhere", page.locator(".renew, .sw").count() == 0
-          and "Автосписаний нет" in page.text_content(".fine"))
+    check("checkout explains manual renewal", page.locator("#subBody .renew, #subBody .sw").count() == 0
+          and page.locator("#subBody .fine", has_text="Без автопродления").is_visible())
     page.click("#payBtn")
     page.wait_for_function("window.__invoices.length === 1", timeout=10000)
     inv = [c for m, c in TG.calls if m == "createInvoiceLink"][-1]

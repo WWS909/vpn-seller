@@ -175,6 +175,8 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     latest_purchase = (db.query(func.max(Transaction.id)).filter_by(user_id=user.id, kind="purchase", status="success").scalar() or 0)
     pending = (db.query(Transaction).filter(Transaction.user_id == user.id, Transaction.kind == "purchase",
                Transaction.id > latest_purchase, Transaction.status == "pending", Transaction.checkout_url != "").order_by(Transaction.id.desc()).first())
+    if pending and billing.stale_reason(db, pending):
+        pending = None
     from .. import team
     is_admin = user.tg_id in env.admin_telegram_ids or team.member(db, user.tg_id) is not None
     link_rule = core.get(db, "admin_link")
@@ -340,8 +342,9 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
         fail(user, "channel_trial", 403)
     # the usual four, and a second card / crypto gateway by its name; an
     # unconfigured one is refused further on ("method_unavailable")
-    method = body.method if body.method in {m["id"] for m in payments.methods()} | {
-        "stars", "card", "crypto", "balance"} else "stars"
+    method = body.method
+    if method not in {"stars", "card", "crypto", "balance"} and method not in {m["id"] for m in payments.methods()}:
+        fail(user, "method_unavailable")
     if method == "balance" and core.get(db, "ref_balance_pay") != "1":
         fail(user, "balance_off")
     try:
@@ -375,9 +378,13 @@ def order_status(order_id: int, tg: dict = Depends(tg_user), db: Session = Depen
         db.refresh(tx)
     out = {"order_id": tx.id, "status": tx.status, "kind": tx.kind}
     if tx.checkout_url and tx.status == "pending":
-        out.update(amount=tx.amount, currency=tx.currency, pay=(
-            {"type": "invoice", "link": tx.checkout_url} if tx.method == "stars" else
-            {"type": "url", "url": tx.checkout_url, "telegram": tx.checkout_url.startswith("https://t.me/")}))
+        reason = billing.stale_reason(db, tx)
+        if reason:
+            out["checkout_message"] = core.t(user.lang or env.default_lang, reason)
+        else:
+            out.update(amount=tx.amount, currency=tx.currency, pay=(
+                {"type": "invoice", "link": tx.checkout_url} if tx.method == "stars" else
+                {"type": "url", "url": tx.checkout_url, "telegram": tx.checkout_url.startswith("https://t.me/")}))
     gift = billing.gift_of_order(db, tx) if tx.kind == "gift" and tx.status == "success" else None
     if gift:
         out["gift"] = {"code": gift.code, "link": billing.gift_link(gift.code)}

@@ -45,8 +45,12 @@ async def webhook(request: Request, db: Session = Depends(get_db),
     # Telegram delivers an update again when the answer was slow or not 200.
     # An update already done (or being done right now) is not done twice:
     # "+30 days" pressed once must add 30 days once.
-    if isinstance(uid, int) and not _claim(uid):
-        return {"ok": True}
+    if isinstance(uid, int):
+        claim = _claim(uid)
+        if claim == "busy" and (upd.get("message") or {}).get("successful_payment"):
+            raise HTTPException(503, "payment is still being processed")
+        if claim != "claimed":
+            return {"ok": True}
     done = False
     try:
         # Panels and the Bot API are called synchronously: off the event loop.
@@ -65,12 +69,14 @@ _busy: set[int] = set()
 _seen_lock = threading.Lock()
 
 
-def _claim(uid: int) -> bool:
+def _claim(uid: int) -> str:
     with _seen_lock:
-        if uid in _seen or uid in _busy:
-            return False
+        if uid in _seen:
+            return "done"
+        if uid in _busy:
+            return "busy"
         _busy.add(uid)
-        return True
+        return "claimed"
 
 
 def _release(uid: int, done: bool) -> None:
@@ -131,7 +137,7 @@ def _handle(db: Session, upd: dict) -> None:
     # Step 2: the money is in.
     if msg.get("successful_payment"):
         try:
-            stars.paid(db, msg["successful_payment"])
+            stars.paid(db, msg["successful_payment"], (msg.get("from") or {}).get("id"))
         except access.AccessError:
             # Telegram does not repeat this update, but the order is parked
             # as "paid" and the retry job grants it once a server answers.

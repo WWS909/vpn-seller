@@ -67,7 +67,7 @@ def _pre(client, db, tx_id):
     _upd[0] += 1
     Fake.calls.clear()
     upd = {"update_id": _upd[0], "pre_checkout_query": {
-        "id": f"pq{_upd[0]}", "from": {"id": 1, "language_code": "ru"}, "currency": "XTR",
+        "id": f"pq{_upd[0]}", "from": {"id": tx.user.tg_id, "language_code": "ru"}, "currency": "XTR",
         "total_amount": tx.stars, "invoice_payload": f"tx:{tx_id}"}}
     assert _bot(client, upd).status_code == 200
     return Fake.sent("answerPreCheckoutQuery")[-1]
@@ -212,17 +212,19 @@ def test_no_extra_devices_for_an_unlimited_plan(client, admin, db, server):
 
 
 # ---------------------------------------------------------------- one invoice, two charges
-def test_second_charge_for_the_same_invoice_is_given_back(client, admin, db, server):
+@pytest.mark.parametrize("prefix", ["", "x" * 140])
+def test_second_charge_for_the_same_invoice_is_given_back(client, admin, db, server, prefix):
     o = _order(client, 7401, plan_id=_plan(client)["id"], method="stars")
-    assert _pay(client, db, o["order_id"], 7401, charge="first").status == "success"
+    assert _pay(client, db, o["order_id"], 7401, charge=prefix + "first").status == "success"
+    assert client.get("/api/admin/orders", headers=admin).json()["items"][0]["external_id"] == prefix + "first"
     days = _days_left(_user(db, 7401))
     Fake.calls.clear()
-    _pay(client, db, o["order_id"], 7401, charge="second")               # opened on two phones
+    _pay(client, db, o["order_id"], 7401, charge=prefix + "second")               # opened on two phones
     refunds = Fake.sent("refundStarPayment")
-    assert refunds and refunds[0]["telegram_payment_charge_id"] == "second"
+    assert refunds and refunds[0]["telegram_payment_charge_id"] == prefix + "second"
     assert _days_left(_user(db, 7401)) == days                           # granted once
     Fake.calls.clear()
-    _pay(client, db, o["order_id"], 7401, charge="first")                # Telegram repeating itself
+    _pay(client, db, o["order_id"], 7401, charge=prefix + "first")                # Telegram repeating itself
     assert not Fake.sent("refundStarPayment")
 
 
@@ -389,3 +391,55 @@ def test_traffic_job_does_not_undo_a_pack_bought_meanwhile(client, admin, db, se
     pushed.clear()
     access.collect_traffic(db)
     assert pushed[-1] == (True, 20 * GB)                  # unblocked with the new limit
+
+
+def test_stars_invoice_matches_payer_currency_amount_and_gateway(client, db, server):
+    from app.models import Log, Transaction
+    from app.payments import stars
+
+    owner = 7381
+    order = _order(client, owner, plan_id=_plan(client)["id"], method="stars")
+    tx = db.get(Transaction, order["order_id"])
+    valid = {"invoice_payload": f"tx:{tx.id}", "currency": "XTR", "total_amount": tx.stars,
+             "telegram_payment_charge_id": "matched-charge"}
+    for payer, changes in [(owner + 1, {}), (owner, {"currency": "RUB"}),
+                           (owner, {"total_amount": tx.stars + 1}), (owner, {"total_amount": str(tx.stars)})]:
+        payment = {**valid, **changes}
+        ok, message = stars.pre_checkout(db, {**payment, "from": {"id": payer, "language_code": "en"}})
+        assert not ok and message
+        if payer != owner:
+            assert "another account" in message
+        assert stars.paid(db, payment, payer) is False
+
+    tx.gateway = "test"
+    db.commit()
+    assert not stars.pre_checkout(db, {**valid, "from": {"id": owner}})[0]
+    assert not stars.paid(db, valid, owner)
+    tx.gateway = "stars"
+    db.commit()
+    assert not stars.paid(db, {**valid, "telegram_payment_charge_id": ""}, owner)
+    db.refresh(tx)
+    assert tx.status == "pending" and not tx.external_id and not tx.money_at
+    assert db.query(Log).filter_by(action="Stars payment does not match an order").count() == 6
+    assert stars.pre_checkout(db, {**valid, "from": {"id": owner}})[0]
+    assert _pay(client, db, tx.id, owner, valid["telegram_payment_charge_id"]).status == "success"
+
+
+def test_invalid_stars_payloads_have_no_order(db):
+    from app.payments import stars
+    for payload in [None, {}, "", "tx:", "tx:+1", "tx:²", "tx:０", "tx:0", f"tx:{2**63}", "tx:" + "1" * 1000]:
+        assert stars.order_from_payload(db, payload) is None
+
+
+def test_stale_checkout_hidden_but_late_payment_still_honoured(client, db, server):
+    from app.models import Transaction
+    owner = 83017
+    order = _order(client, owner, plan_id=_plan(client)["id"], method="stars")
+    tx = db.get(Transaction, order["order_id"])
+    tx.created_at -= 60 * 86400
+    db.commit()
+    assert client.get("/api/app/me", headers=tg(owner)).json()["pending_checkout"] is None
+    status = client.get(f"/api/app/order/{tx.id}", headers=tg(owner)).json()
+    assert status["status"] == "pending" and status["checkout_message"] and "pay" not in status
+    paid = _pay(client, db, tx.id, owner, "late-charge")
+    assert paid.money_at > 0 and paid.external_id == "late-charge" and paid.status == "success"
