@@ -1,0 +1,25 @@
+{
+  "format": "vpn-seller-theme",
+  "version": 1,
+  "name": "Orbit",
+  "parts": {
+    "preset": "violet",
+    "mode": "dark",
+    "layout": "cosmos",
+    "art": "planet",
+    "icons": "ring",
+    "navbar": "beam",
+    "cards": "solid",
+    "backdrop": "plain",
+    "radius": "round",
+    "home": "classic",
+    "buttons": "auto",
+    "top": "auto",
+    "motion": "calm",
+    "effect": "none",
+    "enter": "rise",
+    "font": "golos",
+    "homeLocations": "1",
+    "homeShortcuts": "1"
+  }
+}

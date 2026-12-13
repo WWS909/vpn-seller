@@ -1,6 +1,6 @@
 # VPN Seller guide
 
-[Project home](../README.en.md) · [Русский](guide.md) · [Gallery](../README.en.md#gallery)
+[Project home](../README.en.md) · [Русский](guide.md) · [Gallery](gallery.en.md) · [JSON themes](../README.en.md#six-downloadable-themes)
 
 ## Sections
 
@@ -73,6 +73,8 @@ Caddy obtains the certificate by itself. Open your bot and send `/start` — the
 
 ## Sharing themes
 
+Start with one of the [six illustrated examples](../README.en.md#six-downloadable-themes) in `docs/themes`. Open the JSON file on GitHub and choose **Download raw file** or copy its contents.
+
 Open **Look → Theme files**. Choose **Export** to get the current settings, or copy **AI prompt** to an assistant of your choice. The shop does not send anything to an AI service. Import a UTF-8 JSON file up to 32 KB or paste the response. Review the changes, then select **Preview theme**. Undo restores your previous draft. Store a copy under My styles or press **Save** to publish the design.
 
 A partial theme keeps unspecified settings. Export a full theme to share the design. Shop details, links, prices and uploaded media stay with each shop. Raw CSS, HTML and scripts are unsupported.
@@ -132,7 +134,7 @@ A review expires in ten minutes. Records with a changed expiry, block state or t
 - **Launch tab**: required steps (bot, server, plans, payments, documents, trying it as a customer) and recommended ones (name, logo, trial, seller, bot description, your own FAQ, referrals, warm-up, domain, backups). Ticks come only from facts.
 - Admin panel: overview with revenue and problems, **analytics** (funnel "came → opened → trial → connected → paid → renewed", revenue by payment method and plan, churn, LTV), orders, plans, promo codes, gifts, users, broadcasts, reviews, servers, look, settings, log. Works on a phone too.
 - **Run it from Telegram**: commands and buttons in the bot itself, and the whole panel opens inside Telegram without a password — Telegram's signature identifies the admin.
-- **Your own look**: built from parts — logo, colour, background, font, icons, cards, animations, opening screen; no finished themes. Text colours are adjusted automatically to stay readable.
+- **Store design.** Import a JSON theme or customise the logo, palette, background, font, icons, cards, animations and opening screen individually.
 - **Free trial**: days, devices and traffic — one card under Plans, or `/trial 7` in the bot.
 - **Customer warm-up**: a sale on every plan, system notices (subscription ends soon, has ended, trial ends, no purchase after the first visit, traffic runs low) and your own campaigns by segment. Everything with a discount is off until you turn it on.
 - **Referrals, your choice**: subscription days or money — a share of friends' payments on a balance. The balance is withdrawn by request (card, SBP, crypto — you set the methods and close requests in the panel or with a button in the bot) or spent on one's own subscription. A captcha against farms, a top of inviters.
@@ -186,7 +188,7 @@ A review expires in ten minutes. Records with a changed expiry, block state or t
 | cisPay | Shop ID and secret key (cards, SBP) |
 | Lave Pay (Laveshka, crypto and SBP) | API key, webhook secret, USD rate |
 
-Cards go through one gateway of your choice (`CARD_GATEWAY`). Users only see the methods that are configured.
+List multiple gateways with commas, for example `CARD_GATEWAY=yookassa,platega` and `CRYPTO_GATEWAY=cryptobot,heleket`. The store displays configured providers in the order listed. An empty `CRYPTO_GATEWAY` picks the first configured crypto gateway. Set it to `off` to disable crypto payments.
 
 ## How it works
 
@@ -276,6 +278,8 @@ When no panel answers (a restart, an outage), the subscription answers 503 inste
 
 ## Support in the bot
 
+[Operator screens and roles](gallery.en.md#customers-and-staff) · [Handling support requests](../README.en.md#support-and-staff)
+
 Questions from the app's Support section and from the bot go to every admin in `ADMIN_TELEGRAM_IDS` — with the name, ID, subscription and a "Customer card" button. Photos, files and voice messages are passed on as they are. To answer, just **reply to that message** in the bot — the customer gets the answer from the bot and sees it in the app. The whole conversation is in the panel → Support, where you can answer too; waiting threads are marked and shown in the bot's `/admin` menu.
 
 **Plain messages to the bot are not requests.** The bot answers them once a minute: "messages are not read here" and two buttons — Open (the app) and "Write to support". Only after that button or the `/support` command do messages go to support: the chat stays open 30 minutes after the customer's last message and 12 hours after support answers (the customer can just reply). Closing the thread in the panel closes the chat in the bot too.
@@ -290,7 +294,7 @@ Panel → Analytics: a funnel of the customers who came in 7/30/90/365 days (cam
 
 The easiest way is the menu on the server: `vpn-seller` → Payment methods — it asks for the keys, writes them to `.env`, restarts the shop and shows the notification URL for the gateway's dashboard. By hand — the variables below in `.env`, then `vpn-seller update`.
 
-Set the notification URL in the gateway's dashboard (they are also listed in Admin → Settings):
+Enter the notification URL in your provider dashboard. Replace `DOMAIN` with the domain of your store.
 
 | Gateway | Notification URL | Variables |
 |---|---|---|
@@ -310,9 +314,9 @@ Set the notification URL in the gateway's dashboard (they are also listed in Adm
 | cisPay | `https://DOMAIN/api/pay/cispay` | `CARD_GATEWAY=cispay`, `CISPAY_SHOP_ID`, `CISPAY_API_KEY` |
 | Lave Pay | `https://DOMAIN/api/pay/lavepay` | `CRYPTO_GATEWAY=lavepay`, `LAVEPAY_API_KEY`, `LAVEPAY_WEBHOOK_SECRET`, `LAVEPAY_RUB_PER_USD` |
 
-Every notification is verified — by signature, by the gateway's IP list, or by re-fetching the payment status from its API. A forged webhook request cannot mark an order as paid.
+Depending on the gateway, the store checks a signature, verifies the sender address or requests the current payment status from the provider.
 
-If a notification never arrives (a wrong URL, an outage at the gateway), the service itself asks YooKassa, CryptoBot, Platega, PayPalych, Lava and Heleket about unpaid orders from the last three hours — the customer gets access in that case too.
+If a notification is delayed, a background job checks up to 100 recent pending orders at supported gateways. Orders must have an external ID and be between one minute and three hours old. Some providers require an additional API key. Check the order status before granting access manually.
 
 ### «Мой налог» receipts (Russian self-employed)
 
@@ -350,7 +354,7 @@ Everything done from the bot goes to the panel's log with your Telegram ID.
 
 Admin → Look. On the right is **the real app in a phone frame**: every change shows at once, before saving. Buttons under it switch dark/light, a subscribed/new customer, and replay the opening screen and the purchase moment.
 
-- **A constructor, no finished themes** — the look is built from parts, each chosen on its own: colour and dark background, font, corners, icons, cards, background, animations, opening screen. Any part goes with any other — pixel icons on the winter background, say. Below are the special parts; turn them on one by one or together.
+- **The editor** lets you start from scratch or customise a [sample theme](../README.en.md#six-downloadable-themes). Switch between light and dark modes and preview the home screen as a new or existing customer.
 - **Glass** (Glass cards, 3D icons, the Orbs background): light-blue orbs behind frosted see-through cards, light running round the main card's edge, a sheen across the glass, a flowing main button, cards that light up and lean a little under the finger. The icons are an own set of colour 3D drawings that pop in, float, and have small habits (the star sparkles, the gift wiggles). Glass cards (the Cards setting) and 3D icons work with any other colour too; the admin panel stays as it was, only in the style's colour.
 - **Neon** (Neon icons and cards, the Night city background) — glowing glass icons, a deep indigo background with city lights, a neon grid floor running toward you and sparks. Cards have a neon edge in the colour of their icon; the main card's edge flows through all colours. Titles and icons switch on with a flicker like a neon tube, a pool of light breathes under list icons. In the light scheme the icons sit in dark sockets like app icons. The icons are pictures in `web/icons/neon` — replace them with your own (WebP with a transparent background).
 - **Pixel** (Pixel icons and cards, the Retro sunset background, the Tiny5 font) — an old game console screen. At the top of every screen, a pixel sun in sunset bands with slits running down and a cloud drifting past; the scene scrolls away with the page, with square stars and scanlines behind. Windows have cut pixel corners, a bevel and a hard shadow; buttons are arcade buttons that sink into their shadow when pressed. Icons are an own set of 26 pixel drawings (16×16), sitting in inventory slots in lists; the small signs (arrows, cross, plus and minus, the header shield, the purchase check) are pixel too. Fonts: Tiny5 (pixel, with a proper Cyrillic) for headings, numbers and buttons, JetBrains Mono for text. The traffic meter is a health bar of blocks, the main card and the sheets have a running striped marquee. Everything moves in frames: a screen is drawn in from the top, icons pop in one by one, the coin spins, the star blinks, the menu cursor jumps to the tab. The light scheme is cream paper and ink. Font and icon sizes keep every pixel sharp on 2× and 3× screens. Pixel icons, Pixel cards and the Retro sunset background work on their own too, with any colour. One click and the whole app is in one colour. Change any part below and the style becomes Custom.
@@ -452,6 +456,8 @@ sudo vpn-seller restore /path/backup-….zip
 ```
 
 ## Updating
+
+> Version 1.0.0 starts a new Git history on `main`. The regular updater cannot migrate an earlier 1.17.x installation. Back up the database and configuration files and verify recovery in a separate installation first.
 
 The default update source is the `main` branch of `WWS909/vpn-seller`. Set `UPDATE_REPO` in `.env` for a separate fork. Use the same source for installation and updates.
 

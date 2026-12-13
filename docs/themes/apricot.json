@@ -1,0 +1,25 @@
+{
+  "format": "vpn-seller-theme",
+  "version": 1,
+  "name": "Apricot",
+  "parts": {
+    "preset": "sunset",
+    "mode": "light",
+    "layout": "ticket",
+    "art": "none",
+    "icons": "regular",
+    "navbar": "auto",
+    "cards": "solid",
+    "backdrop": "plain",
+    "radius": "normal",
+    "home": "classic",
+    "buttons": "auto",
+    "top": "auto",
+    "motion": "calm",
+    "effect": "none",
+    "enter": "rise",
+    "font": "golos",
+    "homeLocations": "1",
+    "homeShortcuts": "1"
+  }
+}

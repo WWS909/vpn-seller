@@ -1,0 +1,25 @@
+{
+  "format": "vpn-seller-theme",
+  "version": 1,
+  "name": "Console",
+  "parts": {
+    "preset": "neon",
+    "mode": "dark",
+    "layout": "terminal",
+    "art": "none",
+    "icons": "pixel",
+    "navbar": "auto",
+    "cards": "solid",
+    "backdrop": "plain",
+    "radius": "sharp",
+    "home": "classic",
+    "buttons": "auto",
+    "top": "auto",
+    "motion": "calm",
+    "effect": "none",
+    "enter": "rise",
+    "font": "golos",
+    "homeLocations": "1",
+    "homeShortcuts": "1"
+  }
+}
