@@ -9,6 +9,7 @@ from /admin without a password (the Telegram signature proves who it is).
 
 Commands
   /admin            menu with buttons and the panel
+  /theme            preview, apply or undo a mini app theme
   /stats            sales and state
   /report           the last 24 hours (the evening message, on demand)
   /user <id|@name>  a customer's card with actions
@@ -93,7 +94,7 @@ T = {
         "a_never": "Не покупали ({n})", "b_cancel": "Отмена",
         "cast_started": "Рассылка запущена: {n} получателей. Итог придёт в журнал панели.",
         "cast_cancelled": "Рассылка отменена.", "cast_gone": "Эта рассылка уже неактуальна.",
-        "help": ("<b>Команды администратора</b>\n\n/admin — меню и панель\n/stats — статистика\n/report — итоги за сутки\n"
+        "help": ("<b>Команды администратора</b>\n\n/admin — меню и панель\n/theme — загрузка и просмотр тем\n/stats — статистика\n/report — итоги за сутки\n"
                  "/user 123456789 — карточка клиента\n/give 123456789 30 — добавить дни\n/servers — серверы\n"
                  "/orders — заказы\n/trial 3 — пробный период (off — выключить)\n/promo — промокоды\n"
                  "/broadcast текст — рассылка\n/sale 25 3 — распродажа −25% на три дня (off — выключить)\n/backup — резервная копия базы\n"
@@ -172,7 +173,7 @@ T = {
         "a_never": "Never bought ({n})", "b_cancel": "Cancel",
         "cast_started": "Broadcast started: {n} recipients. The result goes to the panel's log.",
         "cast_cancelled": "Broadcast cancelled.", "cast_gone": "This broadcast is no longer pending.",
-        "help": ("<b>Admin commands</b>\n\n/admin — menu and panel\n/stats — stats\n/report — the last 24 hours\n"
+        "help": ("<b>Admin commands</b>\n\n/admin — menu and panel\n/theme — mini app themes\n/stats — stats\n/report — the last 24 hours\n"
                  "/user 123456789 — customer card\n/give 123456789 30 — add days\n/servers — servers\n"
                  "/orders — orders\n/trial 3 — free trial (off — turn off)\n/promo — promo codes\n"
                  "/broadcast text — broadcast\n/sale 25 3 — 25% off for three days (off — stop)\n/backup — database backup\n"
@@ -198,7 +199,7 @@ T = {
     },
 }
 
-COMMANDS = ("admin", "panel", "stats", "report", "day", "user", "give", "servers", "orders", "trial", "promo",
+COMMANDS = ("theme", "admin", "panel", "stats", "report", "day", "user", "give", "servers", "orders", "trial", "promo",
             "broadcast", "sale", "backup", "help", "diag", "emergency")
 
 
@@ -313,7 +314,7 @@ def screen_menu(db: Session, lang: str) -> tuple[str, list]:
     rows = [[(_t(lang, "b_stats"), "a:stats"), (_t(lang, "b_servers"), "a:srv")],
             [(_t(lang, "b_orders"), "a:ord"), (_t(lang, "b_trial"), "a:trial")],
             [(_t(lang, "b_promo"), "a:promo"), (_t(lang, "b_sale"), "a:sale")],
-            [(_t(lang, "b_cast"), "a:casthelp")]]
+            [(_t(lang, "b_cast"), "a:casthelp"), ("Темы" if lang == "ru" else "Themes", "a:theme")]]
     if env.https:
         rows.append([(_t(lang, "b_panel"), f"app:{env.public_url}/admin")])
     from . import support
@@ -578,6 +579,9 @@ def find_user(db: Session, query: str) -> User | None:
 # ---------------------------------------------------------------------------
 def handle_command(db: Session, msg: dict) -> bool:
     """A message from an admin. Returns True if it was an admin command."""
+    if msg.get("document"):
+        from . import bot_themes
+        return bot_themes.document(db, msg)
     sender = msg.get("from") or {}
     chat = (msg.get("chat") or {}).get("id")
     text = (msg.get("text") or "").strip()
@@ -591,6 +595,9 @@ def handle_command(db: Session, msg: dict) -> bool:
 
     if cmd in ("admin", "panel"):
         _send(chat, *screen_menu(db, lang))
+    elif cmd == "theme":
+        from . import bot_themes
+        bot_themes.command(db, msg)
     elif cmd == "help":
         _send(chat, _t(lang, "help"), [_back(lang)])
     elif cmd == "stats":
@@ -816,6 +823,10 @@ def handle_callback(db: Session, cq: dict) -> None:
     msg = cq.get("message") or {}
     chat, mid = (msg.get("chat") or {}).get("id"), msg.get("message_id")
     allowed = is_admin(sender.get("id")) or (data.startswith("a:uc:") and _helps(db, sender.get("id")))
+    if data == "a:theme" or data.startswith("a:theme:"):
+        from . import bot_themes
+        bot_themes.callback(db, cq)
+        return
     if not allowed or not data.startswith("a:"):
         notify.call("answerCallbackQuery", {"callback_query_id": cq.get("id")})
         return
@@ -995,6 +1006,7 @@ def setup_commands(lang_default: str) -> None:
         for lang in ("ru", "en"):
             cmds = [{"command": c, "description": d} for c, d in (
                 ("admin", "Меню управления" if lang == "ru" else "Admin menu"),
+                ("theme", "Темы мини-приложения" if lang == "ru" else "Mini app themes"),
                 ("stats", "Статистика" if lang == "ru" else "Stats"),
                 ("report", "Итоги за сутки" if lang == "ru" else "The last 24 hours"),
                 ("user", "Клиент по ID или @username" if lang == "ru" else "Customer by ID or @username"),

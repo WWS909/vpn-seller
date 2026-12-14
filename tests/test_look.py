@@ -455,7 +455,7 @@ def test_colour_tiles_and_ring_icons(client, admin):
 # ---------------------------------------------------------------- style and home screen
 def test_style_and_home_screen(client, admin):
     from app import theme
-    assert theme.LAYOUTS == ("classic", "clean", "tonal", "brand", "large", "cosmos", "paper", "brutal", "terminal", "ticket", "swiss", "notebook", "fuji") and theme.HOMES == ("classic", "answer", "term", "devices")
+    assert theme.LAYOUTS == ("classic", "clean", "tonal", "brand", "large", "cosmos", "paper", "brutal", "terminal", "ticket", "swiss", "notebook", "fuji", "flow") and theme.HOMES == ("classic", "answer", "term", "devices")
     page = client.get("/app").text
     tag = re.search(r"<html[^>]*>", page).group(0)
     assert 'data-layout="classic"' in tag and 'data-home="classic"' in tag
@@ -503,7 +503,7 @@ def test_style_and_home_screen(client, admin):
 
 
 def test_every_new_style_paints_its_own_surfaces(client, admin):
-    for k in ("tonal", "brand", "large", "cosmos", "fuji"):
+    for k in ("tonal", "brand", "large", "cosmos", "fuji", "flow"):
         r = client.post("/api/admin/settings", headers=admin, json={"layout": k, "backdrop": "stars", "cards": "neon"})
         assert r.status_code == 200, r.text
         tag = re.search(r"<html[^>]*>", client.get("/app").text).group(0)
@@ -624,3 +624,29 @@ def test_pattern_pairs_on_editorial_layout(client, admin, backdrop, buttons):
     params = dict(settings, font="golos", theme_preset="custom", theme_accent="#FF7A45", theme_surface="graphite")
     attrs = client.post("/api/admin/theme/preview", headers=admin, json=params).json()["attrs"]
     assert (attrs["backdrop"], attrs["buttons"]) == (backdrop, buttons)
+
+
+def test_shop_displays_verified_status_and_respects_load_settings(client, admin, db):
+    from app import access, fleet
+    from app.models import Server, now
+
+    stamp = now()
+    srv = Server(name="Tokyo", country="JP", url="https://panel.invalid", endpoints="panel.invalid:443",
+                 vpn_ok_at=stamp, online_at=stamp, online=2, capacity=10)
+    db.add(srv)
+    db.commit()
+    client.post("/api/admin/settings", headers=admin, json={"servers_load": "1"})
+    row = client.get("/api/app/config").json()["servers"][0]
+    assert row["vpn_verified_until"] == stamp + fleet.VPN_FRESH
+    assert row["load_until"] == stamp + access.LOAD_FRESH
+    assert row["load"]["share"] == 0.2
+    srv.vpn_ok_at = stamp - fleet.VPN_FRESH
+    db.commit()
+    assert client.get("/api/app/config").json()["servers"][0]["vpn_verified_until"] == 0
+    srv.vpn_ok_at = stamp
+    srv.vpn_fails = 1
+    db.commit()
+    client.post("/api/admin/settings", headers=admin, json={"servers_load": "0"})
+    row = client.get("/api/app/config").json()["servers"][0]
+    assert row["vpn_verified_until"] == row["load_until"] == 0
+    assert row["load"] is None

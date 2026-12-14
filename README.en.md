@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.0.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.1.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -291,7 +291,13 @@ The store matches known Telegram IDs automatically. For everyone else, the owner
 
 The editor renders the Mini App next to its controls. Switch between new, active and expired customer states, try light and dark modes and replay the opening animation before publishing.
 
-Change the logo, text, header, artwork, colours, backgrounds, font, corners, icons, cards, buttons and bottom navigation. The editor includes **13 layouts, 4 home screens and 14 icon sets**. Choose calm or lively motion or turn effects off.
+Change the logo, text, header, artwork, colours, backgrounds, font, corners, icons, cards, buttons and bottom navigation. The editor includes **14 layouts, 4 home screens and 14 icon sets**. Choose calm or lively motion or turn effects off.
+
+### Themes in Telegram
+
+Send `/theme` in a private chat with the bot. Try [Island](docs/themes/island.json) with its 3D scene and seasonal artwork, or send your own JSON. A ZIP can include separate light and dark logos. Preview different subscription states before publishing. Use the same menu to restore the previous look.
+
+[Build a theme archive and upload it](docs/guide.en.md#upload-through-the-bot)
 
 ### Six downloadable themes
 
@@ -411,6 +417,7 @@ Owners can open the menu with `/admin`. The embedded panel verifies the Telegram
 
 | Command | Action |
 | --- | --- |
+| `/theme` | Upload, preview, publish or undo a theme |
 | `/stats` · `/report` | Check store status and get a daily report |
 | `/orders` · `/servers` | Review pending deliveries and check servers |
 | `/user @name` · `/give 123456789 30` | Open a profile or extend the specified account by 30 days |

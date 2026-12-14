@@ -11,6 +11,9 @@ from . import core
 from .models import Server, ServerSample, User, now
 
 
+VPN_FRESH = 360  # seconds, shared by historical samples and public status
+
+
 def maintenance(s: Server, stamp: int) -> bool:
     return 0 < (s.maintenance_from or 0) <= stamp < (s.maintenance_until or 0)
 
@@ -55,7 +58,7 @@ def sample(db: Session, server: Server, online: int | None, stamp: int, metrics:
     if not maintenance(server, stamp) and server.endpoints:
         if server.vpn_down_at:
             state = 0
-        elif server.vpn_ok_at and 0 <= stamp-server.vpn_ok_at < 360:
+        elif server.vpn_ok_at and 0 <= stamp-server.vpn_ok_at < VPN_FRESH:
             state = 1
     db.add(ServerSample(server_id=server.id, at=stamp, online=online, available=state,
                         maintenance=maintenance(server, stamp), metrics=metrics))

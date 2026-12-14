@@ -1,0 +1,24 @@
+{
+  "format": "vpn-seller-theme",
+  "version": 1,
+  "name": "Остров",
+  "parts": {
+    "layout": "flow",
+    "home": "classic",
+    "preset": "sunset",
+    "mode": "auto",
+    "art": "none",
+    "top": "auto",
+    "font": "golos",
+    "icons": "regular",
+    "cards": "solid",
+    "backdrop": "plain",
+    "navbar": "auto",
+    "buttons": "auto",
+    "motion": "lively",
+    "enter": "rise",
+    "splash": "0",
+    "effect": "none",
+    "splashKind": "island"
+  }
+}

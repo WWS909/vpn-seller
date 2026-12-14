@@ -224,6 +224,9 @@ def snapshot(db: Session) -> dict[str, str | None]:
 
 
 def get(db: Session, key: str, default: str | None = None) -> str:
+    overlay = db.info.get("theme_preview")
+    if overlay is not None and key in overlay:
+        return overlay[key]
     value = snapshot(db).get(key)
     if value is not None:
         return value
@@ -265,12 +268,18 @@ def get_json(db: Session, key: str, default):
 
 
 def put(db: Session, key: str, value: str) -> None:
+    put_many(db, {key: value})
+
+
+def put_many(db: Session, values: dict[str, str]) -> None:
+    """Publish all fields and the undo record in a single transaction."""
     global _gen
-    row = db.get(Setting, key)
-    if row is None:
-        db.add(Setting(key=key, value=value))
-    else:
-        row.value = value
+    for key, value in values.items():
+        row = db.get(Setting, key)
+        if row is None:
+            db.add(Setting(key=key, value=value))
+        else:
+            row.value = value
     try:
         db.commit()
     finally:

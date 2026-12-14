@@ -1219,6 +1219,10 @@ body:has(#jumpBox[open],.ovl.show){overflow:hidden}
 .customer-qr svg{width:100%;height:auto;display:block}#newCustomer .two{grid-template-columns:1fr 1fr}
 #newCustomer .field{margin-bottom:10px;min-width:0}.op-tools .btn{flex-shrink:0}
 @media(max-width:530px){.op-tools details{flex-basis:100%}.op-tools .btn{flex:1;justify-content:center}}
+.spv.k-island{background:linear-gradient(#63cbc7,#fff3c7);overflow:hidden}
+.spv.k-island>*{display:none!important}
+.spv.k-island::before{content:"";position:absolute;left:48%;top:17%;width:23px;height:23px;border-radius:50%;background:#ff7c49}
+.spv.k-island::after{content:"";position:absolute;width:59px;height:48px;left:calc(50% - 30px);top:23%;background:linear-gradient(#fff7e3 24%,#3d6579 24% 52%,#7ba953 52% 65%,#7c694b 65%);clip-path:polygon(0 54%,17% 52%,42% 0,58% 0,83% 52%,100% 54%,87% 81%,48% 100%,14% 82%)}
 </style>
 </head>
 <body>
@@ -1520,6 +1524,8 @@ ru: {
   brandT:"Название", brandReset:"Сбросить название и логотип", brandResetQ:"Вернуть стандартное название и щит вместо логотипа?",
   lookPresets:"Готовые оформления", lookPresetsHint:"Меняют стиль, главную, цвет, шрифт и кнопки. Каждый элемент можно перенастроить ниже.",
   lookPreview:"Предпросмотр", lookEdit:"К настройкам", layFuji:"Фудзи", layFujiS:"Горы на рассвете и закате, контрастные кнопки",
+  layFlow:"Остров", layFlowS:"Морские оттенки и миниатюры острова",
+  lookPresetFlow:"Остров", lookPresetFlowN:"Остров меняется вместе с уровнем лояльности и временем года. Нажмите на него, чтобы открыть в 3D.",
   lookPresetFuji:"Фудзи", lookPresetFujiN:"Срок, подключение и продление на одной карточке",
   lookPresetClean:"Минимализм", lookPresetCleanN:"Статус и подключение на первом экране",
   lookPresetPoster:"Плакат", lookPresetPosterN:"Крупный срок подписки и строгая сетка",
@@ -1577,6 +1583,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   fitColor:"основной цвет {c} — его берёт вариант «Из логотипа»", fitNoColor:"чёрно-белый: «Из логотипа» возьмёт цвет акцента",
   fitLong:"Название длинное — шрифт на заставке станет меньше, чтобы уместиться в одну строку.",
   spk_off:"Без заставки", spk_auto:"Под оформление", spk_pulse:"Волны", spk_orbit:"Орбита", spk_ring:"Кольцо",
+  spk_island:"3D-остров", spkd_island:"Вращайте остров, нажимайте на значки. При обычном входе появляется один раз за сеанс.",
   spk_burst:"Вспышка", spk_type:"Печать", spk_minimal:"Минимум",
   spkd_off:"Приложение открывается сразу, без экрана с логотипом.",
   spkd_auto:"Подстраивается под карточки: «Пиксели» — пиксельная заставка, «Комикс» — взрыв «БАЦ», «Снежные» — ёлочный шар, «Лак и золото» — фонарик. С остальными — знак с расходящимися кругами.",
@@ -2045,6 +2052,8 @@ en: {
   brandT:"Name", brandReset:"Reset name and logo", brandResetQ:"Restore the standard name and the shield instead of the logo?",
   lookPresets:"Design presets", lookPresetsHint:"Change the style, home screen, accent, font, and buttons. Adjust each part below.",
   lookPreview:"Preview", lookEdit:"Back to settings", layFuji:"Fuji", layFujiS:"Mountains at dawn and dusk, high-contrast buttons",
+  layFlow:"Island", layFlowS:"Sea colours and miniature landscapes",
+  lookPresetFlow:"Island", lookPresetFlowN:"The island changes with loyalty level and season. Tap the island to view it in 3D.",
   lookPresetFuji:"Fuji", lookPresetFujiN:"Time left, setup and renewal in one card",
   lookPresetClean:"Minimal", lookPresetCleanN:"Status and connect button up front",
   lookPresetPoster:"Poster", lookPresetPosterN:"Oversized subscription term and a ruled grid",
@@ -2102,6 +2111,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   fitColor:"its main colour is {c} — Logo's takes it", fitNoColor:"it is black and white: Logo's takes the accent colour",
   fitLong:"The name is long — the screen makes its type smaller to keep it on one line.",
   spk_off:"None", spk_auto:"Matches the look", spk_pulse:"Waves", spk_orbit:"Orbit", spk_ring:"Ring",
+  spk_island:"3D island", spkd_island:"Turn the island and tap the pins. Shown once per session on regular visits.",
   spk_burst:"Burst", spk_type:"Typing", spk_minimal:"Minimal",
   spkd_off:"The app opens straight away, with no screen with the logo.",
   spkd_auto:"Follows the cards: Pixel — a pixel screen, Comic — a “POW” burst, Snowy — a tree bauble, Lacquer & gold — a lantern. With the others — the mark with waves.",
@@ -6366,11 +6376,12 @@ function curColors(){
 // the newspaper with an old book face, the brutal one with a heavy poster
 // gothic, the terminal with a dot-matrix face. Only the default font or one
 // a style put there is replaced; a font the owner picked stays.
-const STYLE_FONT = { fuji:"golos", clean:"golos", tonal:"golos", brand:"golos", large:"golos", cosmos:"golos",
+const STYLE_FONT = { flow:"golos", fuji:"golos", clean:"golos", tonal:"golos", brand:"golos", large:"golos", cosmos:"golos",
                      paper:"oldstandard", brutal:"dela", terminal:"dotgothic", ticket:"plexmono",
                      swiss:"geologica", notebook:"caveat" };
 const LOOK_PRESETS = [
   ["fuji", "lookPresetFuji", "sunset", "classic", "auto"],
+  ["flow", "lookPresetFlow", "sunset", "classic", "auto"],
   ["clean", "lookPresetClean", "ocean", "answer", "auto"],
   ["swiss", "lookPresetPoster", "crimson", "classic", "arrow"],
   ["ticket", "lookPresetTicket", "sunset", "term", "auto"],
@@ -6379,6 +6390,13 @@ const LOOK_PRESETS = [
 function applyLookPreset(layout){
   beginStylePreview();
   const [, , preset, home, buttons] = LOOK_PRESETS.find(entry => entry[0] === layout);
+  if (layout === "flow"){
+    const colors=LOOK.presets.find(p=>p.id===preset);
+    applyStyleParts({...currentStyleParts(),layout,home,buttons,preset,accent:colors.accent,surface:colors.surface,
+      font:STYLE_FONT.flow,icons:"regular",mode:"auto",motion:"lively",enter:"rise",navbar:"auto",
+      effect:"none",top:"auto",art:"none",splash:"0",splashKind:"island",cards:"solid",backdrop:"plain"},STYLE_FONT.flow);
+    return;
+  }
   if (layout === "fuji") LOOK.icons = "pulse";
   LOOK.layout = layout;
   LOOK.home = home;
@@ -6471,6 +6489,12 @@ function homeThumb(k, hex){
     + `<i style="left:6px;top:86px;width:calc(50% - 9px);height:34px;background:${c.s};border-radius:6px"></i><i style="right:6px;top:86px;width:calc(50% - 9px);height:34px;background:${c.s};border-radius:6px"></i>`);
 }
 function styleThumb(k, hex){
+  if (k === "flow") return `<span class="ph" style="background:linear-gradient(#91dedb,#f6f8f4 68%)" aria-hidden="true">
+    <i style="left:9%;top:24px;font:800 25px system-ui;color:#16393b">24</i>
+    <i style="right:6%;top:14px;width:46%;aspect-ratio:500/446;height:auto;background:url(/assets/island-views.webp) 0 0/400% 200%"></i>
+    <i style="left:9%;right:43%;top:71px;height:15px;border-radius:6px;background:#ffcb51"></i>
+    <i style="left:62%;right:9%;top:71px;height:15px;border-radius:6px;background:#fff"></i>
+    <i style="left:9%;right:9%;top:94px;height:24px;border-radius:6px;background:white"></i></span>`;
   if (k === "fuji") return `<span class="ph" style="background:#0d1017" aria-hidden="true">
     <i style="left:8px;top:8px;width:38%;height:5px;background:#eff2f8;border-radius:3px"></i>
     <i style="inset:20px 6px auto;height:62px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#1a2032,transparent 72%),radial-gradient(circle at 77% 29%,#ffe6ac 0 10%,transparent 11%),linear-gradient(#383556,#ff946d 54%,#191e2e 80%)">
@@ -6781,7 +6805,8 @@ function drawOpts(){
   });
   $("homeOpts").innerHTML = [["answer", "hmAnswer"], ["term", "hmTerm"], ["devices", "hmDevices"], ["classic", "hmClassic"]].map(([k, l]) =>
     `<button class="th lay ${LOOK.home === k ? "on" : ""}" onclick="setLook('home','${k}')">${homeThumb(k, hex)}<b>${esc(t(l))}</b><small>${esc(t(l + "S"))}</small></button>`).join("");
-  $("layOpts").innerHTML = [["fuji", "layFuji"], ["clean", "layClean"], ["tonal", "layTonal"], ["brand", "layBrand"], ["large", "layLarge"], ["cosmos", "layCosmos"],
+  $("artCard").hidden = LOOK.layout === "flow";
+  $("layOpts").innerHTML = [["fuji", "layFuji"], ["flow", "layFlow"], ["clean", "layClean"], ["tonal", "layTonal"], ["brand", "layBrand"], ["large", "layLarge"], ["cosmos", "layCosmos"],
     ["paper", "layPaper"], ["brutal", "layBrutal"], ["terminal", "layTerminal"], ["ticket", "layTicket"], ["swiss", "layPoster"], ["notebook", "layNotebook"], ["classic", "layClassic"]].map(([k, l]) =>
     `<button class="th lay ${LOOK.layout === k ? "on" : ""}" onclick="setLook('layout','${k}')">${styleThumb(k, hex)}<b>${esc(t(l))}</b><small>${esc(t(l + "S"))}</small></button>`).join("");
   const own = LOOK.layout !== "classic";
@@ -6829,7 +6854,7 @@ async function removeArt(btn){
   } catch (e){ fail(e); } finally { btn.disabled = false; }
 }
 /* ---- the opening screen: its kind ("off" is no screen), and how it fits the brand */
-const SPLASH_KINDS = ["off", "auto", "pulse", "orbit", "ring", "burst", "type", "minimal"];
+const SPLASH_KINDS = ["off", "auto", "pulse", "orbit", "ring", "burst", "type", "minimal", "island"];
 function spColour(){                      // the colour the screen will really take
   const { hex } = curColors(), c = LOOK.sp.color;
   if (c === "logo") return (LOOK.logoInfo && LOOK.logoInfo.color) || hex;
@@ -6879,7 +6904,7 @@ function spFitNote(){
 }
 function drawSplashCtl(){
   const box = $("spCtl"); if (!box) return;
-  if (!LOOK.splash){ box.innerHTML = ""; return; }
+  if (!LOOK.splash || LOOK.splashKind==="island"){ box.innerHTML = ""; return; }
   const sp = LOOK.sp, kind = LOOK.splashKind, noSign = kind === "type" || kind === "minimal";
   const own = /^#/.test(sp.color), col = spColour(), lc = LOOK.logoInfo && LOOK.logoInfo.color;
   const effMark = sp.mark === "logo" && !LOOK.logo ? "shield" : sp.mark;

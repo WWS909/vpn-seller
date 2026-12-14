@@ -83,6 +83,14 @@ A partial theme keeps unspecified settings. Export a full theme to share the des
 {"format":"vpn-seller-theme","version":1,"name":"Ocean","parts":{"layout":"fuji","preset":"ocean","icons":"pulse","motion":"lively"}}
 ```
 
+### Upload through the bot
+
+1. Use an account in `ADMIN_TELEGRAM_IDS` to send `/theme` in a private chat. Try Island or download an example JSON file.
+2. Send the editor's JSON file as a document, up to 32 KB. To add custom header artwork, send a ZIP up to 4 MB with `theme.json` at its root. Add `logo.png` and optionally `logo-light.png` for light mode. Each logo must be a static PNG up to 1 MB and 2048 × 2048 pixels. Omit folders and extra files.
+3. Open the HTTPS preview. Use the selector to try different subscription states with demo data. The link expires in 10 minutes. A new draft replaces the previous one. Restarting the service clears drafts.
+4. Close the preview, then publish or cancel. Customers see the change when they next open the app. The bot never runs uploaded code.
+5. Open `/theme` to restore the previous theme. Changes in the dashboard invalidate old confirmations and undo. The custom header logo applies to the selected layout. You can switch back to the shop logo from the same menu.
+
 ## Network and access groups
 
 Choose a location and reporting period in **System → Network**. Open a ranked customer to see their network-wide daily and per-location usage in the traffic tab. System access alone shows aggregate metrics. Rankings and customer profiles require customer management access.
@@ -336,6 +344,7 @@ Only people listed in `ADMIN_TELEGRAM_IDS` have these; for everybody else the co
 | Command | What it does |
 |---|---|
 | `/admin` | Menu with buttons and "Open the panel" — the whole admin panel inside Telegram, no password |
+| `/theme` | Upload, preview, publish or undo a theme |
 | `/stats` | Revenue, customers, subscriptions and what needs attention |
 | `/user 123456789` or `/user @name` | Customer card: +3/+7/+30 days, block, reset traffic, sync |
 | `/give 123456789 30` | Add days (`-3` to take away) |

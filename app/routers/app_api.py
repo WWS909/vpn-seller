@@ -96,6 +96,7 @@ def config(db: Session = Depends(get_db), source: str = ""):
     plans = (db.query(Plan).filter(Plan.enabled.is_(True))
              .order_by(Plan.is_trial, Plan.sort, Plan.id).all())
     faq = core.get_json(db, "faq_json", [])
+    stamp = now()
     show_load = core.get(db, "servers_load") == "1"
     servers = access.servers(db)
     alternatives = {s.id: s.name for s in servers if not s.incident and not s.vpn_down_at and not fleet.maintenance(s, now())}
@@ -112,6 +113,11 @@ def config(db: Session = Depends(get_db), source: str = ""):
         "servers": [{"id": s.id, "name": s.name, "country": (s.country or "").upper(), "bypass": bool(s.bypass),
                      "maintenance_from": s.maintenance_from or 0, "maintenance_until": s.maintenance_until or 0,
                      "down": bool(s.vpn_down_at), "incident": bool(s.incident), "alternate": alternatives.get(s.alternate_id, "") if s.incident else "",
+                     # Only a recent successful VPN check is evidence of availability.
+                     "vpn_verified_until": (s.vpn_ok_at + fleet.VPN_FRESH if s.endpoints and s.vpn_ok_at
+                                            and 0 <= stamp - s.vpn_ok_at < fleet.VPN_FRESH and not s.vpn_fails
+                                            and not s.incident and not s.vpn_down_at else 0),
+                     "load_until": (s.online_at + access.LOAD_FRESH if show_load and s.online_at else 0),
                      "load": access.load_of(s) if show_load else None}
                     for s in servers],
         "traffic_packs": billing.traffic_packs(db),

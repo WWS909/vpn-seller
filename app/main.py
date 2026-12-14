@@ -138,7 +138,7 @@ app.add_middleware(BodyLimit, limit=6 * 1024 * 1024)
 # shop only — a tampered third-party file could not send the signature away.
 APP_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; "
            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-           "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; "
+           "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://t.me/i/userpic/; "
            "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
 
 
@@ -178,7 +178,7 @@ def _page(request: Request, db: Session, name: str, kind: str) -> Response:
         body = theme.inject(db, _pages[name], kind).encode("utf-8")
         # Packed once per build: the app is ~450 KB as text and ~100 KB packed,
         # which is what a phone on a weak network waits for before anything shows.
-        hit = (core.snapshot(db), body, '"' + hashlib.sha256(body).hexdigest()[:24] + '"',
+        hit = (snap, body, '"' + hashlib.sha256(body).hexdigest()[:24] + '"',
                gzip.compress(body, 6))
         if not dev:
             _built[name] = hit
@@ -193,7 +193,45 @@ def _page(request: Request, db: Session, name: str, kind: str) -> Response:
 
 @app.get("/app", include_in_schema=False)
 def miniapp(request: Request, db: Session = Depends(get_db)):
+    if "theme_preview" in request.query_params:
+        from . import bot_themes
+        headers = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+                   "X-Robots-Tag": "noindex, nofollow"}
+        values = bot_themes.preview(db, request.query_params["theme_preview"])
+        if values is None or request.query_params.get("preview") != "1":
+            return PlainTextResponse("Просмотр недоступен. Откройте /theme в боте и выберите тему заново.",
+                                     status_code=410, headers=headers)
+        # Request-local settings. Never put a draft in the shared page cache.
+        db.info["theme_preview"] = values
+        try:
+            source = (WEB / "index.html").read_text(encoding="utf-8")
+            body = theme.inject(db, source, "app")
+        finally:
+            db.info.pop("theme_preview", None)
+        return Response(body, media_type="text/html", headers=headers)
     return _page(request, db, "index.html", "app")
+
+
+@app.get("/assets/garden-{season}.webp", include_in_schema=False)
+def island_season(season: str):
+    if season not in {"spring", "summer", "autumn", "winter"}:
+        raise HTTPException(404)
+    return FileResponse(WEB / f"garden-{season}.webp", media_type="image/webp",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/assets/island-views.webp", include_in_schema=False)
+def island_views():
+    """The four small day/night views remain available without WebGL."""
+    return FileResponse(WEB / "island-views.webp", media_type="image/webp",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/assets/island.js", include_in_schema=False)
+def island_scene():
+    """The optional opening screen is loaded only when requested."""
+    return FileResponse(WEB / "island.js", media_type="text/javascript",
+                        headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.get("/admin", include_in_schema=False)

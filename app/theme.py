@@ -224,7 +224,7 @@ ICONS = ("thin", "regular", "pulse", "bold", "badge", "tiles", "ring", "duo", "3
 # colour), "terminal" (a console: monospace, a phosphor colour, [ buttons ]) or
 # "ticket" (a boarding pass: notched blocks, perforations, a price on a tear-off stub).
 # The new ones follow Telegram light/dark and paint their own background and cards.
-LAYOUTS = ("classic", "clean", "tonal", "brand", "large", "cosmos", "paper", "brutal", "terminal", "ticket", "swiss", "notebook", "fuji")
+LAYOUTS = ("classic", "clean", "tonal", "brand", "large", "cosmos", "paper", "brutal", "terminal", "ticket", "swiss", "notebook", "fuji", "flow")
 # What the home screen is built around: the classic card, a plain answer
 # ("works until …"), the calendar of the term with renewal, or the devices.
 HOMES = ("classic", "answer", "term", "devices")
@@ -251,7 +251,7 @@ BUTTONS = ("auto", "key", "stamp", "arrow", "notch", "pixel", "outline", "lozeng
 CELEBRATES = ("check", "confetti")
 # The kind of opening screen: "auto" follows the cards (pixel, comic, snowy and
 # lacquer cards have their own); the others are the same for every look.
-SPLASHES = ("auto", "pulse", "orbit", "ring", "burst", "type", "minimal")
+SPLASHES = ("auto", "pulse", "orbit", "ring", "burst", "type", "minimal", "island")
 # How the opening screen fits the brand. The colour is "style" (the accent), "logo" or a #hex.
 SPLASH_OPTS = {"splash_mark": ("logo", "letter", "shield"), "splash_plate": ("auto", "tile", "circle", "none"),
                "splash_size": ("s", "m", "l"), "splash_bg": ("app", "glow", "flood"),
@@ -884,6 +884,12 @@ def inject(db: Session, page_html: str, page: str) -> str:
             "splash_cfg": lk["splash_cfg"], "logo_info": lk["logo_info"],
             "effect": lk["effect"], "celebrate": lk["celebrate"], "haptics": lk["haptics"],
             "art": _art_kind(lk), "art_image": lk["art_image"]}
+    if page == "app":
+        mark = core.get_json(db, "theme_header_png", {})
+        if (isinstance(mark, dict) and mark.get("layout") == lk["layout"]
+                and isinstance(mark.get("dark"), str) and mark["dark"]):
+            boot["themeMark"] = {key: mark[key] for key in ("dark", "light")
+                                 if isinstance(mark.get(key), str) and re.fullmatch(r"[A-Za-z0-9+/]+=*", mark[key])}
     boot_js = json.dumps(boot, ensure_ascii=False).replace("</", "<\\/")
     font_link, font_vars = font_css(db, page)
     tops = top_css(lk) if page == "app" else ""
