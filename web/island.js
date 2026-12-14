@@ -429,7 +429,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     {id:"devs",x:1.67,y:2.56,z:-3.67,center:1.3,r:.86},
     {id:"devs",x:0,y:.84,z:2.66,center:.48,r:.78}
   ];
-  const pointers=new Map();
+  const pinsReady=1.62, pointers=new Map();
   let yaw=-.07, pitch=.37, dest=.37, spin=0, zoom=1, goal=1;
   let last=0,frame=0,elapsed=0,intro=gentle?3:0,hold=0,lastMove=0;
   let night=options.night?1:0,dark=night, W=0,H=0, base=0, closed=false;
@@ -491,7 +491,7 @@ window.createWindIsland = function(canvas, anchors, options) {
       active.add(p.id);
       targets.push(p);
     }
-    for(const [id,el] of Object.entries(anchors))el.hidden=intro<1.62||!active.has(id);
+    for(const [id,el] of Object.entries(anchors))el.hidden=intro<pinsReady||!active.has(id);
     if(!gentle || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001)request();
   }
   function distance(){
@@ -509,7 +509,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     else{down=p;moved=false;}
     lastMove=e.timeStamp;
     spin=0;hold=elapsed+4;
-    if(intro<1.64){intro=2;moved=true;}
+    if(intro<pinsReady && !pin){intro=2;moved=true;}
     request();
   }
   function move(e){

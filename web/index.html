@@ -3714,7 +3714,15 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"] .shore-view>span{filter:none}
 :root[data-layout="flow"][data-motion="off"] .nav .pill{transition:none}
 /* Interactive opening, scoped to a modal so home & checkout retain their scroll positions. */
-:root:has(#windScreen[open]){overflow:hidden}
+/* The same sky covers the very first frame while account checks and WebGL load. */
+#windWait{display:none}
+:root.wind-start,:root:has(#windScreen[open]){overflow:hidden}
+.wind-start body>:not(#windWait):not(#windScreen){visibility:hidden}
+.wind-start #windWait{display:block;position:fixed;inset:0;z-index:100;overflow:hidden;
+  --unit:min(1vw,.516vh,6px);background:linear-gradient(177deg,var(--sky,#8ec8ef),var(--sky-end,#d9eefb) 56%,var(--ground))}
+.wind-start #windWait .w-orb{animation:windDawn 1.65s ease-in-out infinite alternate}
+@keyframes windDawn{from{opacity:.68;transform:translate(-50%,-46%) scale(.91)}}
+
 #windScreen{position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;width:100%;max-width:none;max-height:none;
   height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;
   --sky1:#55bfc9;--sky2:#abe9d7;--sky3:#fff1bf;--fog:#fffbed;--cloud:#ffffef;--ridge:#217f87;
@@ -3864,6 +3872,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"] .brand b{letter-spacing:-.009em;font-weight:750}
 :root[data-layout="flow"] #quickRows .row+.row::before{left:45px}
 :root[data-layout="flow"] .tool[data-aria=profile],:root[data-layout="flow"] #sheet .me .av{position:relative}
+.s-photo:not(.loaded){visibility:hidden}
 .s-photo{border-radius:50%;width:31px;height:31px;object-fit:cover;position:absolute;inset:0;margin:auto;box-shadow:0 0 0 2px #fff9}
 #sheet .me .av .s-photo{width:100%;height:100%}
 :root:not([data-layout="flow"]) .s-photo{display:none}
@@ -4034,6 +4043,73 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-theme="light"] .brand .theme-mark .mark-light,#windScreen:not(.night) .w-header .theme-mark .mark-light{display:block}
 :root[data-theme="light"] .brand .theme-mark .mark-dark:not(:only-child),#windScreen:not(.night) .w-header .theme-mark .mark-dark:not(:only-child){display:none}
 @media(max-width:359px){:root .brand .m.theme-mark{width:29px;height:29px}}
+/* Support is a single scrollable conversation, even with a soft keyboard. */
+#sheet.conversation{display:flex;flex-direction:column;overflow:hidden;padding:0;
+  height:min(820px,calc(var(--chat-height,100vh) - var(--sa-top) - 12px));
+  max-height:none;background:var(--ground);overscroll-behavior:contain}
+#sheet.conversation.on{bottom:var(--keyboard,0px)}
+#sheet.conversation .grab{display:none}
+#sheet.conversation .sheet-x{top:15px;right:13px;width:38px;height:38px;z-index:1;background:var(--card-2);color:var(--txt)}
+#sheet.conversation.fresh>*{animation:none}
+.chat-head{display:flex;align-items:center;gap:11px;min-height:69px;flex:none;padding:12px 60px 12px 16px;
+  background:var(--card);border-bottom:1px solid var(--line-soft)}
+.chat-head>span{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;
+  color:var(--on-sig);background:var(--sig)}
+#sheet .chat-head h3{margin:0;padding:0;font:720 17px/1.26 var(--font-b);letter-spacing:-.02em;color:var(--txt)}
+.chat-head small{display:block;color:var(--txt-2);font-size:12px;margin-top:3px;line-height:1.26}
+.chat-link{margin-left:auto;display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;
+  color:var(--sig-txt);background:var(--card-2)}
+.chat-area{position:relative;min-height:0;flex:1}
+#chatBox{height:100%;max-height:none;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;
+  padding:12px 14px;gap:7px;scrollbar-width:thin}
+#chatBox>*{flex:none}
+#chatBox .m{max-width:87%;min-width:76px;width:fit-content;padding:9px 13px 6px;line-height:1.45;
+  overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;font-size:15px}
+#chatBox .m:not(.mine){border-bottom-left-radius:4px}
+#chatBox .m.mine{border-bottom-right-radius:4px}
+#chatBox .mt{display:flex;align-items:baseline;gap:14px;color:var(--txt-2);margin-top:4px;font-size:11px}
+#chatBox .mt b{font-weight:620;color:var(--sig-txt)}
+#chatBox .mt time{margin-left:auto}
+#chatBox .chat-day{align-self:center;font-size:12px;font-weight:550;margin:8px 0 6px;color:var(--txt-2)}
+.chat-media{display:block;font-size:13px;font-style:italic;color:var(--txt-2)}
+.chat-welcome{width:min(100%,320px);margin:auto;text-align:center;padding:12px 0}
+.chat-welcome .garden-model{width:128px;height:115px;margin:0 auto 15px}
+.chat-welcome>svg{color:var(--sig-txt);margin:0 auto 12px}
+.chat-welcome strong{display:block;font-size:21px;letter-spacing:-.035em;line-height:1.25}
+.chat-welcome p{margin:7px auto 18px;font-size:14px;max-width:240px;color:var(--txt-2)}
+.chat-welcome button{display:flex;align-items:center;text-align:left;width:100%;min-height:49px;gap:11px;
+  padding:10px 14px;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-m);
+  margin-top:7px;font-size:14px;font-weight:560}
+.chat-welcome button:active{background:var(--card-2)}
+.chat-welcome button svg:first-child{color:var(--sig-txt)}
+.chat-welcome button svg:last-child{margin-left:auto;color:var(--txt-3)}
+#chatUpdate{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;
+  padding:5px 15px;border-radius:21px;color:var(--sig-txt);border:1px solid var(--line);background:var(--card);
+  box-shadow:0 4px 16px #0001;line-height:1.25;z-index:1}
+.chat-foot{border-top:1px solid var(--line-soft);padding:10px 12px calc(11px + max(var(--sa-bot),env(safe-area-inset-bottom)));
+  background:var(--card);flex:none}
+#chatHuman{display:flex;align-items:center;gap:6px;min-height:34px;margin:-4px 0 6px 5px;
+  color:var(--sig-txt);font-weight:600;font-size:13px}
+#chatIn{min-width:0;min-height:46px;height:46px;max-height:min(132px,calc(var(--chat-height,100vh) * .24));
+  padding:11px 15px;line-height:22px;border-radius:22px;background:var(--ground);overflow-y:auto}
+#chatIn:focus{border-color:var(--sig-txt)}
+#chatBtn{height:46px;width:46px;min-height:0;border-radius:50%;padding:0}
+#chatBtn:disabled{opacity:.55}
+#chatBtn[aria-busy="true"] svg{display:none}
+#chatBtn[aria-busy="true"]::before{content:"";width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:chat-spin .8s linear infinite}
+@keyframes chat-spin{to{transform:rotate(360deg)}}
+:root[data-layout="flow"] #sheet.conversation{--sig-txt:var(--ink)}
+:root[data-layout="flow"] .chat-head>span{background:var(--accent);color:#182f33}
+:root[data-layout="flow"] #chatBox .m.mine{background:var(--tint);border-color:transparent}
+:root[data-layout="flow"] .chat-area{background:linear-gradient(180deg,color-mix(in srgb,var(--sky) 22%,transparent),transparent 70%)}
+:root[data-layout="flow"] .chat-welcome button{border:0;box-shadow:var(--soft)}
+#sheet.conversation.compact .chat-head{min-height:50px;padding-block:6px}
+#sheet.conversation.compact .sheet-x{top:6px}
+#sheet.conversation.compact .chat-head small{display:none}
+#sheet.conversation.compact .chat-foot{padding-block:6px}
+#sheet.conversation.compact .chat-welcome .garden-model{display:none}
+#sheet.conversation.compact #chatHuman{min-height:28px;margin-bottom:1px}
 </style>
 </head>
 <body>
@@ -4071,11 +4147,17 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) d.setAttribute("data-motion", "off");
   if (!d.getAttribute("data-motion")) d.setAttribute("data-motion", B.motion || "lively");
   var preview = /[?&]preview=/.test(location.search);
-  if (d.dataset.splash !== "island" && B.splash !== false && d.getAttribute("data-motion") !== "off" && !preview) d.classList.add("splashing");
+  if (preview || B.splash === false || d.dataset.motion === "off") return;
+  if (d.dataset.splash !== "island"){ d.classList.add("splashing"); return; }
+  var qs = new URLSearchParams(location.search);
+  if (!B.splash || H.tgWebAppStartParam || ["gift","go","source","theme_preview"].some(k => qs.has(k))) return;
+  try { if (sessionStorage.getItem("wind.intro")) return; } catch (e) {}
+  d.classList.add("wind-start");
 })();
 </script>
 <div id="bg" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
 <canvas id="fx" aria-hidden="true"></canvas>
+<div id="windWait" aria-hidden="true"><i class="w-orb"></i></div>
 <dialog id="windScreen"></dialog>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
@@ -4835,8 +4917,13 @@ ru: {
   noHistory:"Покупок ещё не было", noHistoryN:"Здесь появятся оплаченные подписки и докупки.",
   supportLead:"Напишите нам — ответим в переписке. Приложите свой номер {id}, так разберёмся быстрее.",
   writeSupport:"Написать в поддержку", copyId:"Скопировать номер",
-  chatLead:"Опишите вопрос — ответим здесь и в чате с ботом.", chatPh:"Сообщение", chatSend:"Отправить",
-  writeTg:"Написать в Telegram", chatYou:"вы", chatAi:"ИИ-помощник", chatAiN:"Первым отвечает ИИ-помощник. Напишите «оператор», чтобы позвать человека.", chatThem:"поддержка", chatEmpty:"Сообщений пока нет",
+  chatLead:"Ответим здесь и в боте", chatPh:"Сообщение", chatSend:"Отправить",
+  chatAi:"ИИ-помощник", chatAiN:"Сначала ответит ИИ-помощник", chatHuman:"Позвать оператора",
+  chatPerson:"Хочу поговорить с оператором.", chatMedia:"Вложение в чате с ботом", chatFull:"В сообщении может быть до 4000 символов.",
+  chatToday:"Сегодня", chatYesterday:"Вчера", chatEmpty:"Чем помочь?", chatChoose:"Выберите тему или напишите свой вопрос.",
+  topicConnection:"VPN не подключается", askConnection:"Не удаётся подключиться к VPN. Моё устройство —",
+  topicPayment:"Проблема с оплатой", askPayment:"Нужна помощь с оплатой. Номер заказа —",
+  topicDevice:"Добавить устройство", askDevice:"Как подключить ещё одно устройство?",
   noSupport:"Контакт поддержки ещё не указан владельцем сервиса.", ok:"Понятно",
   connT:"Подключить устройство", phonePc:"Телефон и компьютер", tv:"Телевизор",
   step1:"Установите {a}", step1n:"Бесплатное приложение, в котором работает подписка.",
@@ -5005,8 +5092,13 @@ en: {
   noHistory:"No purchases yet", noHistoryN:"Paid subscriptions and extras will appear here.",
   supportLead:"Message us — we reply in chat. Include your ID {id} so we can help faster.",
   writeSupport:"Message support", copyId:"Copy ID",
-  chatLead:"Describe your question — we answer here and in the bot chat.", chatPh:"Message", chatSend:"Send",
-  writeTg:"Message on Telegram", chatYou:"you", chatAi:"AI helper", chatAiN:"The AI helper answers first. Write “operator” to reach a person.", chatThem:"support", chatEmpty:"No messages yet",
+  chatLead:"Replies here and in the bot", chatPh:"Message", chatSend:"Send",
+  chatAi:"AI helper", chatAiN:"The AI helper replies first", chatHuman:"Ask for a person",
+  chatPerson:"I'd like to speak to a human.", chatMedia:"Attachment in the bot chat", chatFull:"Messages can contain up to 4,000 characters.",
+  chatToday:"Today", chatYesterday:"Yesterday", chatEmpty:"How can we help?", chatChoose:"Choose a topic or write your own question.",
+  topicConnection:"VPN won’t connect", askConnection:"I can’t connect to the VPN. My device is",
+  topicPayment:"Payment issue", askPayment:"I need help with payment for order #",
+  topicDevice:"Add a device", askDevice:"How do I connect another device?",
   noSupport:"The owner has not set a support contact yet.", ok:"Got it",
   connT:"Connect a device", phonePc:"Phone & computer", tv:"TV",
   step1:"Install {a}", step1n:"A free app that runs the subscription.",
@@ -5242,7 +5334,7 @@ async function loadAll(){
     banner(apiError(e), true);
   } finally {
     loading = false;
-    const fromShapes = !ready && !document.documentElement.classList.contains("splashing") && MOTION() !== "off";
+    const fromShapes = !ready && !windPending() && !document.documentElement.classList.contains("splashing") && MOTION() !== "off";
     ready = true;
     $("btnSync").classList.remove("spin");
     drawAll();
@@ -5256,7 +5348,12 @@ async function loadAll(){
       setTimeout(() => document.body.classList.remove("resolve"), 900);
       if (MOTION() === "lively") document.querySelectorAll(".screen.on [data-count]").forEach(el => countUp(el, 950, 120));
     }
-    if (firstPaint){ firstPaint = false; openStartParam(); hideSplash(); autoWind(); }
+    if (firstPaint){
+      firstPaint = false;
+      openStartParam();
+      if (windPending()) autoWind().finally(finishWindStart);
+      else hideSplash();
+    }
     if (CFG?.source_offer && ME && !sourceOfferOpened && !PREVIEW){
       sourceOfferOpened = true;
       const offer = CFG.source_offer;
@@ -5444,7 +5541,7 @@ function gardenAvatar(){
   try{
     const url=new URL(value);
     if(url.origin!=="https://t.me" || url.username || url.password || !url.pathname.startsWith("/i/userpic/"))return "";
-    return `<img class="s-photo" alt="" referrerpolicy="no-referrer" src="${esc(url.href)}" onerror="this.remove()">`;
+    return `<img class="s-photo" alt="" referrerpolicy="no-referrer" onload="this.classList.add('loaded')" src="${esc(url.href)}" onerror="this.remove()">`;
   }catch{return "";}
 }
 function gardenStage(index=ME?.loyalty?.level,loyalty=ME?.loyalty){
@@ -5692,7 +5789,7 @@ function applySafeArea(){
 /* ============================ sheet ============================ */
 let lastFocus = null, onSheetClose = null;
 let freshTimer = null;
-function openSheet(html){
+function openSheet(html, conversation = false){
   if ($("windScreen").open)closeWind();
   const sh = $("sheet");
   if (!sh.classList.contains("on")){
@@ -5701,7 +5798,12 @@ function openSheet(html){
     clearTimeout(freshTimer);
     freshTimer = setTimeout(() => sh.classList.remove("fresh"), 800);
   }
+  if (onSheetClose) onSheetClose();
   onSheetClose = null;
+  sh.classList.toggle("conversation", conversation);
+  sh.classList.remove("compact");
+  if (conversation) sh.setAttribute("aria-labelledby","chatTitle");
+  else sh.removeAttribute("aria-labelledby");
   sh.innerHTML = '<div class="grab"></div>' +
     `<button class="sheet-x" onclick="closeSheet()" aria-label="${t("close")}">${svg("i-close", 17)}</button>` + html;
   sh.classList.add("on");
@@ -5710,7 +5812,7 @@ function openSheet(html){
   sh.scrollTop = 0;
   tap("light");
   syncChrome();
-  const first = sh.querySelector("input, textarea, button:not(.sheet-x)");
+  const first = conversation ? sh : sh.querySelector("input, textarea, button:not(.sheet-x)");
   (first || sh).focus({ preventScroll:true });
 }
 function closeSheet(){
@@ -6006,12 +6108,19 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-let windScene=null, windTurn=0, windLoader=null;
+let windScene=null, windTurn=0, windLoader=null, windDeadline;
+const windPending=()=>document.documentElement.classList.contains("wind-start");
+function finishWindStart(){
+  if(!windPending())return;
+  clearTimeout(windDeadline);
+  document.documentElement.classList.remove("wind-start");
+  if(!$("windScreen").open)afterViewport(enter);
+}
 function windModule(){
   if(window.createWindIsland) return Promise.resolve();
   if(!windLoader) windLoader=new Promise((resolve,reject)=>{
     const script=document.createElement("script");
-    script.src="/assets/island.js?v=2";
+    script.src="/assets/island.js?v=3";
     script.onload=resolve;
     script.onerror=()=>{windLoader=null; reject(new Error("island"));};
     document.head.appendChild(script);
@@ -6054,15 +6163,14 @@ function closeWind(next){
   el.close();el.replaceChildren();
   syncChrome();
   if(next)go(next);
+  enter();
 }
-function autoWind(){
-  const qs=new URLSearchParams(location.search);
+async function autoWind(){
   if(document.documentElement.dataset.splash!=="island" || !BRAND.splash || PREVIEW ||
      !API.live || !ME || MOTION()==="off" || START || tab!=="home" || ME.pending_checkout ||
      ME.subscription_preparing || ME.blocked || ME.gate || CFG?.source_offer || CFG?.emergency?.stop_sales ||
-     checkoutDraft() || ["gift","go","source"].some(k=>qs.has(k)))return;
-  try {if(sessionStorage.getItem("wind.intro"))return;}catch{}
-  openWind(true);
+     checkoutDraft())return;
+  await openWind(true);
 }
 async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
   const turn=++windTurn, el=$("windScreen");
@@ -6083,7 +6191,7 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
   }
   try{
     await windModule();
-    if(turn!==windTurn || sheetOpen() || ME?.gate || (automatic && (tab!=="home" || window.scrollY>18)))return;
+    if(turn!==windTurn || sheetOpen() || ME?.gate || (automatic && (!windPending() || tab!=="home" || window.scrollY>18)))return;
     el.setAttribute("aria-label",title);
     el.classList.toggle("night",night);
     const draw=(d,cls="")=>`<svg class="${cls}" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -6350,6 +6458,8 @@ function drawHome(){
   }
 
   const rows = [];
+  if ((CFG?.support_chat && ME) || supportUrl())
+    rows.push(["sheetSupport()", "i-chat", t("support"), t("supportN")]);
   // Whitelist-bypass servers: their gigabytes, left and a way to top up.
   if (CFG && CFG.bypass && has){
     const left = Math.max(0, (ME.bypass_limit || 0) - (ME.bypass_used || 0));
@@ -8108,25 +8218,88 @@ function supportUrl(){
 
 /* Support: a chat with the shop inside the app. Answers also come to the
    bot chat, so the person sees them even with the app closed. */
-let supportTimer = null, chatRequest = 0, fastPolls = 0;
-let chatDraft = "", sendingMessage = false;
-async function sheetSupport(report = ""){
-  if (CFG && CFG.support_chat && ME){
-    openSheet(`<h3>${esc(t("support"))}<i>.</i></h3>
-      <p class="lead">${esc(t("chatLead"))}${CFG.support_ai ? " " + esc(t("chatAiN")) : ""}</p>
-      <div class="chat" id="chatBox"><div class="wait"><i></i>${esc(t("sec"))}</div></div>
-      <button hidden class="chat-retry" id="chatUpdate"></button>
-      <div class="chat-in"><textarea class="field" id="chatIn" maxlength="4000" placeholder="${esc(t("chatPh"))}"></textarea>
-        <button class="btn pri" id="chatBtn" onclick="sendSupport()" aria-label="${esc(t("chatSend"))}">${svg("i-send", 18)}</button></div>
-      ${supportUrl() ? `<button class="btn gho wide" style="margin-top:10px" onclick="openSupport()">${esc(t("writeTg"))}</button>` : ""}`);
-    onSheetClose = () => { ++chatRequest; clearTimeout(supportTimer); supportTimer = null; };
-    const field = $("chatIn");
-    field.value = report || chatDraft;
-    field.oninput = () => { chatDraft = field.value; };
+let supportTimer = null, chatRequest = 0, fastPolls = 0, sendingMessage = false;
+// Keep drafts local to this tab and customer. Never persist preview data.
+const chatDrafts = new Map();
+function readDraft(key){
+  if (chatDrafts.has(key)) return chatDrafts.get(key);
+  try { return PREVIEW ? "" : sessionStorage.getItem(key) || ""; } catch { return ""; }
+}
+function rememberDraft(key, value){
+  chatDrafts.set(key, value);
+  if (!PREVIEW) try {
+    if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key);
+  } catch {}
+}
+function nearChatEnd(box){ return box.scrollHeight - box.clientHeight - box.scrollTop < 36; }
+function sizeChat(){
+  const sh = $("sheet"), field = $("chatIn"), box = $("chatBox");
+  if (!field || !box || !sheetOpen()) return;
+  const follow = box.dataset.follow !== "false", view = window.visualViewport;
+  const height = view?.height || innerHeight;
+  sh.style.setProperty("--chat-height", height + "px");
+  sh.style.setProperty("--keyboard", Math.max(0, innerHeight - height - (view?.offsetTop || 0)) + "px");
+  sh.classList.toggle("compact", height < 490);
+  field.style.height = "auto";
+  field.style.height = (field.scrollHeight + 2) + "px";
+  if (follow && box.querySelector(".m")) box.scrollTop = box.scrollHeight;
+  $("chatBtn").disabled = sendingMessage || !field.value.trim();
+  $("chatBtn").setAttribute("aria-busy", String(sendingMessage));
+}
+function insertQuestion(key){
+  const field = $("chatIn"), template = t(key);
+  // Switching a suggested topic replaces only an untouched suggestion.
+  const replace = key !== "chatPerson" && field.value === field.dataset.suggestion;
+  const old = replace ? "" : field.value;
+  if (!old.startsWith(template)){
+    const value = template + (old ? "\n" + old : " ");
+    if (value.length > field.maxLength) return toast(t("chatFull"), "bad");
+    field.value = value;
+    field.dataset.suggestion = old || key === "chatPerson" ? "" : value;
+    field.oninput();
+  }
+  field.focus({preventScroll:true});
+  field.setSelectionRange(field.value.length, field.value.length);
+}
+function sheetSupport(report = ""){
+  if (CFG?.support_chat && ME){
+    const key = "vpn.chat." + ME.tg_id;
+    openSheet(`<div class="chat-head">
+      <span aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 15v-4a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h2q2 0 2 2v3q0 2-2 2t-2-2zm18 0h-2q-2 0-2 2v3q0 2 2 2t2-2z"/></svg></span>
+      <div><h3 id="chatTitle">${esc(t("support"))}</h3>
+        <small>${esc(t(CFG.support_ai ? "chatAiN" : "chatLead"))}</small></div>
+      ${supportUrl() ? `<button class="chat-link" onclick="openSupport()" aria-label="${esc(t("writeSupport"))}">${svg("i-arr",20)}</button>` : ""}
+      </div>
+      <div class="chat-area">
+        <div class="chat" id="chatBox" role="log" aria-labelledby="chatTitle" tabindex="0"><div class="wait"><i></i>${esc(t("sec"))}</div></div>
+        <button hidden class="chat-retry" id="chatUpdate"></button>
+      </div>
+      <div class="chat-foot">
+        ${CFG.support_ai ? `<button id="chatHuman" onclick="insertQuestion('chatPerson')">${svg("i-user",16)}${esc(t("chatHuman"))}</button>` : ""}
+        <div class="chat-in"><textarea rows="1" class="field" id="chatIn" maxlength="4000" aria-label="${esc(t("chatPh"))}" placeholder="${esc(t("chatPh"))}"></textarea>
+          <button class="btn pri" id="chatBtn" onclick="sendSupport()" aria-label="${esc(t("chatSend"))}">${svg("i-send",21)}</button></div>
+      </div>`, true);
+    const field = $("chatIn"), viewport = window.visualViewport || window;
+    field.dataset.key = key;
+    field.value = report || readDraft(key);
+    field.oninput = () => { rememberDraft(key, field.value); sizeChat(); };
     field.onkeydown = e => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); sendSupport(); }
     };
-    $("chatBtn").disabled = sendingMessage;
+    const resume = () => { if (!document.hidden) loadSupport(); else clearTimeout(supportTimer); };
+    viewport.addEventListener("resize", sizeChat);
+    viewport.addEventListener("scroll", sizeChat);
+    document.addEventListener("visibilitychange", resume);
+    onSheetClose = () => {
+      ++chatRequest;
+      clearTimeout(supportTimer);
+      viewport.removeEventListener("resize", sizeChat);
+      viewport.removeEventListener("scroll", sizeChat);
+      document.removeEventListener("visibilitychange", resume);
+    };
+    fastPolls = 8;
+    sizeChat();
     loadSupport();
     return;
   }
@@ -8143,7 +8316,8 @@ async function sheetSupport(report = ""){
 }
 function chatRefresh(){
   clearTimeout(supportTimer);
-  if (sheetOpen() && $("chatBox")) supportTimer = setTimeout(loadSupport, fastPolls-- > 0 ? 3000 : 15000);
+  if (sheetOpen() && $("chatBox") && !document.hidden && !PREVIEW)
+    supportTimer = setTimeout(loadSupport, fastPolls-- > 0 ? 3000 : 12000);
 }
 async function loadSupport(){
   clearTimeout(supportTimer);
@@ -8151,10 +8325,15 @@ async function loadSupport(){
   if (!box || !sheetOpen() || sendingMessage) return;
   const active = () => request === chatRequest && box.isConnected && sheetOpen();
   try {
-    const r = await API.call("/api/app/support");
-    if (active()) drawChat(r.messages || []);
+    const suffix = box.dataset.last ? "?last_id=" + box.dataset.last : "";
+    const r = await API.call("/api/app/support" + suffix);
+    if (!active()) return;
+    if (r.enabled === false){ CFG.support_chat = false; sheetSupportLink(); return; }
+    if (!r.unchanged) drawChat(r.messages || []);
+    else if ($("chatUpdate").onclick === loadSupport) $("chatUpdate").hidden = true;
   } catch (e){
     if (!active()) return;
+    if (PREVIEW && e.message === t("previewOnly")) return drawChat([]);
     box.querySelector(".wait")?.remove();
     const retry = $("chatUpdate");
     retry.textContent = t("loadChatFailed")+" "+t("retry");
@@ -8164,45 +8343,77 @@ async function loadSupport(){
     if (active()) chatRefresh();
   }
 }
+function chatWelcome(){
+  const topics = [["i-bolt","Connection"],["i-card","Payment"],["i-dev","Device"]];
+  return `<div class="chat-welcome">
+    ${isGarden() ? gardenImage(gardenStage()) : svg("i-chat",38)}
+    <strong>${esc(t("chatEmpty"))}</strong><p>${esc(t("chatChoose"))}</p>
+    ${topics.map(([icon,k])=>`<button onclick="insertQuestion('ask${k}')">${svg(icon,19)}${esc(t("topic"+k))}${svg("i-chev",16)}</button>`).join("")}
+  </div>`;
+}
+function chatMessages(list){
+  const locale = LANG === "ru" ? "ru-RU" : "en-GB";
+  const today = new Date(), yesterday = new Date();
+  yesterday.setDate(today.getDate()-1);
+  let day;
+  return list.map(m => {
+    const date = new Date(m.at * 1000), stamp = date.toDateString();
+    let divider = "";
+    if (stamp !== day){
+      day = stamp;
+      const label = day === today.toDateString() ? t("chatToday") : day === yesterday.toDateString() ? t("chatYesterday") :
+        date.toLocaleDateString(locale, {day:"numeric",month:"long",year:date.getFullYear()===today.getFullYear()?undefined:"numeric"});
+      divider = `<div class="chat-day">${esc(label)}</div>`;
+    }
+    const author = m.source === "ai" ? t("chatAi") : t("support");
+    return divider + `<div data-mid="${esc(m.id)}" class="m ${m.from_admin ? "" : "mine"}">
+      <div class="tx" dir="auto">${esc(m.text)}</div>
+      ${m.media ? `<span class="chat-media">${esc(t("chatMedia"))}</span>` : ""}
+      <span class="mt">${m.from_admin ? `<b>${esc(author)}</b>` : ""}
+        <time>${esc(date.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"}))}</time></span></div>`;
+  }).join("");
+}
 function drawChat(list, sent=false){
   const box = $("chatBox"); if (!box) return;
   const update = $("chatUpdate"), top = box.scrollTop;
-  const follow = sent || box.scrollHeight-box.clientHeight-top < 32;
-  const key = JSON.stringify(list[list.length-1] || null);
-  const changed = key !== box.dataset.last;
-  box.dataset.last = key;
+  const follow = sent || !box.querySelector(".m") || nearChatEnd(box);
+  // A full window drops old messages at its top. Keep the first visible one in place.
+  const anchor = !follow && [...box.querySelectorAll(".m")].find(el => el.offsetTop + el.offsetHeight > top);
+  const offset = anchor && anchor.offsetTop - top;
+  box.dataset.last = String(list[list.length-1]?.id || 0);
+  box.innerHTML = list.length ? chatMessages(list) : chatWelcome();
+  const match = anchor && [...box.querySelectorAll(".m")].find(el => el.dataset.mid === anchor.dataset.mid);
+  box.scrollTop = !list.length ? 0 : follow ? box.scrollHeight : match ? match.offsetTop - offset : top;
+  box.dataset.follow = String(follow || nearChatEnd(box));
   const bottom = () => { box.scrollTop = box.scrollHeight; update.hidden = true; };
-  box.onscroll = () => {
-    if (box.scrollHeight-box.clientHeight-box.scrollTop < 32 && update.onclick === bottom) update.hidden = true;
-  };
-  const unread = !update.hidden && update.textContent === t("moreMessages");
-  update.hidden = follow || !(changed || unread);
-  update.textContent = t("moreMessages");
+  update.hidden = follow || nearChatEnd(box);
+  update.textContent = t("moreMessages") + " ↓";
   update.onclick = bottom;
-  if (!changed && !sent) return;
-  box.innerHTML = list.length ? list.map(m => `<div class="m ${m.from_admin ? "" : "mine"}"><div class="tx">${esc(m.text || "[" + m.media + "]")}</div><span class="mt">${esc(m.source === "ai" ? t("chatAi") : m.from_admin ? t("chatThem") : t("chatYou"))} · ${esc(fmtTime(m.at))}</span></div>`).join("")
-    : `<div class="empty" style="padding:14px">${svg("i-chat", 22)}<span>${esc(t("chatEmpty"))}</span></div>`;
-  box.scrollTop = follow ? box.scrollHeight : top;
+  box.onscroll = () => {
+    box.dataset.follow = String(nearChatEnd(box));
+    if (nearChatEnd(box) && update.onclick === bottom) update.hidden = true;
+  };
 }
 async function sendSupport(){
-  const inp = $("chatIn"), btn = $("chatBtn");
-  if (!inp || !btn || !sheetOpen() || sendingMessage) return;
-  const raw = inp.value, text = raw.trim();
+  const inp = $("chatIn");
+  if (!inp || !sheetOpen() || sendingMessage) return;
+  const raw = inp.value, text = raw.trim(), key = inp.dataset.key;
   if (!text) return;
   ++chatRequest; clearTimeout(supportTimer);
-  sendingMessage = btn.disabled = true;
+  sendingMessage = true;
+  sizeChat();
   try {
     const r = await API.call("/api/app/support", { method:"POST", body:{ text } });
-    if (chatDraft === raw) chatDraft = "";
-    if (CFG.support_ai) fastPolls = 10;
-    if (!sheetOpen() || !$("chatIn")) return;
+    if (readDraft(key) === raw) rememberDraft(key, "");
+    fastPolls = 15;
+    if (!sheetOpen() || $("chatIn")?.dataset.key !== key) return;
     if ($("chatIn").value === raw) $("chatIn").value = "";
     drawChat(r.messages || [],true); tap("select");
   } catch (e){
-    if (inp.isConnected && sheetOpen()) toast(apiError(e), "bad");
+    if (sheetOpen() && $("chatIn")?.dataset.key === key) toast(apiError(e), "bad");
   } finally {
     sendingMessage = false;
-    if ($("chatBtn")) $("chatBtn").disabled = false;
+    sizeChat();
     if (!inp.isConnected) loadSupport(); else chatRefresh();
   }
 }
@@ -8664,7 +8875,7 @@ function countUp(el, ms, delay){
   };
   requestAnimationFrame(step);
 }
-setTimeout(() => { if (!entered) hideSplash(); }, 6000);   // never stuck behind the opening screen
+setTimeout(() => { if (!entered && !$("windScreen").open && !windPending()) hideSplash(); }, 6000);   // never stuck behind the opening screen
 
 /* ============================ seasonal effect ============================ */
 let fxRun = 0;
@@ -8968,7 +9179,12 @@ drawNav();
 drawSkeleton();
 // Without the opening screen the app comes in at once, showing the shapes
 // of what is loading; with it, it comes in when the data is there.
-if (!document.documentElement.classList.contains("splashing")) afterViewport(enter);
+if (windPending()){
+  // Never interrupt the customer if the data or the renderer arrives late.
+  windDeadline = setTimeout(finishWindStart, 4500);
+  $("windWait").classList.toggle("night", document.documentElement.dataset.theme === "dark");
+  if (!tg?.initData || START || !$("windScreen").showModal) finishWindStart();
+} else if (!document.documentElement.classList.contains("splashing")) afterViewport(enter);
 startFx();
 loadAll();
 </script>

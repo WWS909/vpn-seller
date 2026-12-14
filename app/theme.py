@@ -871,11 +871,20 @@ def art_info(db: Session) -> dict:
 # ---------------------------------------------------------------------------
 #  Into the page
 # ---------------------------------------------------------------------------
+def app_name(db: Session) -> str:
+    """The Mini App can inherit the bot title without changing seller settings."""
+    from . import notify
+    name = core.get(db, "brand_name").strip()
+    if name and name != core.DEFAULTS["brand_name"]:
+        return name
+    return notify.display_name() or core.DEFAULTS["brand_name"]
+
+
 def inject(db: Session, page_html: str, page: str) -> str:
     """Put the theme and the brand into a page before it is sent."""
     th = current(db)
     lk = look(db)
-    brand = core.get(db, "brand_name")
+    brand = app_name(db) if page == "app" else core.get(db, "brand_name")
     logo = logo_url(db)
     boot = {"brand": brand, "logo": logo, "mode": th["mode"], "ground": th["s_ground"],
             "fill": th["fill"], "on_fill": th["on_fill"],

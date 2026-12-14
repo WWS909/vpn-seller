@@ -102,7 +102,7 @@ def config(db: Session = Depends(get_db), source: str = ""):
     alternatives = {s.id: s.name for s in servers if not s.incident and not s.vpn_down_at and not fleet.maintenance(s, now())}
     return {
         "source_offer": sources.offer(db, source) if source else None,
-        "brand": core.get(db, "brand_name"),
+        "brand": theme.app_name(db),
         "currency": env.currency,
         "symbol": env.currency_symbol,
         "whole_prices": env.whole_prices,
@@ -274,10 +274,12 @@ class SupportBody(BaseModel):
 
 
 @router.get("/support")
-def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db), last_id: int | None = None):
     user = current_user(db, tg)
     if not support.enabled(db):
         return {"enabled": False, "messages": []}
+    if support.unchanged(db, user, last_id):
+        return {"enabled": True, "unchanged": True}
     return {"enabled": True, "messages": support.history(db, user, 50)}
 
 

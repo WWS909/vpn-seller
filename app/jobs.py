@@ -45,6 +45,7 @@ async def _every(seconds: int, fn, delay: int = 5) -> None:
 
 def start() -> list[asyncio.Task]:
     jobs = [
+        (300, job_bot_identity, 0),
         (300, job_traffic, 20),
         (120, job_retry_paid, 30),
         (180, job_check_pending, 45),
@@ -71,6 +72,12 @@ def start() -> list[asyncio.Task]:
         jobs.append((30, job_tunnel, 3))
     INTERVALS.update({fn.__name__: sec + delay for sec, fn, delay in jobs})
     return [asyncio.create_task(_every(sec, fn, delay)) for sec, fn, delay in jobs]
+
+
+def job_bot_identity(db: Session) -> None:
+    """Warm the shared getMe cache on launch. A failed lookup can retry later."""
+    if core.get(db, "brand_name").strip() in ("", core.DEFAULTS["brand_name"]):
+        notify.username()
 
 
 def job_report(db: Session) -> None:

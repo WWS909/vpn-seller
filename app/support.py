@@ -276,6 +276,14 @@ def waiting(db: Session) -> int:
     return db.query(func.count(User.id)).filter(User.support_at > User.support_answered_at).scalar() or 0
 
 
+def unchanged(db: Session, user: User, last_id: int | None) -> bool:
+    """A poll only needs a new history window if this conversation changed."""
+    if last_id is None:
+        return False
+    latest = db.query(func.max(SupportMessage.id)).filter(SupportMessage.user_id == user.id).scalar()
+    return (latest or 0) == last_id
+
+
 def history(db: Session, user: User, limit: int = 100) -> list[dict]:
     rows = (db.query(SupportMessage).filter(SupportMessage.user_id == user.id)
             .order_by(SupportMessage.id.desc()).limit(limit).all())

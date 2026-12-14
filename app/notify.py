@@ -54,6 +54,11 @@ def username() -> str:
         return _me.get("username", "")
 
 
+def display_name() -> str:
+    """Read the cached bot name without making a Telegram request on page load."""
+    return str(_me.get("first_name") or "").strip()[:64]
+
+
 def webhook_secret() -> str:
     """Secret Telegram puts into X-Telegram-Bot-Api-Secret-Token. Derived
     from SECRET_KEY so it survives restarts and never appears in the URL."""

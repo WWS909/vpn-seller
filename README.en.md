@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.1.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.1.1](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -297,6 +297,8 @@ Change the logo, text, header, artwork, colours, backgrounds, font, corners, ico
 
 Send `/theme` in a private chat with the bot. Try [Island](docs/themes/island.json) with its 3D scene and seasonal artwork, or send your own JSON. A ZIP can include separate light and dark logos. Preview different subscription states before publishing. Use the same menu to restore the previous look.
 
+When the service name is set to the default “VPN”, the Mini App uses the Telegram bot’s display name. Enter a custom name in the appearance editor to override it.
+
 [Build a theme archive and upload it](docs/guide.en.md#upload-through-the-bot)
 
 ### Six downloadable themes
@@ -397,11 +399,14 @@ Customers can view their balance and earnings, spend credit on a subscription or
 
 ## Support and staff
 
-**Customers can write in the Mini App or the bot.** Operators can open the customer's profile, ask for an order number, insert a saved reply or mark a conversation as resolved. Reply directly to a forwarded Telegram message to answer through the bot. The bot accepts photos, files and voice messages.
+**Open Support from Home in the Mini App.** Type a question or select a suggested topic and add details. An unsent draft stays in the current tab. If the AI helper answers first, tap “Ask for a person” and send the prepared request.
+
+Operators see new messages in the open conversation without reloading. They can open the customer profile, insert a saved reply or mark the question as resolved. Reply to a forwarded Telegram message to answer through the bot. The bot accepts photos, files and voice messages.
 
 <p align="center">
-<a href="docs/gallery/chat-en.png"><img src="docs/gallery/chat-en.png" width="36%" alt="In-app support"></a>
-<a href="docs/gallery/operator-en.png"><img src="docs/gallery/operator-en.png" width="36%" alt="Support reply"></a>
+<a href="docs/gallery/chat-start-en.png"><img src="docs/gallery/chat-start-en.png" width="30%" alt="Choose a topic"></a>
+<a href="docs/gallery/chat-en.png"><img src="docs/gallery/chat-en.png" width="30%" alt="Support conversation"></a>
+<a href="docs/gallery/operator-en.png"><img src="docs/gallery/operator-en.png" width="30%" alt="Operator reply"></a>
 </p>
 
 - **Staff.** Grant access by Telegram ID. Assign separate permissions for reporting, sales, customers, support and system settings. The server checks permissions on requests.

@@ -964,7 +964,26 @@ body:has(#jumpBox[open],.ovl.show){overflow:hidden}
 .reply-tools button .ic{color:var(--accent-txt,var(--accent))}
 .reply-tools button:hover{border-color:var(--accent-brd)}
 #supIn{line-height:1.45}
-#supChat .tx{overflow-wrap:anywhere}
+#supChat .tx{overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#drawer:has(#supChat){display:flex;flex-direction:column;height:100dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#drawer:has(#supChat)>:not(.sup-log){flex:none}
+#drawer:has(#supChat) .mh{padding-bottom:13px;border-bottom:1px solid var(--brd);margin-bottom:5px;overflow-wrap:anywhere}
+.sup-log{position:relative;flex:1;min-height:110px}
+#supChat{height:100%;max-height:none;overscroll-behavior:contain;padding:12px 0}
+#supChat .m{flex:none;width:fit-content;padding:10px 13px;border-radius:15px 15px 15px 4px;font-size:14px}
+#supChat .me{border-radius:15px 15px 4px 15px;align-self:flex-end}
+.sup-log button{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;
+  border:1px solid var(--brd2);background:var(--surface);color:var(--accent-txt,var(--accent));
+  padding:8px 14px;font:600 13px var(--font-b);border-radius:18px;cursor:pointer}
+#supRetry{top:6px;bottom:auto;color:var(--danger)}
+#supIn{min-height:60px;height:clamp(60px,10dvh,108px);max-height:28dvh}
+@media(max-height:550px){
+  #drawer:has(#supChat){padding:10px 14px}
+  #drawer:has(#supChat) .field .hint{display:none}
+  #drawer:has(#supChat) .mh{padding-bottom:5px}
+  #drawer:has(#supChat) .reply-tools{margin-top:4px;flex-wrap:nowrap;overflow-x:auto}
+  .reply-tools button{white-space:nowrap}
+}
 #aiSettings{margin-top:14px}
 @media(max-width:700px){
   .queue-panel{padding:14px 14px 6px;margin-bottom:10px}
@@ -981,6 +1000,11 @@ body:has(#jumpBox[open],.ovl.show){overflow:hidden}
   #threadRows .last-msg .usub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--txt)}
   .drawer .mf:has(#supReply){flex-wrap:wrap}
   .drawer .mf #supReply{justify-content:center;min-height:42px}
+  #drawer:has(#supChat) .mf{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #drawer:has(#supChat) .mf .btn{min-width:0;padding:9px 5px;justify-content:center}
+  #drawer:has(#supChat) #supReply{grid-column:1/-1}
+  #drawer:has(#supChat) .mf .btn[hidden]+button{grid-column:1/-1}
+  #drawer:has(#supChat) .field .hint{display:none}
   .day-row .day-value{font-size:12px}
   #dayOrders{min-height:32px;padding-block:3px}
 }
@@ -1354,6 +1378,7 @@ ru: {
   supOffNote:"Чат поддержки выключен в настройках — новые сообщения не принимаются.",
   supLast:"Последнее сообщение", supMsgs:"Сообщений", when:"Когда", supNew:"ждёт ответа", supYou:"Вы", supThem:"Клиент",
   supEmpty:"Вопросов пока не было", supBlocked:"Клиент заблокировал бота — ответ не дойдёт.",
+  supNew:"Новые сообщения", supRetry:"Не удалось обновить чат. Повторить",
   supPh:"Ответ клиенту", supHint:"Ctrl+Enter — отправить. Ответ придёт клиенту в чат с ботом и появится в приложении.",
   supCard:"Карточка", supDone:"Вопрос решён", supSend:"Отправить", supSent:"Отправлено",
   supFromApp:"из приложения", aiT:"ИИ-помощник", aiOn:"Отвечать первым", aiOnN:"Простые вопросы помощник решает сам; оплату, возвраты, вложения и всё, в чём не уверен, — передаёт вам. Клиент всегда видит, что отвечает ИИ, и может написать «оператор».",
@@ -1882,6 +1907,7 @@ en: {
   supOffNote:"The support chat is off in settings — new messages are not accepted.",
   supLast:"Last message", supMsgs:"Messages", when:"When", supNew:"waiting", supYou:"You", supThem:"Customer",
   supEmpty:"No questions yet", supBlocked:"The customer blocked the bot — the answer will not arrive.",
+  supNew:"New messages", supRetry:"Could not refresh chat. Retry",
   supPh:"Answer to the customer", supHint:"Ctrl+Enter sends. The customer gets it in the bot chat and sees it in the app.",
   supCard:"Card", supDone:"Resolved", supSend:"Send", supSent:"Sent",
   supFromApp:"from the app", aiT:"AI helper", aiOn:"Answer first", aiOnN:"The helper solves simple questions itself; payments, refunds, attachments and anything it is unsure of go to you. The customer always sees it is an AI and can write “operator”.",
@@ -4712,7 +4738,11 @@ async function supportThread(tgId){
   const u = d.user;
   openDrawer(`${mh(u.name || String(u.tg_id), (u.username ? "@" + u.username + " · " : "") + u.tg_id)}
     ${u.bot_blocked ? `<div class="alert r">${ic("i-alert")}<span>${esc(t("supBlocked"))}</span></div>` : ""}
-    <div class="chat" id="supChat">${supMsgs(d.messages)}</div>
+    <div class="sup-log">
+      <div class="chat" id="supChat" role="log" tabindex="0">${supMsgs(d.messages)}</div>
+      <button id="supMore" hidden>${esc(t("supNew"))} ↓</button>
+      <button id="supRetry" hidden>${esc(t("supRetry"))}</button>
+    </div>
     <div class="reply-tools" role="group" aria-label="${esc(t("insertPrompt"))}">
       ${["Order","OS","Check"].map(k=>`<button type="button" onclick="insertReply('tpl${k}')">${ic("i-plus","xs")}${esc(t("quick"+k))}</button>`).join("")}
     </div>
@@ -4724,8 +4754,47 @@ async function supportThread(tgId){
       <button class="btn" id="supReply" onclick="supSend()">${ic("i-send", "xs")}${esc(t("supSend"))}</button></div>`);
   $("supIn").value = supportDrafts.get(String(tgId)) || "";
   $("supReply").disabled = sendingReplies.has(String(tgId));
-  const box = $("supChat"); box.scrollTop = box.scrollHeight;
+  watchSupportThread(seq, tgId, d.messages);
 }
+// Poll only the open recipient. A late read cannot replace a newer reply or draft.
+function watchSupportThread(seq, tgId, messages){
+  const box = $("supChat"), more = $("supMore"), retry = $("supRetry");
+  const active = () => seq === drawerSeq && box.isConnected && $("drawer").classList.contains("show");
+  const atEnd = () => box.scrollHeight-box.clientHeight-box.scrollTop < 36;
+  const bottom = () => { box.scrollTop = box.scrollHeight; more.hidden = true; };
+  box.dataset.last = String(messages[messages.length-1]?.id || 0);
+  box.onscroll = () => { if (atEnd()) more.hidden = true; };
+  more.onclick = bottom;
+  bottom();
+  let timer, loading = false;
+  const poll = async () => {
+    if (!active() || loading) return;
+    clearTimeout(timer);
+    loading = true;
+    const last = box.dataset.last;
+    try {
+      if (document.hidden || sendingReplies.has(String(tgId))) return;
+      const r = await api(`/support/${tgId}?last_id=${last}`);
+      if (!active() || sendingReplies.has(String(tgId)) || box.dataset.last !== last) return;
+      retry.hidden = true;
+      if (r.unchanged) return;
+      const follow = atEnd(), top = box.scrollTop;
+      box.dataset.last = String(r.messages[r.messages.length-1]?.id || 0);
+      box.innerHTML = supMsgs(r.messages);
+      if (follow) bottom();
+      else { box.scrollTop = top; more.hidden = atEnd(); }
+      if (page === "support") loadThreads();
+    } catch (e) {
+      if (active() && !(e instanceof Stale)) retry.hidden = false;
+    } finally {
+      loading = false;
+      if (active()) timer = setTimeout(poll, retry.hidden ? 4000 : 12000);
+    }
+  };
+  retry.onclick = poll;
+  timer = setTimeout(poll, 4000);
+}
+
 function supMsgs(list){
   const src = { bot:"", app:t("supFromApp"), panel:t("supFromPanel") };
   return list.map(m => `<div class="m ${m.from_admin ? "me" : ""}"><div class="tx">${esc(m.text || "[" + m.media + "]")}</div><span class="mt">${esc(m.source === "ai" ? t("supFromAi") : m.from_admin ? t("supYou") : t("supThem"))}${src[m.source] ? " · " + esc(src[m.source]) : ""} · ${esc(dtf(m.at))}</span></div>`).join("");
@@ -4758,6 +4827,8 @@ async function supSend(){
     const current = $("supIn");
     if (current?.dataset.recipient === target && $("drawer").classList.contains("show")){
       if (current.value === draft) current.value = "";
+      $("supChat").dataset.last = String(r.messages[r.messages.length-1]?.id || 0);
+      $("supMore").hidden = $("supRetry").hidden = true;
       $("supChat").innerHTML = supMsgs(r.messages);
       $("supChat").scrollTop = $("supChat").scrollHeight;
       toast(t("supSent"));

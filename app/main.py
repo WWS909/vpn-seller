@@ -174,12 +174,14 @@ def _page(request: Request, db: Session, name: str, kind: str) -> Response:
         _pages[name] = (WEB / name).read_text(encoding="utf-8")
     snap = core.snapshot(db)
     hit = _built.get(name)
-    if dev or hit is None or hit[0] is not snap:
+    # The bot profile may arrive after the initial page was cached.
+    app_name = theme.app_name(db) if kind == "app" else ""
+    if dev or hit is None or hit[0] is not snap or hit[4] != app_name:
         body = theme.inject(db, _pages[name], kind).encode("utf-8")
         # Packed once per build: the app is ~450 KB as text and ~100 KB packed,
         # which is what a phone on a weak network waits for before anything shows.
         hit = (snap, body, '"' + hashlib.sha256(body).hexdigest()[:24] + '"',
-               gzip.compress(body, 6))
+               gzip.compress(body, 6), app_name)
         if not dev:
             _built[name] = hit
     headers = {"Cache-Control": "no-cache", "ETag": hit[2], "Vary": "Accept-Encoding"}

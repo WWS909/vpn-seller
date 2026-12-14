@@ -397,9 +397,11 @@ def support_ai_check(_=A):
 
 
 @router.get("/support/{tg_id}")
-def support_thread(tg_id: int, db: Session = Depends(get_db), _=A):
+def support_thread(tg_id: int, db: Session = Depends(get_db), _=A, last_id: int | None = None):
     from .. import support
     user = _support_user(db, tg_id)
+    if support.unchanged(db, user, last_id):
+        return {"unchanged": True}
     return {"user": {"tg_id": user.tg_id, "name": user.first_name, "username": user.username,
                      "expires_at": user.expires_at or 0, "bot_blocked": bool(user.bot_blocked)},
             "messages": support.history(db, user, 200)}

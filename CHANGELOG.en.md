@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.1.1 — 2026-12-14
+- Island appears before the dashboard. If 3D takes too long, the shop remains available and a late intro cannot interrupt it.
+- With the default VPN name, the Mini App uses the Telegram bot's display name. A custom store name takes priority.
+- Reach support from Home, start with a suggested question, resume a draft in the same tab or ask for a human when the AI helper is enabled.
+- Open conversations refresh automatically in the admin panel without interrupting a reply.
+
 ## 1.1.0 — 2026-12-14
 - Owners can send a JSON theme or a ZIP with logos to the bot in a private chat. Use /theme to preview, publish or restore the previous look.
 - The editor now includes Island, an optional interactive 3D scene with seasonal artwork and day and night modes.
