@@ -166,8 +166,10 @@ def test_island_first_visit_drag_routes_and_back(client, admin, mobile):
     expect(page.locator("#s-locs")).to_be_visible()
     expect(dialog).to_be_hidden()
     page.locator('[data-tab="home"]').click()
+    page.set_viewport_size({"width": 812, "height": 375})
     page.locator("#windOpen").click()
     expect(dialog).to_be_visible()
+    expect(dialog.locator("[data-route]:visible")).to_have_count(3)
     page.evaluate("tg.BackButton.cb()")
     expect(dialog).to_be_hidden()
     page.reload()
@@ -308,6 +310,14 @@ def test_island_loyalty_preview_does_not_change_account(client, admin, mobile):
         page.keyboard.press("Escape")
     assert page.evaluate("gardenStage(1,{levels:[{name:'A'},{name:'B'}]})") == 5
     expect(page.locator(".flow-level")).to_contain_text("Silver")
+    page.evaluate("ME.vip = true; drawAll()")
+    expect(page.locator("#homeTier .flow-level")).to_contain_text("Silver")
+    assert page.locator("#homeTier .s-levelbar i").evaluate("bar => bar.style.width") == "40%"
+    page.locator("#homeTier .flow-level").click()
+    expect(page.locator("#stageTabs button[aria-pressed=true]")).to_contain_text("Silver")
+    page.keyboard.press("Escape")
+    page.evaluate("ME.loyalty = null; drawAll()")
+    expect(page.locator("#homeTier")).to_be_empty()
 
 
 def test_island_profile_seasons_and_clock(client, admin, mobile):

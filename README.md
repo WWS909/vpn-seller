@@ -16,7 +16,7 @@
 
 <div align="center">
 
-[Версия 1.1.1](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
+[Версия 1.1.2](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
 
 </div>
 
@@ -296,6 +296,8 @@ sudo bash install.sh
 ### Темы в Telegram
 
 Откройте личный чат с ботом и отправьте `/theme`. Выберите [«Остров»](docs/themes/island.json) с 3D-сценой и сменой сезонов или пришлите свой JSON. В ZIP можно добавить отдельные логотипы для светлого и тёмного режима. Проверьте тему на примере разных подписок и нажмите **Применить для всех**. В меню останется кнопка возврата.
+
+В «Острове» можно сразу нажать **Войти**, даже пока загружается 3D. На главной нажмите на миниатюру, чтобы снова открыть остров, или на свой уровень лояльности, чтобы посмотреть, как меняется остров с ростом уровня.
 
 Когда в настройках оставлено стандартное название «VPN», Mini App берёт имя бота из Telegram. Чтобы показывать другой заголовок, укажите название сервиса в редакторе оформления.
 

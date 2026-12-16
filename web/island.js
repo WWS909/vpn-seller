@@ -429,21 +429,23 @@ window.createWindIsland = function(canvas, anchors, options) {
     {id:"devs",x:1.67,y:2.56,z:-3.67,center:1.3,r:.86},
     {id:"devs",x:0,y:.84,z:2.66,center:.48,r:.78}
   ];
-  const pinsReady=1.62, pointers=new Map();
+  const pointers=new Map();
   let yaw=-.07, pitch=.37, dest=.37, spin=0, zoom=1, goal=1;
-  let last=0,frame=0,elapsed=0,intro=gentle?3:0,hold=0,lastMove=0;
+  let last=0,frame=0,elapsed=0,hold=0,lastMove=0;
   let night=options.night?1:0,dark=night, W=0,H=0, base=0, closed=false;
   let moved=false, down=null, targets=[], span=0, pin=null, pending=null;
   const events=new AbortController();
   const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal:events.signal});
   function resize(){
     W=canvas.clientWidth; H=canvas.clientHeight;
-    base=Math.min(W*.096,H*.049,62);
+    base=Math.min(W*.089,H*.045,62);
     const dpr=Math.min(2.5,window.devicePixelRatio||1,1480/Math.max(W,H));
     canvas.width=Math.round(W*dpr);
     canvas.height=Math.round(H*dpr);
     gl.viewport(0,0,canvas.width,canvas.height);
-    request();
+    // Resizing clears the canvas. Draw it in this same turn, including on first open.
+    cancelAnimationFrame(frame);
+    paint(performance.now());
   }
   function request(){
     if(!frame && !closed && !document.hidden)frame=requestAnimationFrame(paint);
@@ -451,21 +453,19 @@ window.createWindIsland = function(canvas, anchors, options) {
   function paint(now){
     frame=0;
     const dt=last?clamp((now-last)/1000,0,.082):0;
-    last=now;elapsed+=dt;intro+=dt;
+    last=now;elapsed+=dt;
     if(!pointers.size){
       yaw+=spin*dt;
       spin*=Math.exp(-4.35*dt);
-      if(!gentle && elapsed>hold)yaw+=.036*Math.sin(elapsed*.49+1)*dt;
+      if(!gentle && elapsed>hold)yaw+=.021*Math.sin(elapsed*.43+1)*dt;
     }
     const approach=still?1:1-Math.exp(-13*dt);
     pitch+=(dest-pitch)*approach;
     zoom+=(goal-zoom)*approach;
     night+=(dark-night)*(gentle?1:1-Math.exp(-4.7*dt));
-    const u=Math.min(1,intro/1.86), come=1-(1-u)**3;
-    const a=yaw+4.97*(come-1), tilt=pitch+.68*(1-come);
-    const C=cos(a),S=sin(a),c=cos(tilt),s=sin(tilt);
-    const k=base*scaleFit*zoom*(.19+.81*come+.041*sin(u*PI*2)*sin(PI*u));
-    const cy=H*(.525+.102*(1-come))+(gentle?0:sin(elapsed*1.27)*base*.057);
+    const C=cos(yaw),S=sin(yaw),c=cos(pitch),s=sin(pitch);
+    const k=base*scaleFit*zoom;
+    const cy=H*.525+(gentle?0:sin(elapsed*.94)*base*.043);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform4f(angle,C,S,c,s);
     gl.uniform2f(scale,2*k/W,2*k/H);
@@ -476,9 +476,12 @@ window.createWindIsland = function(canvas, anchors, options) {
     gl.drawArrays(gl.TRIANGLES,0,count);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.drawArrays(gl.LINES,count,strokes);
+    // Space the controls far enough apart even on a short landscape screen.
+    // Building taps still use the actual projected geometry.
+    const markerScale=Math.max(k,24);
     const candidates=pins.map(p=>{
-      const depth=p.z*C-p.x*S;
-      return {...p,depth,X:W/2+(p.x*C+p.z*S)*k,Y:cy-(p.y*c-depth*s)*k-21,
+      const depth=p.z*C-p.x*S, side=p.x*C+p.z*S;
+      return {...p,depth,X:W/2+side*markerScale,hitX:W/2+side*k,Y:cy-(p.y*c-depth*s)*k-21,
         hitY:cy-(p.center*c-depth*s)*k,radius:k*p.r};
     }).sort((a,b)=>b.depth-a.depth);
     targets=[];
@@ -491,7 +494,7 @@ window.createWindIsland = function(canvas, anchors, options) {
       active.add(p.id);
       targets.push(p);
     }
-    for(const [id,el] of Object.entries(anchors))el.hidden=intro<pinsReady||!active.has(id);
+    for(const [id,el] of Object.entries(anchors))el.hidden=!active.has(id);
     if(!gentle || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001)request();
   }
   function distance(){
@@ -509,7 +512,6 @@ window.createWindIsland = function(canvas, anchors, options) {
     else{down=p;moved=false;}
     lastMove=e.timeStamp;
     spin=0;hold=elapsed+4;
-    if(intro<pinsReady && !pin){intro=2;moved=true;}
     request();
   }
   function move(e){
@@ -539,7 +541,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     if(e.type!=="pointerup" || e.timeStamp-lastMove>100)spin=0;
     if(!pointers.size && !moved && e.type==="pointerup"){
       const x=e.clientX,y=e.clientY;
-      const hit=targets.find(p=>hypot(x-p.X,(y-p.hitY)*(p.id==="sub" ? .57 : .9))<p.radius);
+      const hit=targets.find(p=>hypot(x-p.hitX,(y-p.hitY)*(p.id==="sub" ? .57 : .9))<p.radius);
       if(pin || hit) pending=pin || hit.id;
       else{
         options.ripple(x,y);
@@ -569,7 +571,7 @@ window.createWindIsland = function(canvas, anchors, options) {
   return {
     lighting(value){dark=value?1:0;request();},
     rotate(step){yaw+=step;hold=elapsed+4;request();},
-    reset(){intro=gentle?3:0;yaw=-.07;dest=.37;spin=0;goal=1;hold=0;request();},
+    reset(){yaw=-.07;pitch=dest=.37;spin=0;zoom=goal=1;hold=elapsed+2;request();},
     dispose(){
       closed=true;events.abort();
       cancelAnimationFrame(frame);

@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.1.1](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.1.2](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -296,6 +296,8 @@ Change the logo, text, header, artwork, colours, backgrounds, font, corners, ico
 ### Themes in Telegram
 
 Send `/theme` in a private chat with the bot. Try [Island](docs/themes/island.json) with its 3D scene and seasonal artwork, or send your own JSON. A ZIP can include separate light and dark logos. Preview different subscription states before publishing. Use the same menu to restore the previous look.
+
+In Island, tap **Enter** even while the 3D scene is loading. Tap the thumbnail on Home to reopen the island or your loyalty tier to preview how the island changes as you progress.
 
 When the service name is set to the default “VPN”, the Mini App uses the Telegram bot’s display name. Enter a custom name in the appearance editor to override it.
 

@@ -3497,7 +3497,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   --landmarks:url("/assets/island-views.webp");--phase:100%;--paper:#233950;--stat:#ead0fd;
   --font-d:var(--font-b)}
 :root[data-layout="flow"][data-theme="light"]{
-  --ground:#f5f7f4;--card:#fff;--card-2:#eef3f1;--txt:#142e34;--txt-2:#475f65;--txt-3:#586f73;
+  --ground:#f6f7f3;--card:#fff;--card-2:#ebf1ed;--txt:#142e34;--txt-2:#475f65;--txt-3:#586f73;
   --line:#c5d6d3;--line-soft:#e4ebe7;--sky:#97deda;--sky-end:#f3f6d9;--mist:#dceee6;--coast:#adddd3;
   --sun:#ff9a5e;--ink:#106d67;--tint:#dcf4ed;--water:#27a99b;--ok:#117958;--bad:#b3382c;--sunset:#e85e34;
   --soft:0 2px 3px #1a453d08;--sheet-edge:#fff;--nav-shade:#244d4717;
@@ -3532,6 +3532,8 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"][data-home="classic"] #flowHome:not([hidden]){display:block}
 #flowDial{position:relative;display:flex;align-items:center;min-height:clamp(177px,50vw,248px);margin:3px 0 7px}
 :root[data-layout="flow"] .shore-view{display:block;position:absolute;isolation:isolate;right:-3%;width:52%;border-radius:50%;aspect-ratio:500/446}
+/* Paint the sun with the seasonal artwork, even with a cold image cache. */
+:root[data-layout="flow"]:not([data-garden-ready]) :is(#windOpen,#stageScene):before{visibility:hidden}
 .shore-view:before{content:"";position:absolute;top:6%;left:25%;width:49%;aspect-ratio:1;background:var(--sun);border-radius:50%;opacity:.83}
 .shore-view>span{position:absolute;inset:0;background:var(--landmarks) var(--place,0%) var(--phase)/400% 200% no-repeat;
   filter:drop-shadow(0 7px 4px #16313511)}
@@ -3675,14 +3677,14 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"][data-navbar="auto"] .nav .pill{display:grid;top:calc((var(--nav) - 49px) / 2);transition:transform .39s cubic-bezier(.25,.8,.24,1.1)}
 :root[data-layout="flow"][data-navbar="auto"] .nav .pill i{background:var(--tint);height:31px;width:54px;border-radius:17px}
 @media(prefers-reduced-motion:no-preference){
-  :root[data-layout="flow"][data-motion="lively"] .screen.on .shore-view>span{animation:shore-bob 5s ease-in-out infinite}
+  :root[data-layout="flow"][data-motion="lively"] .screen.on .shore-view>span{animation:shore-bob 8s ease-in-out infinite}
   :root[data-layout="flow"][data-motion="lively"] .flow-figure{animation:shore-value .27s ease-out}
   :root[data-layout="flow"][data-motion="lively"] :is(.shore-meter i,.flow-slots i.used){transform-origin:left;animation:grow .45s ease-out backwards}
-  :root[data-layout="flow"][data-motion="lively"] .shore i{animation:shore-star 3.6s ease-in-out alternate infinite}
-  :root[data-layout="flow"][data-motion="lively"] .shore i:nth-of-type(odd){animation-delay:-2.1s}
+  :root[data-layout="flow"][data-motion="lively"][data-theme="dark"] .shore i{animation:shore-star 4.8s ease-in-out alternate infinite}
+  :root[data-layout="flow"][data-motion="lively"][data-theme="dark"] .shore i:nth-of-type(odd){animation-delay:-2.1s}
 }
 @keyframes shore-value{from{opacity:.45;transform:translateY(4px)}}
-@keyframes shore-bob{50%{transform:translateY(-4px) rotate(1.25deg)}}
+@keyframes shore-bob{50%{transform:translateY(-2px)}}
 @keyframes shore-star{0%,30%{opacity:.25}80%{opacity:.96}}
 @media(max-width:359px){
   :root[data-layout="flow"] .tool{width:36px}
@@ -3714,99 +3716,93 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"] .shore-view>span{filter:none}
 :root[data-layout="flow"][data-motion="off"] .nav .pill{transition:none}
 /* Interactive opening, scoped to a modal so home & checkout retain their scroll positions. */
-/* The same sky covers the very first frame while account checks and WebGL load. */
+/* Keep the same sky, name and entry control while the renderer starts.
+   The sun only belongs to the rendered scene. */
 #windWait{display:none}
 :root.wind-start,:root:has(#windScreen[open]){overflow:hidden}
 .wind-start body>:not(#windWait):not(#windScreen){visibility:hidden}
-.wind-start #windWait{display:block;position:fixed;inset:0;z-index:100;overflow:hidden;
-  --unit:min(1vw,.516vh,6px);background:linear-gradient(177deg,var(--sky,#8ec8ef),var(--sky-end,#d9eefb) 56%,var(--ground))}
-.wind-start #windWait .w-orb{animation:windDawn 1.65s ease-in-out infinite alternate}
-@keyframes windDawn{from{opacity:.68;transform:translate(-50%,-46%) scale(.91)}}
-
-#windScreen{position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;width:100%;max-width:none;max-height:none;
+.wind-start #windWait{display:block;z-index:100}
+#windScreen,#windWait{position:fixed;inset:0 auto auto 0;margin:0;padding:0;border:0;width:100%;max-width:none;max-height:none;
   height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;
-  --sky1:#55bfc9;--sky2:#abe9d7;--sky3:#fff1bf;--fog:#fffbed;--cloud:#ffffef;--ridge:#217f87;
+  --sky1:#96d9db;--sky2:#f4f4d8;--sky3:#ffdfb8;--fog:#fbf9f0;--cloud:#ffffef;--ridge:#217f87;
   --deep:#153b42;--safe:calc(var(--sa-top,0px) + 12px);--bottom:calc(var(--sa-bot,0px) + 18px);
   --unit:min(1vw, .516vh, 6px);--usable:calc(100% - var(--safe) - var(--bottom));color:var(--deep);
   font-family:"Golos Text",system-ui,sans-serif;background:linear-gradient(177deg,var(--sky1),var(--sky2) 56%,var(--sky3));isolation:isolate}
 #windScreen::backdrop{background:var(--ground)}
-#windScreen.night{--sky1:#112343;--sky2:#315274;--sky3:#c88281;--ridge:#182b4d;--fog:#536080;--cloud:#9baabb;--deep:#ffefcd}
-#windScreen .sky, #windScreen canvas,#windScreen .w-pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#windScreen .sky{overflow:hidden}
+:is(#windScreen,#windWait).night{--sky1:#101d39;--sky2:#394e76;--sky3:#da9184;--ridge:#192e52;--fog:#18283e;--cloud:#c5d7e7;--deep:#fff4d9}
+:is(#windScreen,#windWait) .sky, #windScreen canvas,#windScreen .w-pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+:is(#windScreen,#windWait) .sky{overflow:hidden}
 #windScreen canvas{pointer-events:auto;touch-action:none;cursor:grab;outline:0}
 #windScreen canvas:active{cursor:grabbing}
 #windScreen :focus-visible{outline:3px solid var(--deep);outline-offset:3px}
-.w-orb{position:absolute;top:38%;left:46%;width:calc(33 * var(--unit));aspect-ratio:1;border-radius:50%;
-  transform:translate(-50%,-50%);background:linear-gradient(#ff763f,#ffb859);box-shadow:0 0 0 1px #ffdb9580,0 0 56px #ffe59777}
-.night .w-orb{background:radial-gradient(at 25% 28%,#fffde8,#ffe6a2);box-shadow:0 0 65px #ffd48766}
-.w-orb:after{content:"";position:absolute;inset:54% 0 0;background:repeating-linear-gradient(0deg,#fff4d555 0 1px,transparent 1px 9px);border-radius:0 0 999px 999px}
-.w-haze{position:absolute;bottom:0;left:0;width:100%;height:52%}
+.w-orb{position:absolute;top:37%;left:44%;width:calc(34 * var(--unit));aspect-ratio:1;border-radius:50%;
+  transform:translate(-50%,-50%);background:linear-gradient(#f35a3a,#ffb361);box-shadow:0 0 55px #ffdd8c70}
+.night .w-orb{background:linear-gradient(135deg,#fffbe8,#ffde98);box-shadow:0 0 64px #ffc77655}
+.w-orb:after{content:"";position:absolute;inset:56% 0 0;background:repeating-linear-gradient(0deg,#fff5d552 0 1px,transparent 1px 8px);border-radius:0 0 999px 999px}
+.w-haze{position:absolute;bottom:0;left:0;width:100%;height:56%}
+.w-print{position:absolute;bottom:0;left:0;width:100%;height:min(132px,17vh);opacity:.15;color:var(--ridge);
+  mask-image:linear-gradient(transparent,#000 78%)}
+.night .w-print{color:#ffd69d;opacity:.105}
 .w-cloud{position:absolute;height:auto;fill:var(--cloud);opacity:.7;width:calc(var(--unit) * 48)}
 .w-cloud.a{top:29%;left:-14%}
 .w-cloud.b{top:34%;right:-13%;width:calc(var(--unit) * 41)}
 .w-cloud.c{top:56%;right:-30%;opacity:.51}
 .w-cloud.d{top:23%;right:-22%;opacity:.6}
-.w-fleck{position:absolute;width:4px;height:4px;border-radius:50%;color:#ffffe2;background:currentColor;opacity:.85}
+.w-fleck{position:absolute;width:2px;height:2px;border-radius:50%;color:#ffffe2;background:currentColor;opacity:.85}
 .w-fleck.big{clip-path:polygon(48% 0,62% 37%,100% 49%,62% 61%,50% 100%,38% 62%,0 50%,38% 39%);width:11px;height:14px}
-.night .w-fleck{box-shadow:0 0 7px #ffe49e}
+.night .w-fleck{box-shadow:0 0 6px #ffe49e}
+.night .w-cloud{opacity:.21}
 .w-header{position:absolute;top:var(--safe);left:0;width:100%;padding:0 5.2%;display:flex;align-items:center;gap:6px;pointer-events:none}
 .w-header .flow-seal{display:block;width:36px;height:36px;transform:rotate(-5deg);margin-right:auto;color:#e94f27}
 .w-header button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--deep);border-radius:50%}
 .w-header button:active{background:#ffffff35}
 #windScreen .w-light,.night #wLight .w-dark{display:none}
 #windScreen.night .w-light{display:block}
-.w-title{position:absolute;top:calc(var(--safe) + var(--usable) * .18);left:50%;transform:translate(-50%,-50%);
-  width:calc(var(--unit) * 80);text-align:center;pointer-events:none;filter:drop-shadow(0 5px 0 #1a37431f)}
-.w-title svg{width:100%;display:block;overflow:visible}
-.w-vpn{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(13px,calc(4.4 * var(--unit)),24px);
-  line-height:1;font-weight:850;letter-spacing:.38em;margin-top:1px;color:var(--deep);text-indent:.38em}
-.w-vpn::before,.w-vpn::after{content:"";width:calc(12 * var(--unit));height:3px;border-block:1px solid currentColor;transform:skewX(-32deg)}
-.w-title .w-brand{font-size:calc(11 * var(--unit));line-height:1.04;overflow-wrap:anywhere;font-weight:900;color:#fffbea;
-  text-shadow:0 2px #394749,0 4px #1b3948,-1px -1px #1b3948,1px 1px #1b3948}
+.w-title{position:absolute;top:calc(var(--safe) + var(--usable) * .174);left:50%;transform:translate(-50%,-50%);
+  width:calc(var(--unit) * 86);text-align:center;pointer-events:none;color:var(--deep)}
+.w-title .w-brand{font-family:var(--font-d);font-weight:770;line-height:1.06;letter-spacing:-.032em;overflow-wrap:anywhere;text-wrap:balance}
+.w-kamon{position:absolute;top:calc(100% + clamp(9px,1.55vh,18px));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;color:#c84d33}
+.w-kamon:before,.w-kamon:after{content:"";width:calc(10 * var(--unit));height:1px;background:currentColor;opacity:.48}
+.w-kamon svg{width:clamp(14px,4.4vw,22px);height:auto;display:block}
+.night .w-kamon{color:#f7cc82}
 .w-pins button{pointer-events:auto;position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;will-change:transform}
-.w-pins button:before{content:"";position:absolute;top:4px;left:6px;width:30px;height:30px;
-  background:#fff8df;border-radius:50% 50% 4px 50%;border:1.6px solid #293f42;transform:rotate(45deg);box-shadow:2px 2px #1932424a}
-.w-pins svg{position:relative;top:-1px;color:#174348;stroke-width:1.75}
+.w-pins button:before{content:"";position:absolute;top:4px;left:5px;width:32px;height:32px;
+  background:#fffdf3;border-radius:50% 50% 6px 50%;border:1px solid #283d4638;transform:rotate(45deg);box-shadow:2px 3px 6px #16303f35}
+.w-pins svg{position:relative;top:-1px;color:#173f45;stroke-width:1.85}
 .w-pins button:active:before{background:#ffd45d}
 .w-pins button:focus-visible:after,.w-pins button:hover:after{
   content:attr(aria-label);position:absolute;bottom:100%;background:#233f41;padding:4px 8px;border-radius:5px;color:#fff7e4;font-size:13px}
 .w-footer{position:absolute;left:0;right:0;bottom:calc(var(--bottom) + var(--usable) * .047);display:grid;
-  justify-items:center;gap:clamp(14px,2.7vh,28px);pointer-events:none}
-.w-hint{display:flex;align-items:center;text-align:center;gap:9px;font-weight:550;font-size:clamp(12px,3.4vw,16px);letter-spacing:-.018em;color:#173f44}
-#windScreen.night .w-hint{color:#fffbec;text-shadow:0 1px 3px #232438}
-#wEnter{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:22px;border:2px solid #263b3c;
-  width:clamp(178px,56vw,280px);height:clamp(48px,7vh,66px);background:#ffcf4b;color:#213a3a;
-  font-weight:750;font-size:clamp(19px,5vw,25px);letter-spacing:-.025em;
-  border-radius:11px;box-shadow:inset 0 3px #ffe58c,0 6px #e07a22,0 8px #293e3f,0 13px #20363926}
-#wEnter:active{transform:translateY(5px);box-shadow:inset 0 3px #ffe58c,0 1px #e07a22,0 3px #293e3f}
+  justify-items:center;gap:clamp(12px,2vh,21px);pointer-events:none}
+.w-hint{display:flex;align-items:center;text-align:center;gap:8px;font:510 clamp(12px,3.4vw,15px) var(--font-b);color:var(--deep)}
+.w-hint svg{width:20px}
+#wEnter,#windSkip{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:14px;border:0;
+  width:min(72vw,328px);height:clamp(50px,6.8vh,60px);background:#ffca55;color:#192f37;
+  font:690 clamp(17px,4.6vw,21px) var(--font-b);letter-spacing:-.025em;border-radius:18px;
+  box-shadow:0 5px 16px #6d4a1315,inset 0 -2px #bf771727;transition:transform .16s ease}
+:is(#wEnter,#windSkip):active{transform:scale(.978)}
+.w-waiting{animation:windWaiting .2s .5s both}
+@keyframes windWaiting{from{opacity:0}}
 .w-petal{position:absolute;width:7px;height:11px;border-radius:75% 0 75% 0;pointer-events:none;background:#ffb1be;box-shadow:inset 2px 2px #fff2e577}
 .night .w-petal{background:#ffde7a;box-shadow:0 0 10px #ffbd4a;border-radius:50%;height:7px}
 .w-wave{position:absolute;height:68px;width:68px;margin:-34px;border:2px solid #fff9e7;border-radius:50%;pointer-events:none;animation:windWater .74s ease-out both}
 @keyframes windWater{from{transform:scale(.17)}to{opacity:0;transform:scale(1.6)}}
-@keyframes windGlint{from{transform:scale(.35) translateY(-7px);opacity:.47}to{transform:scale(1.1) translateY(6px);opacity:1}}
-@keyframes windDrift{to{transform:translateX(22%)}}
-@keyframes windLetter{0%{opacity:0;transform:translateY(97px) scale(.26) rotate(24deg)}55%{opacity:1;transform:translateY(-8px) scale(1.08) rotate(-3deg)}82%{transform:translateY(3px) scale(.985)}100%{opacity:1;transform:none}}
-@keyframes windRise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
-@keyframes windPin{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
-:root[data-motion="lively"] #windScreen[open] .w-fleck{animation:windGlint 2s ease-in-out infinite alternate}
-:root[data-motion="lively"] #windScreen[open] .w-cloud{animation:windDrift 12s ease-in-out infinite alternate}
-:root[data-motion="lively"] #windScreen[open] .w-title g.glyph{transform-box:fill-box;transform-origin:50% 60%;
-  animation:windLetter .74s cubic-bezier(.33,.76,.36,1) both;animation-delay:calc(.53s + .095s * var(--i))}
-:root[data-motion="lively"] #windScreen[open] .w-vpn,:root[data-motion="lively"] #windScreen[open] .w-brand{animation:windRise .54s 1.27s both}
-:root[data-motion="lively"] #windScreen[open] .w-hint{animation:windRise .5s 1.33s both}
-:root[data-motion="lively"] #windScreen[open] #wEnter{animation:windRise .47s 1s backwards}
-:root[data-motion="lively"] #windScreen[open] .w-pins button:before{animation:windPin .23s ease-out}
+@keyframes windGlint{from{opacity:.35}to{opacity:.95}}
+@keyframes windDrift{to{transform:translateX(12%)}}
+:root[data-motion="lively"]:not([data-breeze="off"]) #windScreen[open].night .w-fleck{animation:windGlint 3s ease-in-out infinite alternate}
+:root[data-motion="lively"]:not([data-breeze="off"]) #windScreen[open] .w-cloud{animation:windDrift 19s ease-in-out infinite alternate}
 @media(max-height:660px){
-  #windScreen .w-title{top:calc(var(--safe) + var(--usable) * .15);width:calc(69 * var(--unit))}
-  #windScreen .w-footer{gap:11px;bottom:calc(var(--bottom) + 1.5%)}
+  :is(#windScreen,#windWait) .w-title{top:calc(var(--safe) + var(--usable) * .15);width:calc(69 * var(--unit))}
+  :is(#windScreen,#windWait) .w-footer{gap:11px;bottom:calc(var(--bottom) + 1.5%)}
   .w-hint{font-size:12px}
 }
 @media(max-height:480px){
   .w-header{padding:0 3%}
-  #windScreen .w-title{left:17%;width:min(24vw,31vh);top:48%}
-  #windScreen .w-footer{left:75%;bottom:38%}
-  #wEnter{min-width:0;width:22vw;height:42px;gap:4px;font-size:16px}
-  .w-hint,.w-vpn{display:none}
+  :is(#windScreen,#windWait) .w-title{left:17%;width:min(24vw,31vh);top:48%}
+  :is(#windScreen,#windWait) .w-footer{left:75%;bottom:38%}
+  #wEnter,#windSkip{min-width:0;width:22vw;height:42px;gap:4px;font-size:16px}
+  .w-hint{display:none}
 }
 @media(max-height:740px){
   #windScreen .w-header{top:calc(var(--sa-top,0px) + 5px)}
@@ -3853,18 +3849,25 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .s-term{width:86%;height:4px;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--txt) 13%,transparent);margin-top:7px}
 .s-term i{display:block;height:100%;background:var(--ink);border-radius:inherit}
 #flowValue .soon ~ .s-term i{background:var(--sunset)}
-:root[data-layout="flow"] #flowActions .btn.pri{position:relative;overflow:hidden;isolation:isolate;gap:12px;box-shadow:inset 0 -2px #ba741b41,inset 0 1px #ffdf9c}
-:root[data-layout="flow"] #flowActions .btn.pri::after{content:"";position:absolute;left:-55%;width:34%;height:115%;transform:skewX(-28deg);
- background:linear-gradient(90deg,#fff0,#fff7,#fff0);pointer-events:none}
-:root[data-layout="flow"] #flowStats{margin-top:13px}
-:root[data-layout="flow"] #flowStats button{padding:14px 13px 13px;background:var(--card);gap:8px 6px;box-shadow:none;border-color:transparent}
-:root[data-layout="flow"] .flow-level{padding:12px 14px;min-height:64px;gap:11px;border:0;box-shadow:none}
+:root[data-layout="flow"] #flowActions .btn{font-size:15.5px;min-height:52px;letter-spacing:-.02em}
+:root[data-layout="flow"] #flowActions .btn.pri{gap:10px;background:#ffca55;box-shadow:inset 0 -2px #bf771727}
+:root[data-layout="flow"] #flowActions .btn.gho{border:1px solid var(--line-soft);box-shadow:var(--soft)}
+:root[data-layout="flow"] #flowActions .pri:active svg{transform:translate(1px,-1px)}
+:root[data-layout="flow"] #flowStats{gap:0;position:relative;margin-top:14px;padding:1px;
+  border-radius:var(--r);background:var(--card);box-shadow:var(--soft)}
+:root[data-layout="flow"] #flowStats:after{content:"";position:absolute;top:17%;height:66%;left:50%;width:1px;background:var(--line-soft)}
+:root[data-layout="flow"] #flowStats button{padding:14px 15px;gap:7px 6px;box-shadow:none;border:0;background:none}
+#flowStats button:first-child>svg:first-child{color:var(--ink)}
+#flowStats button:last-child>svg:first-child{color:var(--sunset)}
+#flowStats strong{font-weight:690;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+:root[data-layout="flow"] .flow-level{padding:13px 14px;gap:12px;box-shadow:var(--soft);border:0;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--tint) 55%,var(--card)),var(--card) 84%)}
 .s-gem{width:34px;height:36px;flex:none;filter:drop-shadow(0 2px 1px #20354c15)}
-.s-lv{display:grid;gap:3px;text-align:left;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.s-lv{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-align:left;min-width:0;overflow-wrap:anywhere;line-height:1.3}
 .s-lv b{font-size:15px;letter-spacing:-.015em;font-weight:650}
 .s-lv em{font-size:11px;display:inline-block;margin-left:6px;padding:2px 6px;background:var(--tint);border-radius:7px;color:var(--ink);font-style:normal;vertical-align:2px}
-.s-lv>span{font-size:12.5px;color:var(--txt-2);font-weight:470}
-.s-levelbar{margin-left:auto;flex:0 1 21%;height:5px;border-radius:20px;background:var(--card-2)}
+.s-lv>span:first-of-type{margin-left:auto;font-size:12px;color:var(--txt-2);font-weight:500}
+.s-levelbar{flex:0 0 100%;height:5px;border-radius:8px;background:color-mix(in srgb,var(--line) 58%,var(--card))}
 .s-levelbar i{display:block;height:100%;background:var(--water);border-radius:inherit}
 :root[data-layout="flow"] #homeShortcuts .rows{box-shadow:none;border-color:transparent}
 :root[data-layout="flow"] .sec{margin-top:20px}
@@ -3951,6 +3954,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #stageTabs button>span{font-size:11px}
 @media(max-width:454px){
   #stageTabs{grid-template-columns:repeat(auto-fit,minmax(28%,1fr))}
+  #stageTabs:has(>button:nth-child(4):last-child),#stageTabs:has(>button:nth-child(7)){grid-template-columns:repeat(2,minmax(0,1fr))}
   #stageTabs button{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;justify-items:start;text-align:left;align-items:center;gap:1px 6px;padding:9px 7px}
   #stageTabs button b{align-self:end;font-size:12px}
   #stageTabs .s-gem{width:27px;height:29px;grid-row:1/3}
@@ -3987,13 +3991,11 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] .s-clouds svg:nth-child(2){animation-delay:-10s}
   :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] .s-birds{animation:s-fly 19s linear infinite}
   :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] .sWing{animation:s-flap 1.5s ease-in-out infinite;transform-origin:20px 16px}
-  :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] .s-petal{animation:s-fall 11s linear infinite}
-  :root[data-layout="flow"][data-motion="lively"] #flowActions .btn.pri:after{animation:s-shine 7s ease-out infinite}
-  :root[data-layout="flow"][data-motion="lively"] #flowActions .pri svg{animation:s-arrow 5s ease-in-out infinite}
+  :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] .s-petal{animation:s-fall 13s linear infinite}
   :root[data-layout="flow"][data-motion="lively"] #nav .on .ni svg{animation:s-pop .47s ease-out}
   :root[data-layout="flow"][data-motion="lively"] .s-checkout .total b{display:inline-block;animation:s-price .22s ease-out}
   :root[data-layout="flow"][data-motion="lively"] .geo-point[data-health=up]:before{animation:s-pulse 3s ease-in-out infinite}
-  :root[data-layout="flow"][data-motion="lively"] #stageScene .garden-model{animation:s-emerge .47s cubic-bezier(.24,.76,.31,1)}
+  :root[data-layout="flow"][data-motion="lively"][data-breeze="on"] #stageScene .garden-model{animation:s-emerge .2s ease-out}
   :root[data-layout="flow"][data-motion="lively"] .s-term i{animation:grow .65s ease-out;transform-origin:left}
 }
 :root[data-layout="flow"][data-breeze="off"] :is(.shore-view>span,.shore i){animation:none!important}
@@ -4002,11 +4004,9 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 @keyframes s-fly{0%{opacity:0;transform:translateX(-12%)}10%,56%{opacity:.88}65%,100%{opacity:0;transform:translateX(117%) translateY(-8%)}}
 @keyframes s-flap{50%{transform:scaleY(-.62) rotate(-14deg)}}
 @keyframes s-fall{0%{opacity:0;transform:translate3d(28px,-9px,0)}15%{opacity:.79}70%{opacity:.35}95%,100%{transform:translate3d(-40px,295px,0) rotate(413deg);opacity:0}}
-@keyframes s-shine{0%,73%{left:-55%}90%,100%{left:126%}}
-@keyframes s-arrow{0%,75%,100%{transform:none}88%{transform:translate(2px,-2px)}}
 @keyframes s-price{from{opacity:.66;transform:translateY(4px)}}
 @keyframes s-pulse{0%,25%{opacity:.9;transform:scale(.62)}78%,100%{opacity:0;transform:scale(1.63)}}
-@keyframes s-emerge{from{opacity:.34;transform:scale(.9) rotate(-4deg)}}
+@keyframes s-emerge{from{transform:translateY(3px)}}
 @media(max-width:359px){
   :root[data-layout="flow"][data-navbar="auto"] #nav button{font-size:10px}
   :root[data-layout="flow"] .loc .fl.illustrated,:root[data-layout="flow"] .s-landmark{width:34px;height:33px}
@@ -4023,11 +4023,11 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   :root[data-layout="flow"] #s-sub .s-checkout{position:relative;bottom:auto}
 }
 /* Use the chosen sky in the full scene too. */
-:root[data-sky="day"][data-season="winter"] #windScreen:not(.night){--sky1:#8ec8ef;--sky2:#d9eefb;--sky3:#f3eee2;--fog:#f5fbff;--ridge:#516d94}
-:root[data-sky="day"][data-season="autumn"] #windScreen:not(.night){--sky1:#f2ab81;--sky2:#fcd49b;--fog:#fff4e4;--ridge:#966048}
-:root[data-sky="dusk"] #windScreen:not(.night){--sky1:#b7a2c6;--sky2:#ffd0a7;--sky3:#ffbd89;--ridge:#9b5367;--fog:#fff2e1}
-:root[data-sky="dawn"] #windScreen:not(.night){--sky1:#ffb19e;--sky2:#ffdfbf;--sky3:#ffeec3;--ridge:#977f78}
-:root[data-sky="dawn"] #windScreen:not(.night) .w-orb{background:linear-gradient(#fff9ed,#fff2bc)}
+:root[data-sky="day"][data-season="winter"] :is(#windScreen,#windWait):not(.night){--sky1:#a7d2ed;--sky2:#f6f6ed;--sky3:#f1e1cb;--fog:#f7f8f5;--ridge:#526f8c}
+:root[data-sky="day"][data-season="autumn"] :is(#windScreen,#windWait):not(.night){--sky1:#f2ab81;--sky2:#fcd49b;--fog:#fff4e4;--ridge:#966048}
+:root[data-sky="dusk"] :is(#windScreen,#windWait):not(.night){--sky1:#b7a2c6;--sky2:#ffd0a7;--sky3:#ffbd89;--ridge:#9b5367;--fog:#fff2e1}
+:root[data-sky="dawn"] :is(#windScreen,#windWait):not(.night){--sky1:#ffb19e;--sky2:#ffdfbf;--sky3:#ffeec3;--ridge:#977f78}
+:root[data-sky="dawn"] :is(#windScreen,#windWait):not(.night) .w-orb{background:linear-gradient(#fff9ed,#fff2bc)}
 :root[data-season="winter"] #windScreen .w-petal{background:#fff;border-radius:50%}
 :root[data-season="autumn"] #windScreen .w-petal{background:#f88034}
 #stageScene{touch-action:pan-y pinch-zoom}
@@ -4040,8 +4040,8 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root .brand .m.theme-mark,.w-header .flow-seal.logo{width:34px;height:34px;border-radius:50%;overflow:hidden;transform:none;flex:none}
 .w-header .flow-seal.logo img{display:block;width:100%;height:100%;object-fit:contain}
 :root .brand .theme-mark .mark-light,.w-header .theme-mark .mark-light{display:none}
-:root[data-theme="light"] .brand .theme-mark .mark-light,#windScreen:not(.night) .w-header .theme-mark .mark-light{display:block}
-:root[data-theme="light"] .brand .theme-mark .mark-dark:not(:only-child),#windScreen:not(.night) .w-header .theme-mark .mark-dark:not(:only-child){display:none}
+:root[data-theme="light"] .brand .theme-mark .mark-light,:is(#windScreen,#windWait):not(.night) .w-header .theme-mark .mark-light{display:block}
+:root[data-theme="light"] .brand .theme-mark .mark-dark:not(:only-child),:is(#windScreen,#windWait):not(.night) .w-header .theme-mark .mark-dark:not(:only-child){display:none}
 @media(max-width:359px){:root .brand .m.theme-mark{width:29px;height:29px}}
 /* Support is a single scrollable conversation, even with a soft keyboard. */
 #sheet.conversation{display:flex;flex-direction:column;overflow:hidden;padding:0;
@@ -4157,7 +4157,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 </script>
 <div id="bg" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="windWait" aria-hidden="true"><i class="w-orb"></i></div>
+<div id="windWait"></div>
 <dialog id="windScreen"></dialog>
 <div id="splash" aria-hidden="true">
   <div class="sp-in">
@@ -5433,6 +5433,19 @@ function gardenSave(key,value){
 }
 function skyAt(hour){return hour<5||hour>=21?"night":hour<8?"dawn":hour>=17?"dusk":"day";}
 function seasonAt(month){return ["winter","spring","summer","autumn"][Math.floor(((month+1)%12)/3)];}
+let gardenSheet;
+function prepareGarden(season){
+  if(gardenSheet?.season===season)return;
+  const root=document.documentElement;
+  delete root.dataset.gardenReady;
+  const img=new Image();
+  gardenSheet={season,img};
+  img.onload=()=>{
+    if(gardenSheet.img===img)root.dataset.gardenReady=season;
+  };
+  img.onerror=()=>{if(gardenSheet.img===img)gardenSheet=null;};
+  img.src="/assets/garden-"+season+".webp";
+}
 function gardenScene(){
   const root=document.documentElement;
   if(!isGarden())return;
@@ -5440,6 +5453,7 @@ function gardenScene(){
   const sky=gardenTime==="clock"?skyAt(date.getHours()):gardenTime||(root.dataset.theme==="dark"?"night":"day");
   const season=gardenSeason==="auto"?seasonAt(date.getMonth()):gardenSeason;
   root.dataset.season=season;
+  prepareGarden(season);
   root.dataset.sky=sky;
   root.dataset.breeze=gardenAuto;
   if(gardenTime)root.dataset.theme=sky==="night"?"dark":"light";
@@ -5459,7 +5473,7 @@ function ambientMarkup(){
   const cloud='<svg viewBox="0 0 180 34" fill="currentColor"><path d="M0 21h34q1-6 14-6h10c8-13 29-12 38 0h8q11 0 14 6h52l-5 3H6zM29 27h75l-5 3H24zm90 0h24l-4 3h-24z"/></svg>';
   const crane='<svg viewBox="0 0 44 28"><path fill="#fffdf3" d="m4 17 10-3 7-12 4-2-2 11 4 2 12-2 5 2-16 4-10 1Z"/><path fill="#243947" d="m23 2 2-2-2 11-3 1m-4 6L2 20l6-3"/><g class="sWing"><path fill="#fffef7" d="M16 17 11 7 3 1l13 3 11 12Z"/><path fill="#213949" d="M3 1l12 3-7 1Z"/></g><path fill="#e75d38" d="M35 12l4-1 3 1-4 1Z"/></svg>';
   return '<div class="s-clouds">'+cloud+cloud+cloud+'</div><div class="s-birds">'+crane+crane+'</div>'+
-    Array.from({length:13},(_,i)=>'<b class="s-petal" style="left:'+((i*37)%101)+'%;animation-delay:-'+(i*1.39)+'s;animation-duration:'+(7+i%6)+'s"></b>').join("");
+    Array.from({length:7},(_,i)=>'<b class="s-petal" style="left:'+((i*37)%101)+'%;animation-delay:-'+(i*1.39)+'s;animation-duration:'+(7+i%6)+'s"></b>').join("");
 }
 function gardenShift(x,y){
   const el=$("windOpen");
@@ -5576,7 +5590,7 @@ function islandMember(l){
   const note=next?uiText("До ","To ")+next.name+" · "+money(Math.max(0,next.threshold-l.spent)):uiText("Высший уровень","Top tier");
   return `<button class="flow-level" onclick="memberDetails()">
    ${badgeArt(gardenStage())}<span class="s-lv"><b>${esc(cur.name)}${cur.percent?`<em>−${cur.percent}%</em>`:""}</b>
-   <span>${esc(note)}</span></span><span class="s-levelbar"><i style="width:${pct}%"></i></span>${svg("i-chev",16)}</button>`;
+   <span>${esc(note)}</span><span class="s-levelbar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>${svg("i-chev",16)}</button>`;
 }
 function showStage(i){
   const l=ME?.loyalty;
@@ -6108,19 +6122,21 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
+const windScript="/assets/island.js?v=4";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){
   if(!windPending())return;
   clearTimeout(windDeadline);
   document.documentElement.classList.remove("wind-start");
+  $("windWait").replaceChildren();
   if(!$("windScreen").open)afterViewport(enter);
 }
 function windModule(){
   if(window.createWindIsland) return Promise.resolve();
   if(!windLoader) windLoader=new Promise((resolve,reject)=>{
     const script=document.createElement("script");
-    script.src="/assets/island.js?v=3";
+    script.src=windScript;
     script.onload=resolve;
     script.onerror=()=>{windLoader=null; reject(new Error("island"));};
     document.head.appendChild(script);
@@ -6136,23 +6152,62 @@ function islandMark(){
   return clone.outerHTML;
 }
 function windTitle(brand){
-  const size=Math.max(5,Math.min(12,112/Math.max(1,brand.length)));
-  return '<div class="w-brand" style="font-size:calc('+size+' * var(--unit))">'+esc(brand)+'</div>';
+  const length=Array.from(brand).length;
+  const size=Math.max(4.2,Math.min(11.5,119/Math.max(1,length)));
+  const petals=Array.from({length:5},(_,i)=>`<path transform="rotate(${i*72})" d="M0 -1Q-5 -5 -2 -10L0 -8.3 2 -10Q5 -5 0 -1Z"/>`).join("");
+  return `<div class="w-brand" style="font-size:calc(${size} * var(--unit))">${esc(brand)}</div>
+    <span class="w-kamon" aria-hidden="true"><svg viewBox="-11 -11 22 22" fill="currentColor">${petals}<circle r="1.35"/></svg></span>`;
 }
-function windSky(){
+function windSky(waiting=false){
   const r=artRand(903);
-  const flecks=Array.from({length:62},(_,i)=>`<i class="w-fleck ${i%6?"":"big"}"
-    style="top:${r()*92}%;left:${r()*100}%;animation-delay:-${r()*5}s"></i>`).join("");
+  const flecks=Array.from({length:25},(_,i)=>`<i class="w-fleck ${i%6?"":"big"}"
+    style="top:${r()*65}%;left:${r()*100}%;animation-delay:-${r()*5}s"></i>`).join("");
   const clouds=["a","b","c","d"].map((c,i)=>`<svg class="w-cloud ${c}" viewBox="0 0 195 32" style="animation-delay:-${i*3}s">
     <path d="M0 20H40Q37 17 45 16H64Q70 9 82 11C90 -4 117 -1 121 15H151Q158 15 157 19H188Q196 20 191 22H0ZM25 25H139Q144 27 139 28H25ZM155 25h19q5 3 0 3h-19Z"/></svg>`).join("");
-  return `<div class="sky" aria-hidden="true">${flecks}<i class="w-orb"></i>${clouds}
+  // Short, overlapping bands of waves fade out towards the centre of the sheet.
+  const waves=[5,9,13,17,21].map(n=>`M${-n} 0a${n} ${n} 0 0 1 ${2*n} 0`).join("");
+  const print=waiting?"waitWaves":"islandWaves";
+  return `<div class="sky" aria-hidden="true">${flecks}${waiting?"":'<i class="w-orb"></i>'}${clouds}
     <svg class="w-haze" viewBox="0 0 400 400" preserveAspectRatio="none">
-      <path fill="var(--ridge)" opacity=".17" d="M0 109l21 6 9 10 24 3 30 34 14 -5 26 27 68 16 124 -22 18 -29 14 -5 25 -30 27 -5V400H0Z"/>
-      <path fill="var(--ridge)" opacity=".21" d="M0 148l16 6 30 24 13 -1 28 21 39 11 58 34 92 -40 35 -6 27 -24 13 1 21 -27 28 -2V400H0Z"/>
-      <path fill="var(--fog)" opacity=".83" d="M0 185Q32 181 38 203Q59 192 73 214Q96 201 123 225Q140 223 152 238H241Q254 216 283 221Q300 205 321 211Q326 187 352 193Q362 173 400 177V400H0Z"/>
-      <path fill="var(--fog)" d="M0 211Q13 211 17 228Q31 222 47 238Q58 225 85 243Q112 236 141 258H266Q277 239 295 241Q308 225 330 229Q339 214 363 221Q381 197 400 200V400H0Z"/>
-      <path fill="none" stroke="var(--ridge)" opacity=".16" d="M-10 230Q19 229 26 247Q43 238 50 253H94M49 258H69M302 246H350Q361 220 379 233Q388 213 409 212M337 251H386M-6 349Q19 340 31 362Q56 337 78 367H132M14 375H94M284 376H321Q333 347 356 356Q371 332 401 340M310 384H400"/>
+      <path fill="var(--ridge)" opacity=".14" d="M0 51l34 31 14-5 15 10 17-18 26 17 14-2 86 75 72-40 13-21 18 2 43-43 12 7 36-25V400H0Z"/>
+      <path fill="var(--ridge)" opacity=".19" d="M0 72l21 20 8 15 18 3 37 29 14-5 26 27 68 16 124-22 16-26 22-13 21-25 25-12V400H0Z"/>
+      <path fill="var(--ridge)" opacity=".24" d="M0 119l16 6 30 24 13-1 28 21 39 11 58 34 92-40 35-6 27-24 13 1 21-27 28-2V400H0Z"/>
+      <path fill="var(--fog)" opacity=".61" d="M0 155Q32 151 38 173Q59 162 73 184Q96 171 123 195Q140 193 152 208H241Q254 186 283 191Q300 175 321 181Q326 157 352 163Q362 143 400 147V400H0Z"/>
+      <path fill="var(--fog)" d="M0 187Q13 187 17 204Q31 198 47 214Q58 201 85 219Q112 212 141 228Q167 217 191 234Q214 219 238 226Q260 212 295 217Q308 201 330 205Q339 190 363 197Q381 173 400 176V400H0Z"/>
+      <path fill="none" stroke="var(--ridge)" opacity=".15" d="M-10 207Q19 206 26 224Q43 215 50 230H94M49 235H69M302 223H350Q361 197 379 210Q388 190 409 189M337 228H386"/>
+    </svg>
+    <svg class="w-print" viewBox="0 0 400 132" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <g id="${print}Fan">
+          <path d="M-22 0a22 22 0 0 1 44 0Z" fill="var(--fog)"/>
+          <path d="${waves}" fill="none" stroke="currentColor" stroke-width="1"/>
+        </g>
+        <pattern id="${print}" width="44" height="28" patternUnits="userSpaceOnUse">
+          <use href="#${print}Fan" x="22" y="14"/>
+          <use href="#${print}Fan" x="0" y="28"/><use href="#${print}Fan" x="44" y="28"/>
+          <use href="#${print}Fan" x="22" y="42"/>
+        </pattern>
+      </defs>
+      <path d="M0 18Q42 25 86 75T201 115Q270 118 307 89T400 24V132H0Z" fill="url(#${print})"/>
     </svg></div>`;
+}
+function windEntry(id,preview=false){
+  return `<button id="${id}" type="button">${preview?uiText("Закрыть","Close"):uiText("Войти","Enter")}${svg("i-arr",20)}</button>`;
+}
+function prepareWind(){
+  // Load the script in parallel with the account, without starting a 3D scene until eligible.
+  const link=document.createElement("link");
+  link.rel="preload";link.as="script";link.href=windScript;
+  document.head.appendChild(link);
+  const wait=$("windWait");
+  wait.classList.toggle("night",document.documentElement.dataset.theme==="dark");
+  wait.innerHTML=windSky(true)+`<div class="w-title">${windTitle(BRAND.brand||"VPN")}</div>
+    <div class="w-footer"><div class="w-hint w-waiting" role="status">${uiText("Загружаем остров…","Loading island…")}</div>
+    ${windEntry("windSkip")}</div>`;
+  $("windSkip").onclick=()=>{
+    try{sessionStorage.setItem("wind.intro","1");}catch{}
+    finishWindStart();
+  };
 }
 function closeWind(next){
   windTurn++;
@@ -6198,7 +6253,7 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
     el.innerHTML=windSky()+`<canvas id="windCanvas" aria-hidden="true"></canvas>
       <div class="w-title" aria-hidden="true">${windTitle(brand)}</div>
       <div class="w-header">${islandMark()}
-        <button id="wReplay" aria-label="${uiText("Начать заново","Replay")}">${draw("M4 10a8.6 8.6 0 1 1 2 8M4 4v6h6")}</button>
+        <button id="wReplay" aria-label="${uiText("Вернуть исходный вид","Reset view")}">${draw("M4 10a8.6 8.6 0 1 1 2 8M4 4v6h6")}</button>
         <button id="wLight" aria-label="${uiText("Ночь","Night")}" aria-pressed="${night}">
         ${draw("M20 14a8.48 8.48 0 0 1-10-10 8.6 8.6 0 1 0 10 10Z","w-dark")}
         ${draw("M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20","w-light")}</button>
@@ -6206,7 +6261,7 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
       <div class="w-pins">${TABS.slice(1).map(a=>`<button data-route="${a.id}" aria-label="${esc(t(a.k))}" hidden>${svg("flow-"+a.id,18)}</button>`).join("")}</div>
       <div class="w-footer"><div class="w-hint">${draw("M5 16c-2-1-3-2-3-4 0-3 4-5 10-5s10 2 10 5-5 5-11 5H8m3-3-3 3 3 3")}
         ${uiText("Крути остров и нажимай на значки","Spin the island and tap the pins")}</div>
-        <button id="wEnter" autofocus>${previewLabel?uiText("Закрыть","Close"):uiText("Войти","Enter")}${draw("M3 12h17m-7-7 7 7-7 7")}</button>
+        ${windEntry("wEnter",previewLabel)}
       </div>`;
     el.oncancel=e=>{e.preventDefault();closeWind();};
     el.onkeydown=e=>{
@@ -6257,9 +6312,10 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
       preview.textContent=uiText("Предпросмотр · ","Preview · ")+previewLabel;
       el.querySelector(".w-header").appendChild(preview);
     }
+    $("wEnter").autofocus=true;
     el.showModal();
-    $("wEnter").blur();
-    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:MOTION(),night,choose,ripple,lost:unavailable});
+    if (automatic) $("wEnter").blur();
+    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:isGarden() && !gardenMoving()?"off":MOTION(),night,choose,ripple,lost:unavailable});
     if(!windScene)return unavailable();
     if(automatic)try{sessionStorage.setItem("wind.intro","1");}catch{}
     syncChrome();
@@ -6363,7 +6419,7 @@ function drawHome(){
   status.hidden = !preparing;
 
   $("homeDeal").innerHTML = autoDisc().kind==="loyalty" ? "" : dealHtml();
-  $("homeTier").innerHTML = ME?.vip ? "" : memberCard(true);
+  $("homeTier").innerHTML = ME?.vip && !isGarden() ? "" : memberCard(true);
   const showVip=has && (ME.vip || ME.vip_style) && !ME.blocked && !ME.traffic_blocked;
   $("s-home").classList.toggle("vip-access",!!showVip);
   const daysNow = has ? Math.max(0, Math.ceil((ME.expires_at - Date.now() / 1000) / 86400)) : 0;
@@ -8785,6 +8841,13 @@ function enter(){
   entered = true;
   const b = document.body;
   if (MOTION() === "off"){ b.classList.add("entered"); return; }
+  // Keep the customer's custom entry presets. The Island default opens in one short pass.
+  if (isGarden() && (document.documentElement.dataset.enter || "rise")==="rise"){
+    b.classList.add("entered");
+    if(gardenMoving()) $("app").animate([{opacity:.88,transform:"translateY(4px)"},{opacity:1,transform:"none"}],
+      {duration:210,easing:"ease-out"});
+    return;
+  }
   b.classList.add("enter", "entered");
   if (MOTION() === "lively")
     document.querySelectorAll(".screen.on [data-count]").forEach(el => countUp(el, 950, 380));
@@ -9182,8 +9245,8 @@ drawSkeleton();
 if (windPending()){
   // Never interrupt the customer if the data or the renderer arrives late.
   windDeadline = setTimeout(finishWindStart, 4500);
-  $("windWait").classList.toggle("night", document.documentElement.dataset.theme === "dark");
   if (!tg?.initData || START || !$("windScreen").showModal) finishWindStart();
+  else prepareWind();
 } else if (!document.documentElement.classList.contains("splashing")) afterViewport(enter);
 startFx();
 loadAll();

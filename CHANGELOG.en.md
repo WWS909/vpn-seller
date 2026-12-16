@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1.2 — 2026-12-17
+- Island shows the mountain, island and sun together. Rotate the scene from the first frame or enter the shop while 3D is still loading.
+- Refreshed the day and night artwork, softened idle motion and shortened the transition to Home.
+- Island groups devices and traffic on Home. When loyalty is enabled, VIP owners can also see progress towards the next tier. Discount rules are unchanged.
+
 ## 1.1.1 — 2026-12-14
 - Island appears before the dashboard. If 3D takes too long, the shop remains available and a late intro cannot interrupt it.
 - With the default VPN name, the Mini App uses the Telegram bot's display name. A custom store name takes priority.
