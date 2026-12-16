@@ -170,6 +170,14 @@ def test_island_first_visit_drag_routes_and_back(client, admin, mobile):
     page.locator("#windOpen").click()
     expect(dialog).to_be_visible()
     expect(dialog.locator("[data-route]:visible")).to_have_count(3)
+    # Telegram's collapsed sheet can be short without having room for side controls.
+    page.set_viewport_size({"width": 320, "height": 420})
+    expect(page.locator("#wEnter")).to_be_in_viewport()
+    page.wait_for_function("""() => {
+        const box = selector => document.querySelector('#windScreen ' + selector).getBoundingClientRect();
+        const top = Math.min(box('.w-orb').top, box('[data-route="sub"]').top);
+        return box('.w-title').bottom < top && box('#wEnter').top > innerHeight*.75;
+    }""")
     page.evaluate("tg.BackButton.cb()")
     expect(dialog).to_be_hidden()
     page.reload()

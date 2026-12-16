@@ -3729,7 +3729,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   --unit:min(1vw, .516vh, 6px);--usable:calc(100% - var(--safe) - var(--bottom));color:var(--deep);
   font-family:"Golos Text",system-ui,sans-serif;background:linear-gradient(177deg,var(--sky1),var(--sky2) 56%,var(--sky3));isolation:isolate}
 #windScreen::backdrop{background:var(--ground)}
-:is(#windScreen,#windWait).night{--sky1:#101d39;--sky2:#394e76;--sky3:#da9184;--ridge:#192e52;--fog:#18283e;--cloud:#c5d7e7;--deep:#fff4d9}
+:root[data-theme="dark"] #windWait:empty,:is(#windScreen,#windWait).night{--sky1:#101d39;--sky2:#394e76;--sky3:#da9184;--ridge:#192e52;--fog:#18283e;--cloud:#c5d7e7;--deep:#fff4d9}
 :is(#windScreen,#windWait) .sky, #windScreen canvas,#windScreen .w-pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :is(#windScreen,#windWait) .sky{overflow:hidden}
 #windScreen canvas{pointer-events:auto;touch-action:none;cursor:grab;outline:0}
@@ -3758,7 +3758,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .w-header button:active{background:#ffffff35}
 #windScreen .w-light,.night #wLight .w-dark{display:none}
 #windScreen.night .w-light{display:block}
-.w-title{position:absolute;top:calc(var(--safe) + var(--usable) * .174);left:50%;transform:translate(-50%,-50%);
+.w-title{position:absolute;top:min(20%,var(--safe) + var(--usable) * .174);left:50%;transform:translate(-50%,-50%);
   width:calc(var(--unit) * 86);text-align:center;pointer-events:none;color:var(--deep)}
 .w-title .w-brand{font-family:var(--font-d);font-weight:770;line-height:1.06;letter-spacing:-.032em;overflow-wrap:anywhere;text-wrap:balance}
 .w-kamon{position:absolute;top:calc(100% + clamp(9px,1.55vh,18px));left:50%;transform:translateX(-50%);
@@ -3793,16 +3793,25 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-motion="lively"]:not([data-breeze="off"]) #windScreen[open].night .w-fleck{animation:windGlint 3s ease-in-out infinite alternate}
 :root[data-motion="lively"]:not([data-breeze="off"]) #windScreen[open] .w-cloud{animation:windDrift 19s ease-in-out infinite alternate}
 @media(max-height:660px){
-  :is(#windScreen,#windWait) .w-title{top:calc(var(--safe) + var(--usable) * .15);width:calc(69 * var(--unit))}
+  :is(#windScreen,#windWait) .w-title{top:min(20%,var(--safe) + var(--usable) * .15);width:calc(69 * var(--unit))}
   :is(#windScreen,#windWait) .w-footer{gap:11px;bottom:calc(var(--bottom) + 1.5%)}
   .w-hint{font-size:12px}
 }
-@media(max-height:480px){
+/* A short Telegram sheet can still be in portrait. Reserve the sides only in wide views. */
+@media(max-height:540px){
+  .w-hint,.w-kamon{display:none}
+  :is(#windScreen,#windWait) .w-title{top:calc(17% + var(--sa-top,0px) * .75);width:min(90vw,46vh)}
+  .w-orb{top:40%;width:calc(30 * var(--unit))}
+  :is(#windScreen,#windWait) .w-footer{bottom:var(--bottom)}
+  #wEnter,#windSkip{height:44px;gap:6px;font-size:16px}
+}
+@media(max-height:540px) and (min-width:500px) and (min-aspect-ratio:5/4){
   .w-header{padding:0 3%}
-  :is(#windScreen,#windWait) .w-title{left:17%;width:min(24vw,31vh);top:48%}
+  .w-orb{top:37%;width:calc(34 * var(--unit))}
+  :is(#windScreen,#windWait) .w-title{left:16%;width:min(24vw,31vh);top:48%}
   :is(#windScreen,#windWait) .w-footer{left:75%;bottom:38%}
-  #wEnter,#windSkip{min-width:0;width:22vw;height:42px;gap:4px;font-size:16px}
-  .w-hint{display:none}
+  #wEnter,#windSkip{min-width:0;width:22vw;gap:4px}
+  .w-kamon{display:flex}
 }
 @media(max-height:740px){
   #windScreen .w-header{top:calc(var(--sa-top,0px) + 5px)}
@@ -3965,7 +3974,11 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   #stageTabs .s-gem{width:21px;height:26px}
 }
 .s-note{font-size:13px;color:var(--txt-2);line-height:1.45;margin:14px 0}
-.s-preview{position:absolute;color:var(--deep);font-size:12px;left:19%;right:30%;font-weight:650;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.s-preview{position:absolute;color:var(--deep);font-size:12px;left:calc(5.2% + 45px);right:calc(5.2% + 100px);font-weight:650;text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+@media(max-width:360px){
+  .s-preview{font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}
 .garden-options{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .garden-options button{display:grid;align-content:start;gap:7px;text-align:center;min-width:0;color:var(--txt-2);font-size:11px;font-weight:550;border-radius:14px;border:1.5px solid var(--line-soft);padding:6px 4px 7px;background:var(--card)}
 .garden-options button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:var(--tint)}
@@ -6122,7 +6135,7 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-const windScript="/assets/island.js?v=4";
+const windScript="/assets/island.js?v=5";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){

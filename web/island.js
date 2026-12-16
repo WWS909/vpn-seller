@@ -465,7 +465,9 @@ window.createWindIsland = function(canvas, anchors, options) {
     night+=(dark-night)*(gentle?1:1-Math.exp(-4.7*dt));
     const C=cos(yaw),S=sin(yaw),c=cos(pitch),s=sin(pitch);
     const k=base*scaleFit*zoom;
-    const cy=H*.525+(gentle?0:sin(elapsed*.94)*base*.043);
+    // Leave space below the title and Telegram controls in a collapsed portrait sheet.
+    const compact=H<=540 && (W<500 || W/H<1.25);
+    const cy=H*(compact ? .573 : .525)+(gentle?0:sin(elapsed*.94)*base*.043);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform4f(angle,C,S,c,s);
     gl.uniform2f(scale,2*k/W,2*k/H);
@@ -481,7 +483,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     const markerScale=Math.max(k,24);
     const candidates=pins.map(p=>{
       const depth=p.z*C-p.x*S, side=p.x*C+p.z*S;
-      return {...p,depth,X:W/2+side*markerScale,hitX:W/2+side*k,Y:cy-(p.y*c-depth*s)*k-21,
+      return {...p,depth,X:W/2+side*markerScale,hitX:W/2+side*k,Y:cy-(p.y*c-depth*s)*k-(compact?13:21),
         hitY:cy-(p.center*c-depth*s)*k,radius:k*p.r};
     }).sort((a,b)=>b.depth-a.depth);
     targets=[];
