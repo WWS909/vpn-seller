@@ -1,5 +1,14 @@
 # Release notes
 
+## 1.2.0 — 2026-12-18
+
+- Added native Android sign-in with a single-use Telegram confirmation, matching code, explicit account-owner consent and an S256-bound app request.
+- Native sessions read the existing profile, loyalty data and subscription while preserving plan, device, traffic, grace and Telegram-only rules.
+- Access lasts up to 15 minutes; session lifetime is capped at 30 days. Refresh tokens rotate on each use, and reuse revokes their whole session family.
+- Customers can list and revoke their own sessions, revoke all sessions, or recover access through `/mobile_sessions`. Normal backup restoration never restores native sessions.
+- `/api/mobile/config` reports readiness. Database rate limits work across workers, API activity cleans expired state, and transactional audit events omit credentials.
+- Added a Kotlin example, protocol documentation and tests for single use, concurrent requests, rotation, restoration, access boundaries and existing-shop compatibility.
+
 ## 1.1.2 — 2026-12-17
 - Island shows the mountain, island and sun together. Rotate the scene from the first frame or enter the shop while 3D is still loading.
 - Refreshed the day and night artwork, softened idle motion and shortened the transition to Home.

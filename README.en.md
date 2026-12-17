@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.1.2](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.2.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -119,6 +119,21 @@ The price of an extra device slot depends on the remaining term, with a one-mont
 Offer one free trial per account with its own duration, device limit and data allowance. You can require membership in one or more Telegram channels for the entire store or just the trial.
 
 </details>
+
+### Sign in on Android
+
+FURAI Android can sign in through explicit confirmation in your Telegram bot.
+The app and bot display a matching code and device name. A request expires after
+five minutes and can issue a session only once. The native client uses the same
+profile, loyalty rules, subscription and device limits as the existing shop.
+
+Manage sessions in the app or send `/mobile_sessions` in a private chat with the
+bot. Native access is available after a normal update when HTTPS and the bot are
+configured. The new client needs no separate `android_client.py` module. Set
+`MOBILE_AUTH_ENABLED=false` to disable native access; Telegram session recovery
+remains available.
+
+[Protocol, configuration, session lifetimes and Kotlin example](docs/android-telegram-auth.md)
 
 ## Owner dashboard
 

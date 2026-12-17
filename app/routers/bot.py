@@ -114,7 +114,10 @@ def _handle(db: Session, upd: dict) -> None:
     # Buttons: the referral captcha, and the admin menus.
     cq = upd.get("callback_query")
     if cq:
-        if str(cq.get("data", "")).startswith("cap:"):
+        if str(cq.get("data", "")).startswith("fma:"):
+            from .. import mobile_bot
+            mobile_bot.callback(db, cq)
+        elif str(cq.get("data", "")).startswith("cap:"):
             _captcha_answer(db, cq)
         elif str(cq.get("data", "")).startswith("sup:"):
             _support_button(db, cq)
@@ -144,6 +147,10 @@ def _handle(db: Session, upd: dict) -> None:
             notify.admins("Stars payment received, no server accepted the customer yet — "
                           "access will be granted automatically: "
                           f"{msg['successful_payment'].get('invoice_payload')}")
+        return
+
+    from .. import mobile_bot
+    if mobile_bot.start(db, msg) or mobile_bot.sessions_command(db, msg):
         return
 
     # Admin commands (/admin, /stats, ...) — only from ADMIN_TELEGRAM_IDS.

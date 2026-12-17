@@ -29,7 +29,7 @@ from . import access, clients, core, db as dbmod, jobs, notify, release, theme
 from .config import settings as env
 from .db import get_db
 from .models import Plan, Server, User
-from .routers import admin_api, app_api, bot, export, pay
+from .routers import admin_api, app_api, bot, export, mobile_api, pay
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 VERSION = release.version()             # the VERSION file; app/release.py
@@ -96,6 +96,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="VPN Seller", version=VERSION, lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(app_api.router)
+app.include_router(mobile_api.router)
+app.include_router(mobile_api.recovery_router)
 app.include_router(export.router)          # before admin_api: /users/export is not /users/{tg_id}
 app.include_router(admin_api.router)
 app.include_router(pay.router)
@@ -113,8 +115,9 @@ class BodyLimit:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        limit = min(self.limit, 4096) if scope.get("path", "").startswith("/api/mobile/") else self.limit
         length = dict(scope.get("headers") or []).get(b"content-length", b"")
-        if length.isdigit() and int(length) > self.limit:
+        if length.isdigit() and int(length) > limit:
             await PlainTextResponse("request too large", status_code=413)(scope, receive, send)
             return
         seen = 0
@@ -124,7 +127,7 @@ class BodyLimit:
             message = await receive()
             if message["type"] == "http.request":
                 seen += len(message.get("body") or b"")
-                if seen > self.limit:
+                if seen > limit:
                     raise HTTPException(413, "request too large")
             return message
 
@@ -145,6 +148,10 @@ APP_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegr
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
+    if request.url.path.startswith(("/api/mobile/", "/api/app/mobile/")):
+        # Includes auth failures, 422 validation errors, throttles and redirects.
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     if request.url.path == "/app":

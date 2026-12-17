@@ -4,6 +4,8 @@ Who is calling.
 * Mini app: every request carries Telegram's signed initData in the
   X-Init-Data header. Nothing personal is returned without it.
 * Admin panel: login + password from .env, then a short-lived token.
+* Native Android: separate opaque, revocable sessions in mobile_auth.py.
+  Neither tg_user nor admin_required accepts those tokens.
 """
 
 from __future__ import annotations

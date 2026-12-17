@@ -176,7 +176,10 @@ def run_daily(db: Session) -> bool:
 def restore(archive: str, force: bool = False) -> dict:
     """Load an archive into the database of this install (DATABASE_URL).
     Refuses to overwrite a database that already has customers unless
-    force is given."""
+    force is given. Native sessions and pending logins are deliberately
+    reset: an older snapshot must not revive a revoked token or confirmation.
+    A database move, unlike a restore, preserves this state (app/dbmove.py).
+    """
     from . import db as dbmod
     from . import migrate
     from .models import User
@@ -197,7 +200,12 @@ def restore(archive: str, force: bool = False) -> dict:
                 conn.execute(delete(table))
             counts = {}
             for table in tables:
-                rows = data.get(table.name) or []
+                # All current rows were deleted in reverse foreign-key order
+                # above. Never import stale native auth state from a snapshot:
+                # a session may have been signed out or a proof consumed since.
+                rows = [] if table.name in {
+                    "mobile_logins", "mobile_sessions", "mobile_refresh_tokens", "mobile_rate_limits",
+                } else (data.get(table.name) or [])
                 cols = {c.name for c in table.columns}
                 rows = [{k: v for k, v in r.items() if k in cols} for r in rows]
                 if rows:

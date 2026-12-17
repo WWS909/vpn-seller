@@ -65,6 +65,10 @@ class Settings:
         # /start command. Turn off if the same bot is used by something else.
         self.bot_setup = _flag("BOT_SETUP", True)
 
+        # Native clients work after a normal update when HTTPS/bot are configured.
+        # Explicit false disables native API; Mini App/admin auth stays separate.
+        self.mobile_auth_enabled = _flag("MOBILE_AUTH_ENABLED", True)
+
         # Tunnel mode (no domain): the metrics address of the cloudflared
         # container. The shop asks it for the current *.trycloudflare.com
         # address and re-registers the bot whenever that address changes.

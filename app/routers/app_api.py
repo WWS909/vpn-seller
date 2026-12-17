@@ -173,6 +173,16 @@ def _order_out(tx: Transaction, receipt_id: str | None = None) -> dict:
 @router.get("/me")
 def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     user = current_user(db, tg)
+    return profile_out(db, user, tg)
+
+
+def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
+    """Same customer state for Telegram and authenticated native sessions.
+
+    The caller supplies an already authenticated User, never client identity.
+    Native routes remove the permanent subscription URL from this snapshot.
+    """
+    tg = tg or {}
     from .. import vip
     try:
         is_vip = vip.ensure(db, user)

@@ -121,6 +121,60 @@ class User(Base):
         return (self.expires_at or 0) > now()
 
 
+class MobileLogin(Base):
+    """Short-lived Telegram confirmation, bound to an Android S256 proof."""
+    __tablename__ = "mobile_logins"
+
+    request_hash = Column(String(64), primary_key=True)
+    code_challenge = Column(String(43), nullable=False)
+    device_hwid = Column(String(70), nullable=False)
+    device_name = Column(String(64), nullable=False)
+    verification_code = Column(String(8), nullable=False)
+    created_at = Column(Integer, nullable=False)
+    expires_at = Column(Integer, nullable=False, index=True)
+    next_poll_at = Column(Integer, nullable=False, default=0)
+    state = Column(String(16), nullable=False, default="pending")
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+
+
+class MobileSession(Base):
+    """One native installation's session/family; raw bearer tokens never persist."""
+    __tablename__ = "mobile_sessions"
+
+    id = Column(String(32), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_hwid = Column(String(70), nullable=False)
+    device_name = Column(String(64), nullable=False)
+    created_at = Column(Integer, nullable=False)
+    last_used_at = Column(Integer, nullable=False)
+    expires_at = Column(Integer, nullable=False, index=True)
+    access_hash = Column(String(64), nullable=False, unique=True, index=True)
+    access_expires_at = Column(Integer, nullable=False)
+    refresh_hash = Column(String(64), nullable=False, unique=True)
+    revoked_at = Column(Integer, nullable=False, default=0)
+    revoked_reason = Column(String(32), nullable=False, default="")
+
+
+class MobileRefreshToken(Base):
+    """Spent hashes are retained to detect reuse until the family expires."""
+    __tablename__ = "mobile_refresh_tokens"
+
+    token_hash = Column(String(64), primary_key=True)
+    session_id = Column(String(32), ForeignKey("mobile_sessions.id", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    created_at = Column(Integer, nullable=False)
+    used_at = Column(Integer, nullable=False, default=0)
+
+
+class MobileRateLimit(Base):
+    """Shared, short-lived fixed-window counters; IP addresses are keyed hashes."""
+    __tablename__ = "mobile_rate_limits"
+
+    key = Column(String(64), primary_key=True)
+    count = Column(Integer, nullable=False, default=1)
+    expires_at = Column(Integer, nullable=False, index=True)
+
+
 class Plan(Base):
     __tablename__ = "plans"
 
