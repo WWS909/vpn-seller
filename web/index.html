@@ -4240,6 +4240,34 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #flowNetwork[data-signal=ok] svg:first-of-type{color:var(--ink)}
 #flowNetwork[data-signal=warn] svg:first-of-type{color:var(--bad)}
 #flowNetwork[data-signal=unknown]>svg:first-of-type{display:none}
+#flowSaved:not([hidden]){margin-top:12px}
+.saved-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.saved-head button{display:inline-flex;gap:6px;align-items:center;min-height:44px;font-size:14px;
+  font-weight:670;letter-spacing:-.01em;text-align:left;color:var(--txt);overflow-wrap:anywhere}
+.saved-head svg{color:var(--txt-3);flex:none}
+.saved-head svg:first-child{color:var(--sunset);fill:currentColor}
+.saved-head button+button{color:var(--ink);font-size:13px}
+.saved-pair{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:9px}
+.saved-pick{display:flex;align-items:center;gap:10px;isolation:isolate;position:relative;
+  padding:12px;min-width:0;overflow:hidden;text-align:left;border-radius:17px;box-shadow:var(--soft);
+  color:var(--txt);background:var(--card)}
+.saved-pick:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(117deg,color-mix(in srgb,var(--water) 13%,transparent),transparent 78%)}
+.saved-pick[data-health=down]:before,.saved-pick[data-health=work]:before{
+  background:linear-gradient(117deg,color-mix(in srgb,var(--bad) 13%,transparent),transparent 78%)}
+.saved-pick>span:first-child{font-size:23px;flex:none}
+.saved-pick .s-landmark{width:32px;height:32px}
+.saved-pick>span:nth-child(2){flex:1;min-width:0}
+.saved-pick b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-pick small{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11.5px;
+  font-variant-numeric:tabular-nums;color:var(--txt-2);overflow-wrap:anywhere}
+.saved-pick small:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.saved-pick[data-health=up] small{color:var(--ok)}
+.saved-pick[data-health=down] small,.saved-pick[data-health=work] small{color:var(--bad)}
+.saved-pick>svg{color:var(--txt-3)}
+.saved-pick:only-child b{white-space:normal;overflow-wrap:anywhere}
+#flowSaved button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:359px){.saved-pick{padding:10px;gap:7px}.saved-pick .s-landmark{width:25px;height:25px}}
 .net-flags{display:flex;align-items:center}
 .net-flags i{border:2px solid var(--card);border-radius:50%;display:grid;place-items:center;
   width:31px;height:31px;background:var(--card-2);font-style:normal;font-size:17px}
@@ -4873,6 +4901,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <div id="flowActions"></div>
       <div id="flowStats" hidden></div>
       <button type="button" id="flowNetwork" hidden onclick="go('locs')"></button>
+      <div id="flowSaved" hidden></div>
     </div>
     <div class="card hero">
       <svg class="fj-scene" aria-hidden="true" viewBox="0 0 360 184" preserveAspectRatio="none"><use href="#fjView"/></svg>
@@ -5684,7 +5713,6 @@ async function fetchShop(){
     $("btnSync").classList.remove("spin");
     drawAll();
     scheduleNetworkExpiry();
-    updateLocationSheet();
     renderDiagnostics();
     if (API.live && sheetOpen()){
       if($("connBody") && (ME?.sub_url!==previousUrl || !ME?.sub_url || ME.blocked || ME.traffic_blocked ||
@@ -5757,6 +5785,7 @@ let tab = "home";
 function go(id){
   if ($("windScreen").open)closeWind();
   if (id !== tab && !isGarden()) tap("select");
+  if (id==="home" && isGarden() && CFG)drawFlowNetwork();
   if (id==="locs" && isGarden() && CFG)drawLocs();
   if (id === "sub" && ME && !ME.pending_checkout && !checkoutDraft()) rememberCheckout();
   const from = TABS.findIndex(x => x.id === tab), to = TABS.findIndex(x => x.id === id);
@@ -6251,8 +6280,10 @@ function drawBrand(){
   }
 }
 function drawAll(){
+  bindFavourites();
   drawBrand(); drawEmergency(); drawArt(); drawResume();
   drawHome(); drawLocs(); drawDevs(); drawSub(); drawNav(); syncChrome(); drawGate();
+  updateLocationSheet();
 }
 
 /* ============================ the picture on home ============================
@@ -6699,9 +6730,52 @@ function flowSlots(used,limit){
     Array.from({length:limit},(_,i)=>i<used?'<i class="used"></i>':'<i></i>').join("")+'</span>';
 }
 let flowData = false;
+function homeSavedEnabled(){
+  return isGarden() && homeKind()==="classic" && !$("flowHome").hidden &&
+    ME?.has_subscription && !ME.blocked && !ME.traffic_blocked && document.documentElement.dataset.homeLocations!=="0";
+}
+function savedLocationList(){
+  return homeSavedEnabled()?myLocations().filter(s=>favourites.has(s.id)).map(cleanLocation):[];
+}
+function openSavedLocations(){
+  geoSelection="";geoZoom=false;locFilter="fav";
+  $("locQ").value="";
+  go("locs");
+}
+function drawFlowSaved(nodes){
+  const box=$("flowSaved");
+  const saved=nodes.filter(s=>favourites.has(s.id));
+  box.hidden=!saved.length;
+  if(box.hidden){
+    if(box.contains(lastFocus))lastFocus=$("flowNetwork");
+    box.replaceChildren();box._content=null;return;
+  }
+  // The two most recently starred locations keep their order when health or load changes.
+  const byId=new Map(saved.map(s=>[s.id,s]));
+  const picks=[...favourites].reverse().filter(id=>byId.has(id)).slice(0,2).map(id=>cleanLocation(byId.get(id)));
+  const content=`<div class="saved-head">
+    <button type="button" id="savedAll" onclick="openSavedLocations()">${svg("i-star",16)} ${esc(t("locFav"))} · ${saved.length} ${svg("i-chev",14)}</button>
+    ${saved.length>1?`<button type="button" id="savedCompare" onclick="compareLocations()">${uiText("Сравнить","Compare")}</button>`:""}</div>
+    <div class="saved-pair">${picks.map(s=>{
+      const health=gardenStatus(s),pct=loadPercent(s),state=networkLabel(health);
+      const label=[s.name,state,pct===null?"":uiText("Нагрузка ","Load ")+pct+"%"].filter(Boolean).join(" · ");
+      return `<button type="button" class="saved-pick" id="saved-${s.id}" data-health="${health}"
+          aria-label="${esc(label)}" onclick="locationInfo(${s.id})">
+        <span aria-hidden="true">${landmark(s.country)||flag(s.country)||svg("i-globe",22)}</span>
+        <span><b>${esc(s.name)}</b><small>${esc(state)}</small></span>${picks.length===1?svg("i-chev",16):""}
+      </button>`;
+    }).join("")}</div>`;
+  if(box._content===content)return;
+  const focused=box.contains(document.activeElement)?document.activeElement.id:"";
+  const returnTo=box.contains(lastFocus)?lastFocus.id:"";
+  box.innerHTML=content;box._content=content;
+  if(focused)($(focused)||$("savedAll")).focus({preventScroll:true});
+  if(returnTo)lastFocus=$(returnTo)||$("savedAll");
+}
 function drawFlowNetwork(){
   const button=$("flowNetwork");
   const nodes=ME?.has_subscription && !ME.blocked && document.documentElement.dataset.homeLocations!=="0" ? myLocations() : [];
+  drawFlowSaved(homeSavedEnabled()?nodes:[]);
   button.hidden=!nodes.length;
   if(button.hidden){button.replaceChildren();button._content=null;return;}
   const states=nodes.map(gardenStatus);
@@ -6792,7 +6866,7 @@ function drawFlow(){
   const dial=$("flowValue"), isData=limited && usable && !vip;
   const cover=ME?.subscription_preparing && !ME.active;
   $("flowHome").hidden=!!cover;
-  if(cover) return;
+  if(cover){drawFlowSaved([]);return;}
   if(!isData) flowData=false;
   const [title,info]=homeWords(st);
   const [left,unit]=accountMeasure(limited?ME.traffic_limit-ME.traffic_used:0);
@@ -7344,10 +7418,33 @@ function purchaseSuccess(r,first){
 
 let locFilter = "all";
 const favourites = new Set();
-if (!PREVIEW){
+let favouritesKey=null;
+function clearLocationSheet(){
+  if(!$("locPanel"))return;
+  if(sheetOpen())closeSheet();
+  $("sheet").replaceChildren();
+}
+function bindFavourites(){
+  // The signed profile owns its list. A preview never reads or writes the real list.
+  const key=PREVIEW?"demo":ME?.tg_id?"kv_locations."+ME.tg_id:tg?.initData?"":"kv_locations";
+  if(favouritesKey===key)return;
+  if(favouritesKey!==null){
+    clearLocationSheet();
+    locFilter="all";geoSelection="";geoZoom=false;$("locQ").value="";
+    drawFlowSaved([]);
+  }
+  favouritesKey=key;favourites.clear();
+  if(!key || PREVIEW)return;
   try {
-    const saved = JSON.parse(localStorage.getItem("kv_locations") || "[]");
-    if (Array.isArray(saved)) saved.filter(Number.isSafeInteger).forEach(id=>favourites.add(id));
+    const current=localStorage.getItem(key);
+    const legacy=current===null && ME?.tg_id ? localStorage.getItem("kv_locations") : null;
+    const saved=JSON.parse(current??legacy??"[]");
+    if(!Array.isArray(saved))return;
+    saved.filter(Number.isSafeInteger).forEach(id=>favourites.add(id));
+    if(legacy!==null){
+      localStorage.setItem(key,JSON.stringify([...favourites]));
+      localStorage.removeItem("kv_locations");
+    }
   } catch {}
 }
 function chooseLocations(filter){
@@ -7367,9 +7464,10 @@ function toggleFavourite(id,button){
   const on = !favourites.has(id);
   if (on) favourites.add(id);
   else favourites.delete(id);
-  if (!PREVIEW){
-    try { localStorage.setItem("kv_locations",JSON.stringify([...favourites])); } catch {}
+  if (!PREVIEW && favouritesKey){
+    try { localStorage.setItem(favouritesKey,JSON.stringify([...favourites])); } catch {}
   }
+  if(isGarden())drawFlowNetwork();
   tap("select");
   if(button.id==="placeStar"){
     drawLocs();
@@ -7403,8 +7501,20 @@ function cleanLocation(s){
 }
 const locWords=value=>String(value??"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е");
 const locNames=new Map();
-function locationMatches(s,query){
-  if(!query)return true;
+// Keep the literal query. Also accept whole words typed with the other keyboard layout.
+function locationTerms(query){
+  const latin="qwertyuiop[]asdfghjkl;'zxcvbnm,.";
+  const russian="йцукенгшщзхъфывапролджэячсмитьбю";
+  return query.toLowerCase().split(/\s+/).filter(Boolean).map(word=>{
+    const terms=[locWords(word)];
+    if(word.length<4 || word.length>48)return terms;
+    const [from,to]=/^[а-я]+$/.test(word)?[russian,latin]:[latin,russian];
+    if([...word].every(c=>from.includes(c)))terms.push(locWords([...word].map(c=>to[from.indexOf(c)]).join("")));
+    return terms;
+  });
+}
+function locationMatches(s,terms){
+  if(!terms.length)return true;
   const code=String(s.country||"").toUpperCase();
   if(!locNames.has(code)){
     const names=[code,flag(code)];
@@ -7414,7 +7524,7 @@ function locationMatches(s,query){
     locNames.set(code,locWords(names.join(" ")));
   }
   const fields=locWords(s.name)+" "+locNames.get(code);
-  return locWords(query).split(/\s+/).every(word=>fields.includes(word));
+  return terms.every(words=>words.some(word=>fields.includes(word)));
 }
 let visibleLocations=[];
 const loadPercent=s=>Number.isFinite(s.load?.share)?Math.round(Math.max(0,Math.min(1,s.load.share))*100):null;
@@ -7448,6 +7558,7 @@ function locationDialog(html,back){
 function updateLocationSheet(){
   const panel=$("locPanel");
   if(!panel?._render || !sheetOpen())return;
+  if(tab==="home" && !homeSavedEnabled()){clearLocationSheet();return;}
   const [title,body]=panel._render();
   $("locPanelTitle").textContent=title;
   if(panel._body===body)return;
@@ -7458,7 +7569,8 @@ function updateLocationSheet(){
 }
 function compareLocations(){
   locationDialog(()=>{
-    const list=networkRows(visibleLocations.map(cleanLocation));
+    const saved=tab==="home";
+    const list=networkRows(saved?savedLocationList():visibleLocations.map(cleanLocation));
     const known=list.filter(n=>gardenStatus(n)==="up" && loadPercent(n)!==null && !n.bypass);
     const lightest=known.length>1 && loadPercent(known[0])<loadPercent(known[1])?known[0].id:0;
     const intro=uiText("Сначала идут проверенные серверы с меньшей нагрузкой. Задержку с телефона можно измерить в приложении.",
@@ -7470,7 +7582,8 @@ function compareLocations(){
           <small>${esc(networkLabel(health))}${lightest===s.id?" · "+uiText("Меньше нагрузка","Lowest load"):s.bypass?" · "+esc(t("bypassTag")):""}</small>
           <i aria-hidden="true"><i style="width:${pct??0}%"></i></i></span><strong>${pct===null?"—":pct+"%"}</strong>${svg("i-chev",16)}</button>`;
     });
-    return [uiText("Сравнить локации","Compare locations"),`<p class="lead">${list.length?intro:esc(t("nothingFound"))}</p>
+    const title=saved?uiText("Сравнить избранные","Compare favourites"):uiText("Сравнить локации","Compare locations");
+    return [title,`<p class="lead">${list.length?intro:esc(t(saved?"locEmpty":"nothingFound"))}</p>
       <div class="net-rows">${rows.join("")}</div>`];
   });
 }
@@ -7492,13 +7605,14 @@ function locationInfo(id,fromTable=false){
     const button=(action,text,id,primary=false)=>`<button type="button" class="btn ${primary?"pri":"gho"} wide" id="${id}" onclick="${action}">${esc(text)}</button>`;
     let actions="";
     if(alt)actions+=button("locationInfo("+alt.id+",true)",uiText("Перейти к ","View ")+alt.name,"altLocation",true);
-    else if(unavailable)actions+=button("closeSheet();resetLocations()",uiText("Все локации","All locations"),"allLocations",true);
+    else if(unavailable)actions+=button("closeSheet();go('locs');resetLocations()",uiText("Все локации","All locations"),"allLocations",true);
     else if(s.bypass)actions+=button("sheetBypass()",t("bypassT"),"locBypass",true);
     else{
       if(canOpen)actions+=`<button type="button" class="btn pri wide" id="locationOpen" onclick="openFurai('servers','${code}')">${uiText("Открыть в FURAI","Open in FURAI")} ${svg("i-arr",18)}</button>`;
       actions+=button("sheetConnect()",t("connectDevice"),"locSetup",!canOpen);
     }
-    if(!fromTable && visibleLocations.length>1)actions+=button("compareLocations()",uiText("Сравнить локации","Compare locations"),"locToTable");
+    if(!fromTable && tab==="home" && savedLocationList().length>1)actions+=button("compareLocations()",uiText("Сравнить избранные","Compare favourites"),"locToTable");
+    if(!fromTable && tab!=="home" && visibleLocations.length>1)actions+=button("compareLocations()",uiText("Сравнить локации","Compare locations"),"locToTable");
     if(fromTable)actions+=button("compareLocations()",uiText("К сравнению","Back to comparison"),"locToTable");
     return [s.name,`<div class="place-card" data-health="${state}" data-load="${esc(s.load?.level||"")}">
       <span class="place-icon" aria-hidden="true">${landmark(code)||flag(code)}</span>
@@ -7531,11 +7645,12 @@ function drawLocs(){
   low.title = t("locLowHint");
   $("locFilters").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filter === locFilter));
   const q = ($("locQ").value || "").trim().toLowerCase();
+  const terms=locationTerms(q);
   const list = regionMap(all.filter(s => {
     if (locFilter === "fav" && !favourites.has(s.id)) return false;
     if (locFilter === "verified" && gardenStatus(s)!=="up") return false;
     if (locFilter === "low" && (s.incident || s.down || maintenance(s) || s.load?.level !== "low")) return false;
-    return locationMatches(s,q);
+    return locationMatches(s,terms);
   }));
   visibleLocations=list.filter(s=>Number.isSafeInteger(s.id));
   $("locCompare").hidden=!first || visibleLocations.length<2;

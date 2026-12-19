@@ -340,3 +340,142 @@ def test_device_order_details_rename_remove_and_restore(client, admin, mobile, d
     saved = db.query(Device).filter_by(hwid="hidden-device-1").one()
     assert not saved.nickname and not saved.blocked
     assert not errors
+
+
+def test_home_favourites_compare_only_saved_available_locations(client, admin, mobile, furai):
+    from playwright.sync_api import expect
+    p = mobile
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    island(p, client, admin)
+    expect(p.locator("#flowSaved")).to_be_hidden()
+    p.locator("#flowNetwork").click()
+    for sid in [3, 1, 2]:
+        p.locator(f"#locList [data-server='{sid}']").click()
+    p.locator("#locQ").fill("Хельсинки")
+    p.locator("#nav [data-tab=home]").click()
+    expect(p.locator("#savedAll")).to_contain_text("3")
+    expect(p.locator(".saved-pick")).to_have_count(2)
+    expect(p.locator(".saved-pick").first).to_contain_text("Амстердам")
+    expect(p.locator("#saved-1")).to_have_attribute("data-health", "up")
+    shot(p, "mini-saved")
+    p.locator("#savedCompare").click()
+    expect(p.locator("#locPanelTitle")).to_have_text("Сравнить избранные")
+    expect(p.locator(".net-row")).to_have_count(3)
+    expect(p.locator(".net-row").first).to_contain_text("Токио")
+    expect(p.locator("#compare-3")).to_contain_text("Сбой")
+    p.locator("#compare-3").click()
+    p.locator("#altLocation").click()
+    expect(p.locator("#locPanelTitle")).to_have_text("Токио")
+    assert p.evaluate("__opened.length") == 0
+    p.locator("#locationOpen").click()
+    assert p.evaluate("__opened.at(-1)") == "https://furai.cfd/android/open/servers?country=JP"
+    p.locator("#placeStar").click()
+    p.keyboard.press("Escape")
+    expect(p.locator(".net-row")).to_have_count(2)
+    expect(p.locator("#compare-1")).to_have_count(0)
+    p.keyboard.press("Escape")
+    expect(p.locator("#savedCompare")).to_be_focused()
+    p.locator("#savedAll").click()
+    expect(p.locator("#locQ")).to_have_value("")
+    expect(p.locator("#locFilters [data-filter=fav]")).to_have_attribute("aria-pressed", "true")
+    expect(p.locator("#locList .loc")).to_have_count(2)
+    p.locator("#nav [data-tab=home]").click()
+    p.evaluate("ME.location_ids=[2,4,5];drawAll()")
+    expect(p.locator("#savedCompare")).to_have_count(0)
+    expect(p.locator("#saved-3")).to_have_count(0)
+    p.locator("#saved-2").click()
+    p.locator("#placeStar").click()
+    p.keyboard.press("Escape")
+    expect(p.locator("#flowSaved")).to_be_hidden()
+    expect(p.locator("#flowNetwork")).to_be_focused()
+    assert not errors
+
+
+def test_home_favourites_respond_to_access_health_and_layout(client, admin, mobile):
+    from playwright.sync_api import expect
+    p = mobile
+    island(p, client, admin, lang="en")
+    p.evaluate("""() => {
+      CFG.servers[0].name='<img src=x>'+'X'.repeat(80);
+      CFG.servers[2].alternate='';
+      favourites.add(6); favourites.add(1); favourites.add(3);
+      drawAll();
+    }""")
+    expect(p.locator("#savedAll")).to_contain_text("2")
+    expect(p.locator("#flowSaved img")).to_have_count(0)
+    expect(p.locator("#flowSaved")).not_to_contain_text("Hidden")
+    for width in (320, 390, 550):
+        p.set_viewport_size({"width": width, "height": 700})
+        assert p.locator("#s-home").evaluate("el=>el.scrollWidth<=el.clientWidth")
+    p.locator("#saved-1").focus()
+    p.evaluate("CFG.servers[0].vpn_verified_until=1;CFG.servers[0].load_until=1;gardenTick()")
+    expect(p.locator("#saved-1")).to_be_focused()
+    expect(p.locator("#saved-1")).to_contain_text("Unknown")
+    assert "24%" not in p.locator("#saved-1").get_attribute("aria-label")
+    p.locator("#saved-3").click()
+    p.locator("#allLocations").click()
+    expect(p.locator("#s-locs")).to_be_visible()
+    expect(p.locator("#locList .loc")).to_have_count(5)
+    p.evaluate("go('home')")
+    for field in ("blocked", "traffic_blocked"):
+        p.locator("#savedCompare").click()
+        expect(p.locator("#locPanel")).to_be_visible()
+        p.evaluate("field=>{ME[field]=true;drawAll()}", field)
+        expect(p.locator("#locPanel")).to_have_count(0)
+        assert p.evaluate("!sheetOpen()")
+        expect(p.locator("#flowSaved")).to_be_hidden()
+        p.evaluate("field=>{ME[field]=false;drawAll()}", field)
+        expect(p.locator("#saved-3")).to_be_visible()
+    p.evaluate("document.documentElement.dataset.homeLocations='0';drawAll()")
+    expect(p.locator("#flowSaved")).to_be_hidden()
+
+
+def test_location_favourites_stay_with_one_telegram_profile(client, admin, mobile):
+    from playwright.sync_api import expect
+    p = mobile
+    p.add_init_script("""localStorage.setItem("kv_locations",'[1,"bad",0.2]')""")
+    island(p, client, admin)
+    # The island fixture shows a synthetic owner 1 after the signed session 7301.
+    assert p.evaluate("localStorage.getItem('kv_locations')") is None
+    assert p.evaluate("localStorage.getItem('kv_locations.7301')") == "[1]"
+    expect(p.locator("#flowSaved")).to_be_hidden()
+    p.evaluate("ME.tg_id=7301;drawAll()")
+    expect(p.locator("#saved-1")).to_be_visible()
+    p.locator("#saved-1").click()
+    p.evaluate("ME.tg_id=7302;drawAll()")
+    assert p.evaluate("!sheetOpen() && !$('locPanel') && favourites.size===0")
+    expect(p.locator("#flowSaved")).to_be_hidden()
+    p.locator("#flowNetwork").click()
+    p.locator("#locList [data-server='2']").click()
+    assert p.evaluate("localStorage.getItem('kv_locations.7302')") == "[2]"
+    p.evaluate("ME.tg_id=7301;drawAll();go('home')")
+    expect(p.locator("#saved-1")).to_be_visible()
+    expect(p.locator("#saved-2")).to_have_count(0)
+    p.evaluate("ME=null;drawAll()")
+    assert p.evaluate("favourites.size===0 && !$('flowSaved').children.length")
+
+
+def test_location_search_accepts_mixed_keyboard_layouts_without_changing_filters(client, admin, mobile):
+    from playwright.sync_api import expect
+    p = mobile
+    island(p, client, admin)
+    p.locator("#flowNetwork").click()
+    search, rows = p.locator("#locQ"), p.locator("#locList .loc")
+    for query in ("NJRBJ JP", "zgjybz Ток", "ОФЗФТ Токио", "japan njrbj", "япония"):
+        search.fill(query)
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Токио")
+        expect(search).to_have_value(query)
+    search.fill("njrbj NL")
+    expect(rows).to_have_count(0)
+    search.fill("njr")
+    expect(rows).to_have_count(0)
+    search.fill("njrbj")
+    p.locator("#locList [data-server='1']").click()
+    p.locator("#locFilters [data-filter=fav]").click()
+    search.fill("uthvfybz")
+    expect(rows).to_have_count(0)
+    search.fill("njrbj")
+    expect(rows).to_have_count(1)
+    expect(p.locator("#locFilters [data-filter=fav]")).to_have_attribute("aria-pressed", "true")
