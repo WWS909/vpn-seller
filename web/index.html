@@ -3937,9 +3937,10 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .shore .s-clouds svg:nth-child(2){width:29%;left:36%;top:29%}
 .shore .s-clouds svg:nth-child(3){width:39%;left:85%;top:33%}
 :root[data-theme="dark"] .s-clouds{opacity:.15}
-.s-birds{transform:translateX(-10%);opacity:0}
-.shore .s-birds svg{position:absolute;width:23px;height:auto;top:24%;bottom:auto;left:0}
-.shore .s-birds svg+svg{width:16px;top:27%;left:-16px}
+.s-birds{transform:translateX(-10%);opacity:0;top:calc(var(--sa-top) + 60px);bottom:auto;height:32px}
+.shore .s-birds svg{position:absolute;width:23px;height:auto;top:5px;bottom:auto;left:0}
+.shore .s-birds svg+svg{width:16px;top:13px;left:-16px}
+[data-port]:not([data-port="home"]) .s-birds{left:62%}
 .s-petal{pointer-events:none;position:absolute;top:0;width:5px;height:7px;border-radius:80% 2% 80% 5%;background:var(--petal);opacity:0}
 [data-season="winter"] .s-petal,[data-season="summer"] .s-petal{border-radius:50%;height:4px;width:4px}
 :root[data-layout="flow"] #windOpen{transform:translate(var(--tx,0px),var(--ty,0px));transition:transform .45s ease-out;width:55%;right:-5%}

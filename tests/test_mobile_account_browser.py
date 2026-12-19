@@ -277,6 +277,12 @@ def test_island_dashboard_vip_network_and_traffic(client, admin, mobile):
     expect(p.locator("#flowStats")).to_contain_text("Безлимит")
     expect(p.locator(".flow-figure")).to_contain_text("∞")
     p.evaluate("document.fonts.ready")
+    # A Telegram content inset moves the header. The animated silhouettes must
+    # stay below the brand and buttons, even on a narrow screen.
+    def check_sky():
+        assert p.locator(".s-birds svg").first.evaluate(
+            "el=>el.getBoundingClientRect().top>=document.querySelector('header.top').getBoundingClientRect().bottom")
+    check_sky()
     shot(p, "island-night")
     p.locator("#flowStats button").last.click()
     expect(p.locator(".flow-report")).to_contain_text("2 ГБ")
@@ -290,6 +296,7 @@ def test_island_dashboard_vip_network_and_traffic(client, admin, mobile):
     p.locator("#shoreTheme").click()
     p.evaluate("ME.vip=false;ME.traffic_limit=100*GB;ME.traffic_used=36*GB;drawAll()")
     expect(p.locator("#flowStats")).to_contain_text("36 из 100 ГБ")
+    check_sky()
     shot(p, "island-day")
     network.click()
     expect(p.locator("#s-locs")).to_be_visible()
