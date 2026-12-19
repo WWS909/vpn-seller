@@ -29,7 +29,7 @@ from . import access, clients, core, db as dbmod, jobs, notify, release, theme
 from .config import settings as env
 from .db import get_db
 from .models import Plan, Server, User
-from .routers import admin_api, app_api, bot, export, mobile_api, pay
+from .routers import admin_api, android_links, app_api, bot, export, mobile_api, pay
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 VERSION = release.version()             # the VERSION file; app/release.py
@@ -96,6 +96,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="VPN Seller", version=VERSION, lifespan=lifespan,
               docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(app_api.router)
+app.include_router(android_links.router)
 app.include_router(mobile_api.router)
 app.include_router(mobile_api.recovery_router)
 app.include_router(export.router)          # before admin_api: /users/export is not /users/{tg_id}
@@ -148,7 +149,7 @@ APP_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegr
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/api/mobile/", "/api/app/mobile/")):
+    if request.url.path.startswith(("/api/mobile/", "/api/app/")):
         # Includes auth failures, 422 validation errors, throttles and redirects.
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"

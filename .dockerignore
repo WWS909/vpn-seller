@@ -6,3 +6,16 @@ docs
 **/__pycache__
 *.db
 .env
+.venv
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.apk
+**/*.aab
+**/*.idsig
+**/password.txt
+**/README-PRIVATE.md
+**/*.zip

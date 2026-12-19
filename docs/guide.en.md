@@ -517,9 +517,11 @@ Put an HTTPS reverse proxy (nginx, Caddy) in front: Telegram opens Mini Apps and
 pip install -r requirements-dev.txt
 
 # real 3x-ui 3.x and 2.x and Marzban panels locally (Linux x86_64)
-scripts/dev-3xui.sh
-scripts/dev-marzban.sh
+mkdir -p .dev
+scripts/dev-3xui.sh env > .dev/env.sh
+scripts/dev-marzban.sh > /dev/null
 source .dev/env.sh
+export CHROME_PATH=/usr/bin/chromium   # use your local Chromium path
 
 python -m pytest              # unit and integration tests; panel tests are skipped without panels
                               # Remnawave runs against tests/fake_remnawave.py; with a real panel set

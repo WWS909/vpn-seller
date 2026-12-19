@@ -397,7 +397,8 @@ def test_profile_uses_the_existing_user_subscription_and_loyalty(mobile, db):
     assert "no-store" in r.headers.get("cache-control", "")
 
 
-@pytest.mark.parametrize("target", ["sub", "devs", "connect", "support", "unknown", "connect&gift=ABCDEFGH"])
+@pytest.mark.parametrize("target", ["sub", "devs", "connect", "support", "locs", "diagnostics",
+                                    "unknown", "connect&gift=ABCDEFGH", "locs?country=US"])
 def test_native_navigation_only_opens_known_shop_sections(mobile, target):
     response = mobile.webhook({"message": {
         "message_id": 2, "text": "/start mobile_" + target,
@@ -407,7 +408,7 @@ def test_native_navigation_only_opens_known_shop_sections(mobile, target):
     button = Fake.sent("sendMessage")[-1]["reply_markup"]["inline_keyboard"][0][0]
     url = urlsplit(button["web_app"]["url"])
     assert url.path == "/app"
-    assert url.query == ("go=" + target if target in ("sub", "devs", "connect", "support") else "")
+    assert url.query == ("go=" + target if target in ("sub", "devs", "connect", "support", "locs", "diagnostics") else "")
 
 
 def test_recovery_separates_pending_requests_and_linked_devices(mobile, db, env, monkeypatch):

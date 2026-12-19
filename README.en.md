@@ -135,6 +135,11 @@ remains available.
 
 [Protocol, configuration, session lifetimes and Kotlin example](docs/android-telegram-auth.md)
 
+On Android the official FURAI Mini App can open the FURAI VPN 0.9.0 home screen,
+country-filtered servers or usage history without sharing the subscription link.
+Compare recent checks and load under Locations. Diagnostics checks plan access
+and lets you review a support message before sending it.
+
 The [Android account app](examples/android-telegram-auth/README.md) shows subscription details, traffic, locations and devices. Sessions can also be managed in the Mini App profile. A separate VPN client is required to connect.
 
 ## Owner dashboard

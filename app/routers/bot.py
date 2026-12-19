@@ -270,7 +270,8 @@ def _start(db: Session, sender: dict, param: str) -> None:
     query = ""
     # Fixed navigation targets from the native client. No credentials, account
     # selectors or arbitrary URLs travel in the Telegram start parameter.
-    if param in {"mobile_sub", "mobile_devs", "mobile_connect", "mobile_support"}:
+    if param in {"mobile_sub", "mobile_devs", "mobile_connect", "mobile_support",
+                 "mobile_diagnostics", "mobile_locs"}:
         query = "go=" + param.removeprefix("mobile_")
     elif param.startswith("gift") and len(param) >= 12:
         code = param[4:12].upper()

@@ -539,9 +539,11 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers
 pip install -r requirements-dev.txt
 
 # настоящие панели 3x-ui 3.x и 2.x и Marzban локально (Linux x86_64)
-scripts/dev-3xui.sh
-scripts/dev-marzban.sh
+mkdir -p .dev
+scripts/dev-3xui.sh env > .dev/env.sh
+scripts/dev-marzban.sh > /dev/null
 source .dev/env.sh
+export CHROME_PATH=/usr/bin/chromium   # укажите путь к локальному Chromium
 
 python -m pytest              # юнит- и интеграционные тесты; без панелей часть пропускается
                               # Remnawave проверяется на заглушке tests/fake_remnawave.py, с настоящей

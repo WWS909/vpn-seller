@@ -190,7 +190,9 @@ def test_dashboard_drilldown_and_support_drafts(db, mobile):
     p.locator(".queue-link.blue").click()
     expect(p.locator("[data-waiting='1']")).to_have_attribute("aria-pressed", "true")
     expect(p.locator("#threadRows tr.click")).to_have_count(1)
+    expect(p.locator("#threadRows .tag.y")).to_have_text("ждёт ответа")
     p.locator("#threadRows tr.click").click()
+    expect(p.locator("#supMore")).to_contain_text("Новые сообщения")
     p.locator(".reply-tools button").first.click()
     draft = p.locator("#supIn").input_value()
     assert draft

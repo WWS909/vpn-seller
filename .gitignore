@@ -15,6 +15,17 @@ docker-compose.override.yml
 # private keys never belong in the repository
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.apk
+*.aab
+*.idsig
+password.txt
+README-PRIVATE.md
+*[Ff][Uu][Rr][Aa][Ii]*[Kk][Ee][Yy]*.zip
+*[Ff][Uu][Rr][Aa][Ii]*[Ss][Ii][Gg][Nn]*.zip
 id_rsa*
 id_ed25519*
 .deploy_key*

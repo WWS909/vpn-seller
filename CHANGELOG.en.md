@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Island now supports a compact map, multi-word location search, status and load comparison, server details and favourites. During outages it can suggest a verified alternative from the same subscription.
+- Review traffic across all devices, see an alert at 10% remaining and buy available data packs. Small balances are shown in smaller units, down to bytes.
+- Sort devices by name or last refresh. Device details include model, client, first seen and last settings download. Check plan, limits and locations and review a support draft before sending it.
+- FURAI VPN 0.9.0 can open its home, country-filtered server list and on-device usage from the Mini App. The bot can open locations and diagnostics from Android. Navigation links contain no subscription credentials.
+- A failed refresh shows the last successful update time and retries when the network returns. Expired sessions close account sheets and remove any subscription QR code.
+- The support inbox now distinguishes waiting conversations from the New messages button. An expired Mini App session clears private content even when the shop settings request stalls.
+- Local 3x-ui panels run Xray control and metrics on separate ports. Updated the Mini App and admin browser scenarios.
+
 - The Island home screen now has quick action cards, an animated VIP emblem, unlimited-plan usage and a location summary. The Verified filter excludes stale checks, outages and maintenance.
 - Review Android sign-ins in the Mini App profile and devices pages. Revoke one session or sign out everywhere and cancel pending requests.
 - Search devices, check for a new settings download and add diagnostics to an existing support draft without sharing a subscription URL.

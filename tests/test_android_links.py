@@ -1,0 +1,60 @@
+"""FURAI App Links never carry subscriptions, session credentials or arbitrary intents."""
+import pytest
+
+from conftest import tg
+
+
+@pytest.fixture()
+def furai(env, monkeypatch):
+    from app import notify
+    monkeypatch.setattr(env, "public_url", "https://furai.cfd")
+    monkeypatch.setattr(env, "mobile_auth_enabled", True)
+    monkeypatch.setattr(notify, "cached_username", lambda: "Furai_app")
+    return env
+
+
+def test_ordinary_shop_has_no_app_link_delegation(client):
+    assert client.get("/api/app/config").json()["furai_android"] is False
+    assert client.get("https://furai.cfd/.well-known/assetlinks.json").status_code == 404
+    assert client.get("https://furai.cfd/android/open/home").status_code == 404
+
+
+def test_app_link_is_bound_to_domain_and_release_cert(client, furai, monkeypatch):
+    from app import notify
+    assert client.get("/.well-known/assetlinks.json").status_code == 404
+    response = client.get("https://furai.cfd/.well-known/assetlinks.json")
+    assert response.status_code == 200 and response.headers["content-type"] == "application/json"
+    grant, = response.json()
+    assert grant["relation"] == ["delegate_permission/common.handle_all_urls"]
+    assert grant["target"]["namespace"] == "android_app"
+    assert grant["target"]["package_name"] == "cfd.furai.vpn"
+    cert, = grant["target"]["sha256_cert_fingerprints"]
+    assert cert.replace(":", "").lower() == "e8696111c2c7554d667578bde47b9b3fbb736e20d8d2ba08f06c4405def5624a"
+    assert client.get("/api/app/config").json()["furai_android"] is True
+    monkeypatch.setattr(furai, "mobile_auth_enabled", False)
+    assert client.get("/api/app/config").json()["furai_android"] is False
+    monkeypatch.setattr(furai, "mobile_auth_enabled", True)
+    monkeypatch.setattr(notify, "cached_username", lambda: "unrelated_bot")
+    assert client.get("/api/app/config").json()["furai_android"] is False
+
+
+@pytest.mark.parametrize("path", ["home", "servers", "servers?country=JP", "traffic"])
+def test_browser_fallback_is_package_bound(client, furai, path):
+    r = client.get("https://furai.cfd/android/open/" + path, headers={"Accept-language": "ru"})
+    assert r.status_code == 200 and "Открыть FURAI" in r.text
+    assert f'href="intent://open/{path}#Intent;scheme=furai;package=cfd.furai.vpn;end"' in r.text
+    assert "<script" not in r.text and "/sub/" not in r.text
+    assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "no-referrer"
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("path", ["logout", "login", "connect", "home?country=US", "servers?country=AA&country=NL",
+                                  "servers?country=US%22", "servers?country=ab", "servers?country=ABCD", "home?secret=TEST"])
+def test_browser_fallback_rejects_unknown_commands_and_query_data(client, furai, path):
+    r = client.get("https://furai.cfd/android/open/" + path)
+    assert r.status_code == 404 and "TEST" not in r.text and "intent://" not in r.text
+
+
+def test_private_shop_responses_are_never_cached(client):
+    for r in [client.get("/api/app/me", headers=tg(7301)), client.get("/api/app/me")]:
+        assert r.headers.get("cache-control") == "no-store"

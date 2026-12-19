@@ -15,6 +15,7 @@ from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
 from ..models import Device, Gift, Payout, Plan, Receipt, Review, Server, Transaction, User, now
+from . import android_links
 
 router = APIRouter(prefix="/api/app", tags=["mini app"])
 
@@ -119,6 +120,8 @@ def config(db: Session = Depends(get_db), source: str = ""):
     return {
         "source_offer": sources.offer(db, source) if source else None,
         "brand": theme.app_name(db),
+        "furai_android": android_links.enabled(),
+        "server_time": now(),
         "currency": env.currency,
         "symbol": env.currency_symbol,
         "whole_prices": env.whole_prices,

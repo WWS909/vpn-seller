@@ -232,7 +232,7 @@ def run_ui_sweep(browser, base, uid, shots):
         page.wait_for_selector("#loginBox:not([hidden])")
         page.fill("#loginPass", ADMIN_PASS)
         page.click(".lcard .btn")
-        page.wait_for_selector(".kpis", timeout=10000)
+        page.wait_for_selector("#content .metrics .metric", timeout=10000)
         bad = []
         for name in ADMIN_PAGES:
             page.goto(base + "/admin#" + name)
@@ -366,7 +366,7 @@ def panel_page(browser, base, width=1400, height=900):
     page.wait_for_selector("#loginBox:not([hidden])")
     page.fill("#loginPass", ADMIN_PASS)
     page.click(".lcard .btn")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     return page, errors
 
 
@@ -633,14 +633,14 @@ def run_app(browser, base, http, adm, uid, shots):
     friend.wait_for_timeout(300)
     check("trial is not offered after a gift", not friend.is_visible(".trial"))
     shot(friend, shots, "11-plans-en-light")
-    friend.click(".tool:nth-child(2)")
+    friend.click(".tools [data-aria=profile]")
     friend.wait_for_timeout(400)
     shot(friend, shots, "12-profile-en-light")
     check("no JS errors (friend)", not ferr, "; ".join(ferr))
     friend.context.close()
 
     # ---- profile: language switch
-    page.click(".tool:nth-child(2)")
+    page.click(".tools [data-aria=profile]")
     page.wait_for_timeout(300)
     shot(page, shots, "13-profile-ru-dark")
     page.click("text=English")
@@ -744,10 +744,11 @@ def run_admin(browser, base, uid, shots):
     check("wrong password is refused", "Неверный" in page.text_content("#loginNote"))
     page.fill("#loginPass", ADMIN_PASS)
     page.click(".lcard .btn")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     page.wait_for_timeout(600)
-    kpis = page.eval_on_selector_all(".kpi .v", "els => els.map(e => e.textContent)")
-    check("overview shows revenue from real orders", kpis[2] != "0 ₽", str(kpis))
+    revenue = page.locator("#income .income-total").evaluate("el => el.firstChild.textContent.trim()")
+    check("overview shows revenue from real orders", any(c in "123456789" for c in revenue)
+          and page.locator("#revenuePlot").is_visible(), revenue)
     shot(page, shots, "20-admin-overview")
 
     page.goto(base + "/admin#servers")
@@ -757,7 +758,7 @@ def run_admin(browser, base, uid, shots):
     page.wait_for_timeout(1500)
     check("server check reports the version", "3x-ui 3" in page.text_content("#content"))
     shot(page, shots, "21-admin-servers")
-    page.click(".card:nth-child(2) .acts .btn:last-child")
+    page.locator("#content .srv", has_text="Finland").locator(".acts .btn").last.click()
     page.wait_for_timeout(300)
     page.click("text=Проверить подключение")
     page.wait_for_selector("#sIbs .ib", timeout=10000)
@@ -820,7 +821,7 @@ def run_admin(browser, base, uid, shots):
     page.wait_for_timeout(500)
     check("admin switches to English", page.text_content("#pgTitle") == "Settings")
     page.goto(base + "/admin#dash")
-    page.wait_for_selector(".kpis")
+    page.wait_for_selector("#content .metrics .metric")
     page.wait_for_timeout(500)
     shot(page, shots, "26-admin-overview-en")
     check("no JS errors (admin)", not errors, "; ".join(errors))
@@ -1015,7 +1016,7 @@ def run_marketing(browser, base, http, adm, uid, shots):
     page.wait_for_selector("#loginBox:not([hidden])")
     page.fill("#loginPass", ADMIN_PASS)
     page.click(".lcard .btn")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     page.goto(base + "/admin#warm")
     page.wait_for_selector(".trig", timeout=10000)
     sys.path.insert(0, str(ROOT))
@@ -1124,12 +1125,12 @@ def run_load_and_tune(browser, base, http, adm, uid, shots):
     page, errors = panel_page(browser, base)
     page.goto(base + "/admin#servers")
     page.wait_for_selector(".srv", timeout=10000)
-    page.click(".card:first-child .acts .btn:first-child")          # check → counts people online
+    page.locator("#content .srv .acts").first.locator(".btn").first.click()          # check → counts people online
     page.wait_for_timeout(1500)
-    page.click(".card:first-child .acts .btn:last-child")           # edit
+    page.locator("#content .srv .acts").first.locator(".btn").last.click()           # edit
     page.wait_for_selector("#sCap", state="attached")
     page.fill("#sCap", "150")
-    page.click("details.foldbox summary")
+    page.locator("details.foldbox", has=page.locator("#tuneCmd")).locator("summary").click()
     cmd = page.text_content("#tuneCmd")
     check("speed-up command uses the shop's own address", cmd.startswith(f"curl -fsSL {base}/scripts/tune.sh"), cmd)
     check("no relay field left in the form", page.locator("#sRelay").count() == 0)
@@ -1201,7 +1202,7 @@ def run_sources(browser, base, http, adm, uid, shots):
     from app import vpncheck  # noqa: E402
     page.goto(base + "/admin#servers")
     page.wait_for_selector(".srv", timeout=10000)
-    page.click(".card:first-child .acts .btn:first-child")
+    page.locator("#content .srv .acts").first.locator(".btn").first.click()
     page.wait_for_timeout(1500)
     srv = http.get("/api/admin/servers", headers=adm).json()[0]
     check("VPN endpoints learned from the keys", bool(srv["endpoints"]), srv["endpoints"])
@@ -1231,7 +1232,7 @@ def run_look(browser, base, uid, shots):
     page.wait_for_selector("#loginBox:not([hidden])")
     page.fill("#loginPass", ADMIN_PASS)
     page.click(".lcard .btn")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     page.goto(base + "/admin#look")
     page.wait_for_selector("#themeGrid .dot")
     # no finished bundles: the colour is built by hand, the dots only fill it in
@@ -1307,7 +1308,7 @@ def run_admin_in_telegram(browser, base, shots):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(base + "/admin", wait_until="domcontentloaded")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     check("admin is signed in by Telegram, no password", page.is_hidden("#loginBox"))
     page.wait_for_timeout(600)
     shot(page, shots, "28-admin-in-telegram")
@@ -1346,7 +1347,7 @@ def admin_page(browser, base, shots):
     page.wait_for_selector("#loginBox:not([hidden])")
     page.fill("#loginPass", ADMIN_PASS)
     page.click(".lcard .btn")
-    page.wait_for_selector(".kpis", timeout=10000)
+    page.wait_for_selector("#content .metrics .metric", timeout=10000)
     return ctx, page, errors
 
 

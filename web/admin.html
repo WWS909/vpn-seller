@@ -1376,7 +1376,7 @@ ru: {
   supWaiting:"Ждут ответа в поддержке: {n}", supOn:"Чат поддержки в боте",
   supOnHint:"Клиенты пишут в приложении или в боте после кнопки «Написать в поддержку» (или /support) — обычные сообщения боту обращениями не считаются. Ответ — реплаем в боте или здесь.",
   supOffNote:"Чат поддержки выключен в настройках — новые сообщения не принимаются.",
-  supLast:"Последнее сообщение", supMsgs:"Сообщений", when:"Когда", supNew:"ждёт ответа", supYou:"Вы", supThem:"Клиент",
+  supLast:"Последнее сообщение", supMsgs:"Сообщений", when:"Когда", supPending:"ждёт ответа", supYou:"Вы", supThem:"Клиент",
   supEmpty:"Вопросов пока не было", supBlocked:"Клиент заблокировал бота — ответ не дойдёт.",
   supNew:"Новые сообщения", supRetry:"Не удалось обновить чат. Повторить",
   supPh:"Ответ клиенту", supHint:"Ctrl+Enter — отправить. Ответ придёт клиенту в чат с ботом и появится в приложении.",
@@ -1905,7 +1905,7 @@ en: {
   supWaiting:"Waiting for a support answer: {n}", supOn:"Support chat in the bot",
   supOnHint:"Customers write in the app, or in the bot after the “Write to support” button (or /support) — plain messages to the bot are not requests. Answer by replying in the bot or here.",
   supOffNote:"The support chat is off in settings — new messages are not accepted.",
-  supLast:"Last message", supMsgs:"Messages", when:"When", supNew:"waiting", supYou:"You", supThem:"Customer",
+  supLast:"Last message", supMsgs:"Messages", when:"When", supPending:"waiting", supYou:"You", supThem:"Customer",
   supEmpty:"No questions yet", supBlocked:"The customer blocked the bot — the answer will not arrive.",
   supNew:"New messages", supRetry:"Could not refresh chat. Retry",
   supPh:"Answer to the customer", supHint:"Ctrl+Enter sends. The customer gets it in the bot chat and sees it in the app.",
@@ -4674,7 +4674,7 @@ async function loadThreads(){
     <thead><tr><th>${esc(t("user"))}</th><th>${esc(t("supLast"))}</th><th class="num">${esc(t("supMsgs"))}</th><th>${esc(t("when"))}</th></tr></thead>
     <tbody>${d.threads.map(r=>`<tr tabindex="0" onkeydown="if(event.key==='Enter')this.click()" class="click" onclick="supportThread(${r.tg_id})">
       <td><div class="uname">${esc(r.name || "—")}
-        ${r.waiting ? `<span class="tag y">${esc(t("supNew"))}</span>` : ""}
+        ${r.waiting ? `<span class="tag y">${esc(t("supPending"))}</span>` : ""}
         ${supportDrafts.has(String(r.tg_id)) ? `<span class="tag m">${esc(t("draftReply"))}</span>` : ""}</div>
         <div class="usub">${r.username ? "@" + esc(r.username) + " · " : ""}${r.tg_id}</div></td>
       <td class="last-msg"><div class="usub">${r.from_admin ? esc(t("supYou")) + " · " : ""}${esc(r.last)}</div></td>

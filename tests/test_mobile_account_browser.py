@@ -207,6 +207,11 @@ def test_diagnostics_and_safe_routes(client, admin, mobile, android):
     assert "/sub/" not in p.locator("#chatIn").input_value()
     p.goto("http://shop.test/app?go=sub")
     expect(p.locator("#s-sub")).to_be_visible()
+    p.goto("http://shop.test/app?go=locs")
+    expect(p.locator("#s-locs")).to_be_visible()
+    p.goto("http://shop.test/app?go=diagnostics")
+    expect(p.locator("#diagnosticContent")).to_be_visible()
+    expect(p.locator("#chatIn")).to_have_count(0)
     p.goto("http://shop.test/app?go=mobile_revoke")
     expect(p.locator("#s-home")).to_be_visible()
     assert len(client.get("/api/app/mobile/sessions", headers=tg(7301)).json()["sessions"]) == 1

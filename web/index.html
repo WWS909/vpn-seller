@@ -740,6 +740,26 @@ button.row:active{opacity:.6}
 #devFilter{margin:0 0 10px}
 #devFilter input{flex:1;min-width:0}
 #devFilter button{width:38px;height:44px;display:grid;place-items:center;color:var(--txt-2)}
+#devFilter input{font-size:16px}
+#devTools{display:flex;gap:8px;align-items:center;margin:0 0 12px 2px;font-size:13px;color:var(--txt-2)}
+#devCount{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+#devOrder{border:1px solid var(--line);background:var(--card);border-radius:12px;display:flex;align-items:center;
+  gap:7px;min-height:42px;padding:0 9px 0 12px;position:relative;color:var(--txt);font-weight:600;max-width:74%;overflow-wrap:anywhere}
+#devOrder svg{color:var(--accent);flex:none}
+#devSort{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#devOrder:focus-within{outline:2px solid var(--accent)}
+#devLead.full{font-weight:600}
+#devLead.full:before{content:"";display:inline-block;margin-right:6px;border-radius:9px;width:8px;height:8px;background:var(--sunset,#e59c3f)}
+#deviceNameForm .field{margin:0;width:100%;font-size:16px}
+#deviceNameForm .name-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+#deviceNameForm .name-actions button{margin:0;flex:auto;font-size:14px;min-height:46px}
+#deviceDetails{font-size:14px;margin:18px 0 4px;padding:4px 14px;background:var(--card-2);border-radius:16px}
+#deviceDetails div{display:flex;align-items:start;gap:9px;padding:13px 0;justify-content:space-between;overflow-wrap:anywhere}
+#deviceDetails div+div{border-top:1px solid var(--line)}
+#deviceDetails dt{color:var(--txt-2)}
+#deviceDetails dd{margin:0;text-align:right;font-weight:600;max-width:62%}
+#devRemovedSec .row .btn{min-height:44px;max-width:42%;white-space:normal;overflow-wrap:anywhere}
+#devList[aria-busy=true] button,#devRemoved[aria-busy=true] button{opacity:.6;pointer-events:none}
 #devNoMatch{padding:18px 0;color:var(--txt-2);text-align:center;font-size:14px}
 .row .x{color:var(--txt-3);padding:6px;flex:none}
 
@@ -3410,6 +3430,21 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .setup-state .setup-result{font-weight:600}
 .setup-state .setup-result+span{display:block;color:var(--txt-2);margin-top:4px}
 .setup-state .setup-retry{color:var(--bad)}
+.diag-list{padding:2px 13px;margin:13px 0;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--card)}
+.diag-list>div{display:flex;align-items:center;gap:11px;padding:12px 0;text-align:left}
+.diag-list>div+div{border-top:1px solid var(--line-soft)}
+.diag-list .marker{display:grid;place-items:center;width:35px;height:35px;border-radius:13px;background:var(--card-2);color:var(--txt-2);flex:none}
+.diag-list [data-state="up"] .marker{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
+.diag-list [data-state="down"] .marker{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.diag-list .copy{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.35}
+.diag-list .copy b{display:block;font-size:14px}
+.diag-list .copy small{display:block;margin-top:3px;color:var(--txt-2);font-size:12.5px}
+.diag-list .diag-link{color:var(--sig-txt);min-height:42px;padding:8px;display:grid;place-items:center}
+.diag-note{font-size:12.5px;line-height:1.5;margin:12px 0;color:var(--txt-2)}
+.diag-action{margin:0 0 10px}
+.diag-report{margin:14px 0;font-size:13px;line-height:1.45;color:var(--txt-2)}
+.diag-report summary{cursor:pointer;padding:10px 0;color:var(--txt);font-weight:550}
+.diag-report p{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card-2);border-radius:13px;padding:12px}
 .import-privacy{font-size:12.5px;color:var(--txt-2);margin:10px 0 14px;line-height:1.45}
 #connBody .app-pick .chip{min-height:42px}
 #connBody .steps .btn{min-height:44px;white-space:normal}
@@ -3630,6 +3665,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .flow-slots i,.shore-meter,.shore-meter>i{background:var(--card-2);flex:1;border-radius:6px}
 .flow-slots i.used{background:var(--water)}
 .shore-meter>i{flex:none;background:var(--accent)}
+.shore-meter[data-low=true]>i{background:var(--sunset)}
 :root[data-layout="flow"] .flow-level{display:flex;align-items:center;margin-top:10px;padding:12px 14px;gap:9px;
   width:100%;min-height:52px;text-align:left;font-size:14px;font-weight:530;letter-spacing:-.017em}
 .flow-level svg:first-child{color:var(--stat);flex:none}
@@ -3764,7 +3800,10 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"] :is(.setup-state button,.compare-line button){font-size:13.5px}
 :root[data-layout="flow"] .stepper button{width:38px;height:38px}
 :root[data-layout="flow"] .plan-info+.sec{margin-top:16px}
-:root[data-layout="flow"] :is(.setup-state button,.sheet .member):focus-visible{outline-offset:2px}
+:root[data-layout="flow"] .sheet .member:focus-visible{outline-offset:2px}
+:root[data-layout="flow"] #checkImport{padding:0 8px;margin:4px 0 -6px -8px;border-radius:11px}
+:root[data-layout="flow"] #checkImport:focus-visible{outline-offset:-2px}
+:root[data-layout="flow"] #sheet .chips.seg .chip.on{background:var(--tint);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 :root[data-layout="flow"] .loc .fl{width:35px;height:35px;display:grid;place-items:center}
 :root[data-layout="flow"] .row .x{width:40px;min-height:42px;margin-right:-6px}
 :root[data-layout="flow"] .row .t span{overflow-wrap:anywhere}
@@ -4207,7 +4246,85 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .flow-report{margin:14px 0 20px;border-radius:18px;padding:3px 15px;background:var(--card-2)}
 .flow-report div{display:flex;justify-content:space-between;gap:12px;padding:15px 0;font-size:15px}
 .flow-report div+div{border-top:1px solid var(--line)}
-.flow-report b{font-variant-numeric:tabular-nums}
+#locCompare:not([hidden]){display:inline-flex;align-items:center;color:var(--ink);background:var(--tint);
+  min-height:40px;padding:8px 13px;border-radius:14px;font-size:13px;font-weight:620;letter-spacing:0}
+:root[data-layout="flow"] #s-locs .loc-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+:root[data-layout="flow"] #s-locs .loc-title #locCount{margin-right:auto}
+:root[data-layout="flow"] #locList button.loc-info{min-height:48px}
+#locPanelTitle,.net-row,.place-card{overflow-wrap:anywhere}
+.net-rows,.place-card{border:1px solid var(--line);border-radius:20px;background:var(--card);margin-bottom:16px}
+.net-row,.place-card{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;width:100%;color:var(--txt)}
+.net-row+button{border-top:1px solid var(--line-soft)}
+.net-row>span:first-child{font-size:22px}
+.net-row>span+span,.place-card>div{flex:1;min-width:0}
+.net-row b,.place-card b{display:block;font-size:15px;line-height:1.25}
+.net-row small,.place-card div>span{display:block;font-size:12px;margin-top:4px;line-height:1.35;color:var(--txt-2)}
+.net-row>strong,.place-card>strong{font-size:15px;font-variant-numeric:tabular-nums}
+.net-row>svg{color:var(--txt-3);flex:none}
+.net-row i,.place-card i{display:block;height:5px;border-radius:8px;background:var(--card-2);margin-top:8px}
+.net-row i i,.place-card i i{margin:0;background:var(--ink)}
+.net-row[data-load="high"] i i,.place-card[data-load="high"] i i{background:var(--sunset)}
+.net-row[data-load="mid"] i i,.place-card[data-load="mid"] i i{background:var(--atlas)}
+.net-row[data-health=up] small,.place-card[data-health=up] div span{color:var(--ok)}
+.net-row[data-health=down] small,.place-card[data-health=down] div span{color:var(--bad)}
+.place-card{margin-top:14px;flex-wrap:wrap;background:linear-gradient(115deg,var(--tint),var(--card))}
+.place-card .place-icon{width:48px;font-size:30px}
+.place-card .s-landmark{width:48px;height:44px}
+.place-card>strong{text-align:right;font-size:20px}
+.place-card strong small{display:block;margin-top:4px;color:var(--txt-2);font-size:12px;font-weight:500}
+.place-card>i{margin:2px 0 0;flex-basis:100%}
+.place-card #placeStar{width:44px;height:44px;border-radius:15px;background:var(--card-2);color:var(--txt-2);
+  display:grid;place-items:center;flex:none}
+#placeStar[aria-pressed=true] svg{fill:currentColor;color:var(--sunset)}
+@media(max-width:360px){
+  .place-card{padding:12px;gap:8px}
+  .place-card .place-icon,.place-card .s-landmark{width:35px}
+  .place-card>strong{font-size:17px}
+}
+#locPanel .region-status{display:block;font-weight:600;margin-top:.5em}
+#locPanel .btn{margin-bottom:10px}
+#locPanel .btn+.btn{margin-top:0}
+#locPanel+.btn{margin-top:0}
+:root[data-layout="flow"] #regionMap #geoToggle{flex:1;min-width:0;background:transparent;color:var(--txt);font-size:14px;padding:6px 0;text-align:left}
+#geoToggle b{flex:1;overflow-wrap:anywhere}
+#geoToggle svg{flex:none;color:var(--ink)}
+#geoToggle[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+:root[data-layout="flow"] #regionMap[data-compact="1"] .map-dots,
+:root[data-layout="flow"] #regionMap[data-compact="1"] #geoZoom{display:none}
+:root[data-layout="flow"] #regionMap[data-compact="1"] .geo-legend{margin-top:6px}
+:root[data-layout="flow"] #locFilters{gap:6px;flex-wrap:nowrap;margin-bottom:12px}
+:root[data-layout="flow"] #locFilters button{white-space:normal;line-height:1.15;min-width:0;padding:6px 4px;overflow-wrap:anywhere}
+:root[data-layout="flow"] #locFilters button[data-filter="fav"]{flex:.73;align-items:center}
+:root[data-layout="flow"] #locFilters button[data-filter="fav"] svg{vertical-align:middle;margin-top:-3px}
+:root[data-layout="flow"] #locFilters button[data-filter="verified"]{flex:1.7}
+:root[data-layout="flow"] #locFilters button[data-filter="low"]{flex:1.32}
+.flow-report b{font-variant-numeric:tabular-nums;text-align:right}
+.flow-report div{overflow-wrap:anywhere}
+.usage-total{display:flex;align-items:center;gap:16px;padding:16px 12px;border:1px solid var(--line);
+  border-radius:22px;background:linear-gradient(116deg,var(--tint),var(--card))}
+.usage-gauge{flex:none;position:relative;display:grid;place-content:center;justify-items:center;
+  width:clamp(88px,25vw,121px);aspect-ratio:1;color:var(--ink)}
+.usage-gauge svg{position:absolute;inset:0;width:100%}
+.usage-gauge[data-low=true]{color:var(--bad)}
+.usage-gauge b{font-variant-numeric:tabular-nums;font-size:clamp(19px,5vw,25px);letter-spacing:-.03em;line-height:1.2}
+.usage-gauge small{color:var(--txt-2);font-size:11px}
+.usage-total>div+div{display:grid;gap:5px;min-width:0;font-size:13px;color:var(--txt-2);overflow-wrap:anywhere}
+.usage-total>div+div small{line-height:1.4;font-size:12px}
+.usage-total strong{letter-spacing:-.035em;font-size:clamp(22px,6.6vw,32px);color:var(--txt)}
+.usage-warn{color:var(--bad);font-size:14px;font-weight:550;margin-top:12px}
+.furai-card{position:relative;isolation:isolate;overflow:hidden;
+  color:#fff;background:radial-gradient(ellipse at 99% 0,#6a1a25,transparent 58%),#101116;
+  text-align:left;border-radius:20px;padding:17px;margin-block:12px;box-shadow:var(--soft)}
+.furai-card::before,.furai-card::after{content:"";position:absolute;z-index:-1;right:-30px;top:-68px;width:163px;
+  height:163px;border:1px solid #f867794a;border-radius:50%;box-shadow:0 0 0 8px #ea1d3215,0 0 0 22px #ea1d320c}
+.furai-card::after{width:50px;height:50px;right:26px;top:-8px;background:linear-gradient(#fa0d2c,#b5102722);border:0}
+.furai-card strong{font-size:19px;font-style:italic;letter-spacing:.04em}
+.furai-card strong i{color:#ff344b;letter-spacing:-.09em}
+.furai-card p{margin:11px 0 14px;color:#ececf1;line-height:1.45;font-size:13.5px}
+.furai-card button{display:flex;justify-content:center;align-items:center;width:100%;gap:8px;min-height:48px;
+  color:white;background:linear-gradient(115deg,#df1830,#bf0b22);font-weight:700;border-radius:14px;padding:10px}
+.furai-card small{display:block;color:#c6c6ce;line-height:1.45;font-size:12px;margin-top:11px}
+.furai-card button:focus-visible{outline:2px solid white;outline-offset:3px}
 :root[data-layout="flow"] #homeShortcuts #quickRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   background:none;overflow:visible;padding:0;border:0;border-radius:0}
 :root[data-layout="flow"] #quickRows .row{background:var(--card);border-radius:var(--r);display:grid;
@@ -4823,7 +4940,9 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <button type="button" data-filter="low" data-t="locLight" onclick="chooseLocations('low')"></button>
     </div>
     <div class="sec" style="margin-top:0">
-      <h3><span style="text-transform:uppercase;letter-spacing:.14em;font-size:11px" data-t="servers"></span><span id="locCount"></span></h3>
+      <h3 class="loc-title"><span style="text-transform:uppercase;letter-spacing:.14em;font-size:11px" data-t="servers"></span><span id="locCount"></span>
+        <button type="button" id="locCompare" onclick="compareLocations()" hidden></button>
+      </h3>
       <div id="locList"></div>
     </div>
   </section>
@@ -4855,6 +4974,16 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
         </button>
       </div>
       <p id="devNoMatch" role="status" hidden data-t="deviceNotFound"></p>
+      <div id="devTools" hidden>
+        <span id="devCount" role="status"></span>
+        <label id="devOrder">
+          <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11M3 12h8M3 18h5M18 6v13m-4-4 4 4 4-4"/></svg>
+          <span id="devOrderName" aria-hidden="true"></span>
+          <select id="devSort" onchange="sortDevices()">
+            <option value="latest"></option><option value="oldest"></option><option value="name"></option>
+          </select>
+        </label>
+      </div>
       <div id="devList"></div>
     </div>
 
@@ -4871,7 +5000,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
           <span class="t"><b data-t="connectDevice"></b><span data-t="connectNote"></span></span>
           <svg class="ch" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-chev"/></svg>
         </button>
-        <button class="row" onclick="sheetDevices()">
+        <button class="row" id="devExtend" onclick="sheetDevices()">
           <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-plus"/></svg></span>
           <span class="t"><b data-t="moreDevices"></b><span id="devPrice"></span></span>
           <svg class="ch" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-chev"/></svg>
@@ -4931,7 +5060,7 @@ ru: {
   diagNotImported:"Магазин ещё не получал запрос настроек. Добавьте подписку в VPN-приложение.",
   diagRecheck:"Повторить проверку", diagDraft:"Подготовить сообщение", draftFull:"Сократите черновик, чтобы добавить диагностику.",
   doneTitle:"Доступ открыт", previewOnly:"Это предпросмотр — здесь ничего не отправляется",
-  dismissBill:"Убрать старый счёт", dismissQ:"Убрать ссылку на счёт? Если уже оплатил, дождись подтверждения.", firstSetup:"Первое подключение", openClient:"Открыть {a}", imported:"Клиент получил настройки. Теперь нажми «Подключить» в VPN-приложении.", needHelp:"Не получилось", diagTitle:"Проверка подключения", diagPending:"Оплата получена, доступ ещё готовится.", diagBlocked:"Доступ ограничен. Обратись в поддержку.", diagExpired:"Срок подписки закончился.", diagTraffic:"Трафик по подписке закончился.", diagFull:"Все места заняты. Для нового устройства освободи место в разделе «Устройства».", diagOkay:"По подписке ограничений не видно.", report:"Устройство: {os}. Клиент: {app}. Настройки получены: {seen}.", sendReport:"Передать в поддержку", resumePurchase:"Продолжить покупку", pendingBill:"Открыть начатый заказ", outage:"Временно недоступна", alternate:"Можно выбрать {name}.", importHistory:"Магазин впервые выдал настройки {when}. Для нового устройства повтори шаги ниже.", home:"Главная", locations:"Локации", devices:"Устройства", subscription:"Подписка",
+  dismissBill:"Убрать старый счёт", dismissQ:"Убрать ссылку на счёт? Если уже оплатил, дождись подтверждения.", firstSetup:"Первое подключение", openClient:"Открыть {a}", imported:"Клиент получил настройки. Теперь нажми «Подключить» в VPN-приложении.", needHelp:"Не получилось", diagTitle:"Проверка подключения", diagPending:"Оплата получена, доступ ещё готовится.", diagBlocked:"Доступ ограничен. Обратись в поддержку.", diagExpired:"Срок подписки закончился.", diagTraffic:"Трафик по подписке закончился.", diagFull:"Все места заняты. Для нового устройства освободи место в разделе «Устройства».", diagOkay:"По подписке ограничений не видно.", report:"В разделе подключения выбраны {os} и {app}. Настройки получены {seen}.", sendReport:"Передать в поддержку", resumePurchase:"Продолжить покупку", pendingBill:"Открыть начатый заказ", outage:"Временно недоступна", alternate:"Можно выбрать {name}.", importHistory:"Магазин впервые выдал настройки {when}. Для нового устройства повтори шаги ниже.", home:"Главная", locations:"Локации", devices:"Устройства", subscription:"Подписка",
   afterRenewal:"Продлится до", afterPurchase:"При оплате сегодня действует до", bonusIncluded:"Учтены бонусные дни (+{n})",
   fewerSlots:"Подключено устройств — {n}. В выбранном тарифе мест меньше.", moreSlotsCost:"Доп. устройства (+{n})",
   keptSlots:"Сохранятся все места ({n}) без доплаты", unmetered:"Безлимитный трафик", unlimitedSlots:"Безлимит устройств", promoSavings:"Скидка по коду", autoSavings:"Скидка",
@@ -5130,7 +5259,7 @@ en: {
   diagNotImported:"No settings have been requested yet. Add the subscription to your VPN app.",
   diagRecheck:"Check again", diagDraft:"Prepare a message", draftFull:"Shorten your draft to add diagnostics.",
   doneTitle:"Access is on", previewOnly:"This is a preview — nothing is sent from here",
-  dismissBill:"Dismiss old invoice", dismissQ:"Hide this invoice? If you already paid, wait for confirmation.", firstSetup:"First connection", openClient:"Open {a}", imported:"Your client received the settings. Tap Connect in the VPN app.", needHelp:"Having trouble?", diagTitle:"Connection check", diagPending:"Payment received. Access is being prepared.", diagBlocked:"Access is restricted. Contact support.", diagExpired:"Your subscription has expired.", diagTraffic:"Your traffic allowance is used up.", diagFull:"All slots are occupied. To add a new device, free a slot under Devices.", diagOkay:"No subscription limits appear to be blocking access.", report:"Platform: {os}. Client: {app}. Settings received: {seen}.", sendReport:"Contact support with report", resumePurchase:"Continue purchase", pendingBill:"Open existing order", outage:"Temporarily unavailable", alternate:"Try {name}.", importHistory:"Settings were first delivered on {when}. Follow the steps below for a new device.", home:"Home", locations:"Locations", devices:"Devices", subscription:"Plans",
+  dismissBill:"Dismiss old invoice", dismissQ:"Hide this invoice? If you already paid, wait for confirmation.", firstSetup:"First connection", openClient:"Open {a}", imported:"Your client received the settings. Tap Connect in the VPN app.", needHelp:"Having trouble?", diagTitle:"Connection check", diagPending:"Payment received. Access is being prepared.", diagBlocked:"Access is restricted. Contact support.", diagExpired:"Your subscription has expired.", diagTraffic:"Your traffic allowance is used up.", diagFull:"All slots are occupied. To add a new device, free a slot under Devices.", diagOkay:"No subscription limits appear to be blocking access.", report:"Setup selection is {os} with {app}. Last settings request at {seen}.", sendReport:"Contact support with report", resumePurchase:"Continue purchase", pendingBill:"Open existing order", outage:"Temporarily unavailable", alternate:"Try {name}.", importHistory:"Settings were first delivered on {when}. Follow the steps below for a new device.", home:"Home", locations:"Locations", devices:"Devices", subscription:"Plans",
   afterRenewal:"Renewed until", afterPurchase:"If paid today, until", bonusIncluded:"Bonus days included (+{n})",
   fewerSlots:"You have {n} devices connected. This plan has fewer slots.", moreSlotsCost:"Extra devices (+{n})",
   keptSlots:"Keep all {n} slots at no extra cost", unmetered:"Unlimited traffic", unlimitedSlots:"Unlimited devices", promoSavings:"Promo discount", autoSavings:"Discount",
@@ -5424,7 +5553,7 @@ function dateStr(ts){
 }
 function ago(ts){
   if (!ts) return "";
-  const d = Math.floor((Date.now() / 1000 - ts) / 86400);
+  const d = Math.floor((observationTime() - ts) / 86400);
   return d <= 0 ? t("today") : d === 1 ? t("yesterday") : t("daysAgo", { n:d });
 }
 const planName = p => p ? (LANG === "en" && p.name_en ? p.name_en : p.name) : "";
@@ -5484,22 +5613,52 @@ function banner(text, retry, warn){
 /* ============================ loading ============================ */
 let sourceOfferOpened = false;
 let loading = false, ready = false, firstPaint = true;
+let loadRequest=null,lastAccountTime=0;
+// Use the shop clock for expiring network observations, including after device clock changes.
+let serverClock=null, networkTimer=0;
+const observationTime=()=>serverClock?serverClock.epoch+(performance.now()-serverClock.mark)/1000:Date.now()/1000;
+function scheduleNetworkExpiry(){
+  clearTimeout(networkTimer);
+  if(!isGarden()||document.hidden||!CFG)return;
+  const now=observationTime();
+  let next=Infinity;
+  for(const s of myLocations()){
+    for(const ts of [s.maintenance_from,s.maintenance_until,s.load_until,s.vpn_verified_until]){
+      if(ts>now && ts<next)next=ts;
+    }
+  }
+  if(Number.isFinite(next))networkTimer=setTimeout(gardenTick,Math.min(2147483647,Math.ceil((next-now)*1000)+40));
+}
 
-async function loadAll(){
-  if (loading) return;
+function loadAll(){
+  if(!loadRequest)loadRequest=fetchShop().finally(()=>{loadRequest=null;});
+  return loadRequest;
+}
+async function fetchShop(){
   loading = true;
+  const previousUrl=ME?.sub_url;
   $("btnSync").classList.add("spin");
   try {
     // the shop's settings and the person's data are asked for at once, not one after the other
     const meP = !PREVIEW && tg && tg.initData ? API.call("/api/app/me") : null;
-    if (meP) meP.catch(() => {});          // a failure is handled below, where it is awaited
     const source = new URLSearchParams(location.search).get("source") || (START.startsWith("src_") ? START.slice(4) : "");
-    CFG = await API.call("/api/app/config" + (!PREVIEW && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(source) ? "?source=" + encodeURIComponent(source) : ""));
+    const configPath="/api/app/config" + (!PREVIEW && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(source) ? "?source=" + encodeURIComponent(source) : "");
+    // An expired profile must close the QR immediately, even if the public
+    // configuration takes longer or fails first. Timestamp the actual response.
+    const configP=API.call(configPath).then(config=>({config,mark:performance.now()}),error=>({error}));
+    const profile=await meP;
+    const {config,mark,error}=await configP;
+    if(error)throw error;
+    if(!Array.isArray(config?.servers)||!Array.isArray(config?.plans)||(meP && !Array.isArray(profile?.devices)))throw Error(t("checkFailed"));
+    // Never mix a new shop configuration with a previous user's profile after a partial failure.
+    CFG=config;
+    serverClock=!PREVIEW && Number.isFinite(config.server_time)?{epoch:config.server_time,mark}:null;
     if (PREVIEW){
       ME = demoMe();
       banner("");
     } else if (tg && tg.initData){
-      ME = await meP;
+      ME = profile;
+      lastAccountTime=Date.now()/1000;
       if (ME.lang && ME.lang !== LANG && !langChosenHere){ LANG = ME.lang; applyStaticTexts(); }
       API.live = true;
       banner(CFG.test_mode ? t("testMode") : "", false, true);
@@ -5509,14 +5668,28 @@ async function loadAll(){
     }
   } catch (e){
     API.live = false;
-    banner(apiError(e), true);
+    if(e?.status===401 || e?.status===403){
+      ME=null;lastAccountTime=0;
+      if(sheetOpen())closeSheet();
+      $("sheet").replaceChildren();
+      banner(uiText("Сеанс истёк. Откройте магазин заново из Telegram.","Session expired. Reopen the shop in Telegram."),false);
+    }else if(ME && lastAccountTime){
+      banner(uiText("Не удалось обновить. Показаны данные за ","Couldn’t refresh. Showing data from ")+fmtTime(lastAccountTime),true);
+    }else banner(apiError(e), true);
   } finally {
     loading = false;
     const fromShapes = !ready && !windPending() && !document.documentElement.classList.contains("splashing") && MOTION() !== "off";
     ready = true;
     $("btnSync").classList.remove("spin");
     drawAll();
-    if (API.live && sheetOpen()) updateImportState();
+    scheduleNetworkExpiry();
+    updateLocationSheet();
+    renderDiagnostics();
+    if (API.live && sheetOpen()){
+      if($("connBody") && (ME?.sub_url!==previousUrl || !ME?.sub_url || ME.blocked || ME.traffic_blocked ||
+        !(ME.has_subscription || ME.grace_until || ME.tg_only_until)))sheetConnect();
+      else updateImportState();
+    }
     if (fromShapes){                       // the content takes the place of its shapes
       document.body.classList.add("resolve");
       setTimeout(() => document.body.classList.remove("resolve"), 900);
@@ -5555,6 +5728,8 @@ function openStartParam(){
     switch (url.get("go")){
       case "sub": go("sub"); break;
       case "devs": go("devs"); break;
+      case "locs": go("locs"); break;
+      case "diagnostics": connectionHelp(); break;
       case "connect": go("devs"); sheetConnect(); break;
       case "support": sheetSupport(); break;
     }
@@ -5645,11 +5820,14 @@ function gardenMoving(){
 }
 function gardenTick(){
   if(document.hidden || !isGarden())return;
+  scheduleNetworkExpiry();
   if(tab==="home" && !$("flowHome").hidden) drawFlowNetwork();
   const d=new Date(),r=document.documentElement.dataset;
   if((gardenTime==="clock" && r.sky!==skyAt(d.getHours())) ||
      (gardenSeason==="auto" && r.season!==seasonAt(d.getMonth())))applyTheme();
-  if(tab==="locs" && !sheetOpen() && !$("windScreen").open)drawLocs();
+  if(tab==="locs" && !$("windScreen").open)drawLocs();
+  updateLocationSheet();
+  renderDiagnostics();
 }
 function ambientMarkup(){
   const cloud='<svg viewBox="0 0 180 34" fill="currentColor"><path d="M0 21h34q1-6 14-6h10c8-13 29-12 38 0h8q11 0 14 6h52l-5 3H6zM29 27h75l-5 3H24zm90 0h24l-4 3h-24z"/></svg>';
@@ -5842,7 +6020,7 @@ function islandAccount(){
 function gardenStatus(s){
   if(maintenance(s))return "work";
   if(s.down||s.incident)return "down";
-  return s.vpn_verified_until>Date.now()/1000 ? "up" : "unknown";
+  return s.vpn_verified_until>observationTime() ? "up" : "unknown";
 }
 function gardenNetwork(list){
   if(!isGarden())return;
@@ -6016,7 +6194,7 @@ function openSheet(html, conversation = false){
   sh.scrollTop = 0;
   tap("light");
   syncChrome();
-  const first = conversation ? sh : sh.querySelector("input, textarea, button:not(.sheet-x)");
+  const first = conversation || sh.querySelector("#checkImport, #locPanel") ? sh : sh.querySelector("input, textarea, button:not(.sheet-x)");
   (first || sh).focus({ preventScroll:true });
 }
 function closeSheet(){
@@ -6040,7 +6218,7 @@ document.addEventListener("keydown", e => {
     .filter(el => !el.disabled && el.offsetParent !== null);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1];
-  if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === sh)){ e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 });
 
@@ -6538,17 +6716,56 @@ function drawFlowNetwork(){
     <svg width="41" height="24" viewBox="0 0 41 24" fill="none" aria-hidden="true"><path d="M1 13H9L13 7L18 20L24 3L28 13H40" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${svg("i-chev",15)}`;
   if(button._content!==content){button.innerHTML=content;button._content=content;}
 }
+function accountMeasure(value){
+  const amount=Math.max(0,Number(value)||0);
+  if(amount>0 && amount<1024)return [numIn(amount),uiText("Б","B")];
+  if(amount>0 && amount<1048576)return [numIn(amount/1024),uiText("КБ","KB")];
+  if(amount>0 && amount<GB)return [numIn(amount/1048576),uiText("МБ","MB")];
+  return [numIn(amount/GB),uiText("ГБ","GB")];
+}
+function accountVolume(value){
+  return accountMeasure(value).join(" ");
+}
+function accountSummary(used,limit){
+  if(used<limit && limit-used<GB && used>limit*.9)
+    return uiText("Осталось ","Left ")+accountVolume(limit-used);
+  const [u,uu]=accountMeasure(used),[l,lu]=accountMeasure(limit);
+  return u+(uu===lu?"":" "+uu)+uiText(" из "," of ")+l+" "+lu;
+}
+function usageGauge(used,limit){
+  const ratio=limit>0?Math.min(100,Math.max(0,used/limit*100)):0;
+  const badge=!limit?"∞":ratio>0 && ratio<1?"<1%":ratio>99 && ratio<100?">99%":Math.round(ratio)+"%";
+  return `<div class="usage-gauge" data-low="${ratio>=90}" aria-hidden="true">
+    <svg viewBox="0 0 112 112" fill="none" stroke-width="9">
+      <circle cx="56" cy="56" r="47" stroke="var(--line)"/>
+      <circle cx="56" cy="56" r="47" transform="rotate(-90 56 56)" pathLength="100"
+       stroke="currentColor" stroke-linecap="round" stroke-dasharray="${limit?ratio+" 100":"3 5"}" opacity="${limit&&ratio===0?0:1}"/>
+    </svg><b>${esc(badge)}</b><small>${limit?uiText("расход","used"):uiText("безлимит","unlimited")}</small></div>`;
+}
 function flowUsage(){
   if(!ME || !ME.has_subscription || ME.blocked)return;
-  const used=ME.traffic_used||0, limit=ME.traffic_limit||0;
-  const volume=b=>b>0 && b<GB/10 ? Math.ceil(b/1048576)+uiText(" МБ"," MB") : numIn(gb(b))+uiText(" ГБ"," GB");
-  const rows=[[uiText("Использовано","Used"),volume(used)],
-    [uiText("Лимит","Allowance"),limit?volume(limit):uiText("Безлимит","Unlimited")]];
-  if(limit)rows.push([uiText("Осталось","Remaining"),volume(Math.max(0,limit-used))]);
-  if(ME.bypass_limit)rows.push([t("bypassT"),volume(Math.max(0,ME.bypass_limit-(ME.bypass_used||0)))]);
-  openSheet(`<h3>${esc(t("traffic"))}</h3><p class="lead">${uiText("По всем устройствам подписки","Across all devices on this plan")}</p>
+  const used=Math.max(0,ME.traffic_used||0),limit=Math.max(0,ME.traffic_limit||0);
+  const left=Math.max(0,limit-used), topUp=limit>0 && !salesPaused() && CFG?.traffic_packs?.length;
+  const rows=[[uiText("Использовано","Used"),accountVolume(used)],
+    [uiText("Лимит","Allowance"),limit?accountVolume(limit):uiText("Безлимит","Unlimited")]];
+  if(limit)rows.push([uiText("Осталось","Remaining"),accountVolume(left)]);
+  if(ME.bypass_limit)rows.push([t("bypassT"),accountVolume(Math.max(0,ME.bypass_limit-(ME.bypass_used||0)))+" / "+accountVolume(ME.bypass_limit)]);
+  const end=ME.vip?t("vipNoEnd"):ME.expires_at?t("fjUntil",{d:dateStr(ME.expires_at)}):"";
+  const label=limit?uiText("Доступно","Available"):uiText("Использовано","Used");
+  const warn=limit>0 && left<=limit/10;
+  const main=topUp?`<button id="usagePacks" class="btn pri wide" onclick="sheetTraffic()">${svg("i-plus",17)} ${esc(t("topUp"))}</button>`:"";
+  openSheet(`<h3>${esc(t("traffic"))}</h3>
+    <p class="lead">${uiText("По всем устройствам подписки","Across all devices on this plan")}</p>
+    <div class="usage-total">
+      ${usageGauge(used,limit)}
+      <div><span>${label}</span><strong>${esc(accountVolume(limit?left:used))}</strong>
+      <small>${esc([ME.plan?planName(ME.plan):"",end].filter(Boolean).join(" · "))}</small></div>
+    </div>
+    ${warn?`<p class="usage-warn">${left===0?uiText("Лимит трафика исчерпан.","Your data allowance has run out."):uiText("Осталось 10% трафика или меньше.","10% or less of your data remains.")}</p>`:""}
     <div class="flow-report">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
-    <button class="btn pri wide" onclick="closeSheet();go('devs')">${esc(t("devices"))} ${svg("i-arr")}</button>
+    ${main}
+    <button class="btn ${topUp?"gho":"pri"} wide" onclick="closeSheet();go('devs')">${esc(t("devices"))} · ${ME.devices.length} ${svg("i-chev",17)}</button>
+    ${CFG?.furai_android && detectOs()==="android"?`<button id="usageAndroid" class="btn gho wide" onclick="openFurai('traffic')">${uiText("На этом телефоне в FURAI","This phone in FURAI")} ${svg("i-arr",17)}</button>`:""}
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("diagTitle"))}</button>`);
 }
 function flowToggle(){
@@ -6577,17 +6794,16 @@ function drawFlow(){
   if(cover) return;
   if(!isData) flowData=false;
   const [title,info]=homeWords(st);
-  const left=limited?Math.max(0,gb(ME.traffic_limit-ME.traffic_used)):0;
-  const unit=uiText("ГБ","GB");
-  const metric=vip?"∞":flowData?left:st.left;
+  const [left,unit]=accountMeasure(limited?ME.traffic_limit-ME.traffic_used:0);
+  const metric=vip?"∞":flowData?left:numIn(st.left);
   const label=vip?"":flowData?unit:pl(st.left,"dN");
   const top=flowData ? uiText("Остаток трафика","Data left") : vip || (usable && ME.vip_style) ? "VIP" :
     usable ? (st.left<=3 ? uiText("Скоро истечёт","Ending soon") : t("subActive")) : "";
-  const bottom=flowData?uiText("из ","of ")+numIn(gb(ME.traffic_limit))+" "+unit:
+  const bottom=flowData?uiText("из ","of ")+accountVolume(ME.traffic_limit):
     vip?t("vipNoEnd"):usable?t("fjUntil",{d:dateStr(st.end)}):"";
   dial.disabled=!isData;
   dial.title=isData?(flowData?uiText("Показать срок","Show time left"):uiText("Показать трафик","Show data left")):"";
-  const text=vip?"∞":esc(numIn(metric));
+  const text=esc(metric);
   dial.setAttribute("aria-pressed",String(flowData));
   const caption = !ME && !ready ? t("loading") :
     !st.has && !st.grace && !st.tgOnly && !ME?.expires_at && !blocked ? t("letsStart") : title;
@@ -6595,7 +6811,7 @@ function drawFlow(){
     <span class="flow-active${!vip && st.left<=3?" soon":""}">${esc(top)}</span>
     ${vip?vipLoop():`<span class="flow-figure" style="--digits:${Math.max(2,String(metric).length)}">${text} <small>${esc(label)}</small></span>`}
     <span class="flow-until">${esc(bottom)}${isData?svg("flow-traffic",14):""}</span>
-    ${!vip && !flowData && ME.plan?.days ? `<i class="s-term" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,100*(st.end-Date.now()/1000)/(86400*ME.plan.days)))}%"></i></i>`:""}` :
+    ${!vip && !flowData && ME.plan?.days ? `<i class="s-term" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,100*(st.end-observationTime())/(86400*ME.plan.days)))}%"></i></i>`:""}` :
     `<span class="flow-empty">${esc(caption)}</span>`;
   if(isData) dial.setAttribute("aria-label",[top,text,label,bottom,dial.title].join(" "));
   else dial.removeAttribute("aria-label");
@@ -6611,21 +6827,19 @@ function drawFlow(){
   drawFlowNetwork();
   stats.hidden=!st.has || blocked;
   if(stats.hidden){ stats.innerHTML=""; return; }
-  const canBuy=limited && !salesPaused() && (CFG?.traffic_packs||[]).length>0;
-  const usage=numIn(gb(ME.traffic_used))+(limited?uiText(" из "," of ")+numIn(gb(ME.traffic_limit)):"")+" "+unit;
-  const traffic=limited ? usage : uiText("Безлимит","Unlimited");
+  const traffic=limited ? accountSummary(ME.traffic_used||0,ME.traffic_limit) : uiText("Безлимит","Unlimited");
   const devices=st.lim ? st.used+uiText(" из "," of ")+st.lim : st.used+" / ∞";
   const next=svg("i-chev",15);
   const percent=limited?Math.min(100,Math.max(0,100*ME.traffic_used/ME.traffic_limit)):0;
-  const trafficBar=limited?`<i class="shore-meter" aria-hidden="true"><i style="width:${percent}%"></i></i>`:"";
+  const trafficBar=limited?`<i class="shore-meter" data-low="${percent>=90}" aria-hidden="true"><i style="width:${percent}%"></i></i>`:"";
   stats.innerHTML=`
     <button onclick="go('devs')">
       ${svg("flow-devs",22)}<span>${esc(t("devices"))}</span>
       <strong>${esc(devices)}</strong>${next}${flowSlots(st.used,st.lim)}
     </button>
-    <button onclick="${canBuy?'sheetTraffic()':'flowUsage()'}">
+    <button onclick="flowUsage()">
       ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
-      <strong>${esc(traffic)}</strong>${canBuy?svg("i-plus",16):next}${trafficBar}
+      <strong>${esc(traffic)}</strong>${next}${trafficBar}
     </button>`;
 }
 
@@ -6654,7 +6868,7 @@ function drawHome(){
   $("homeTier").innerHTML = ME?.vip && !isGarden() ? "" : memberCard(true);
   const showVip=has && (ME.vip || ME.vip_style) && !ME.blocked && !ME.traffic_blocked;
   $("s-home").classList.toggle("vip-access",!!showVip);
-  const daysNow = has ? Math.max(0, Math.ceil((ME.expires_at - Date.now() / 1000) / 86400)) : 0;
+  const daysNow = has ? Math.max(0, Math.ceil((ME.expires_at - observationTime()) / 86400)) : 0;
   let body;
   if (tgOnly){
     const when = new Date(tgOnly * 1000).toLocaleString(LANG === "ru" ? "ru-RU" : "en-US", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
@@ -6663,7 +6877,7 @@ function drawHome(){
       ${salesPaused() ? `<div class="sub" style="color:var(--bad)">${esc(t("emSales"))}</div>`
         : `<button class="btn pri wide" onclick="go('sub')">${esc(t("renew"))} ${svg("i-arr", 17, 'class="ar"')}</button>`}`;
   } else if (grace){
-    const gl = Math.max(1, Math.ceil((grace - Date.now() / 1000) / 86400));
+    const gl = Math.max(1, Math.ceil((grace - observationTime()) / 86400));
     body = `<div class="days"><b data-count="${gl}">${gl}</b><span>${esc(pl(gl, "graceLeft"))}</span></div>
       <div class="sub">${esc(t("graceSub", { d:dateStr(ME.expires_at), g:dateStr(grace) }))}</div>
       ${salesPaused() ? `<div class="sub" style="color:var(--bad)">${esc(t("emSales"))}</div>`
@@ -6748,6 +6962,8 @@ function drawHome(){
   const rows = [];
   if ((CFG?.support_chat && ME) || supportUrl())
     rows.push(["sheetSupport()", "i-chat", t("support"), t("supportN")]);
+  if(isGarden() && ME && (has || ME.grace_until || ME.tg_only_until))
+    rows.push(["connectionHelp()", "i-shield", uiText("Диагностика","Diagnostics"),uiText("Доступ и настройки","Access and setup")]);
   // Whitelist-bypass servers: their gigabytes, left and a way to top up.
   if (CFG && CFG.bypass && has){
     const left = Math.max(0, (ME.bypass_limit || 0) - (ME.bypass_used || 0));
@@ -6782,7 +6998,7 @@ function shortcutRows(rows){
    term with renewal, or the devices. The classic card is drawn by drawHome(). */
 function homeKind(){ return document.documentElement.getAttribute("data-home") || "classic"; }
 function homeState(){
-  const now = Date.now() / 1000;
+  const now = observationTime();
   const has = !!(ME && ME.has_subscription);
   const grace = ME && !has && ME.grace_until && !ME.blocked ? ME.grace_until : 0;
   const tgOnly = ME && !has && !grace && ME.tg_only_until && !ME.blocked ? ME.tg_only_until : 0;
@@ -6915,7 +7131,7 @@ function homeTerm(st){
     if (pick.planId == null || !plans.some(p => p.id === pick.planId)){
       pick.planId = defaultPlanId(plans);
     }
-    const base = st.has ? st.end : Date.now() / 1000;
+    const base = st.has ? st.end : observationTime();
     const pct = autoDisc().percent;
     out += `<div class="ha-cap">${esc(st.has ? t("hbAhead") : t("hbChoose"))}</div>
       <div class="hb-pick">${plans.slice(0, 4).map(p => `<button class="${p.id === pick.planId ? "on" : ""}" onclick="homePickPlan(${Number(p.id)})">
@@ -6985,12 +7201,19 @@ const geoLand = atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC/+e/3QAAAAAAAAAAAAAAA
 const geoCentres = {"AD":[1.6,42.5],"AE":[55.1,24.4],"AF":[65.2,33.9],"AG":[-61.8,17.1],"AI":[-63.0,18.2],"AL":[20.0,41.1],"AM":[44.9,40.1],"AO":[18.9,-12.0],"AR":[-64.0,-37.1],"AS":[-170.7,-14.3],"AT":[14.8,47.7],"AU":[133.1,-24.9],"AW":[-70.0,12.5],"AX":[19.9,60.1],"AZ":[47.7,40.1],"BA":[18.0,43.9],"BB":[-59.6,13.2],"BD":[89.9,23.7],"BE":[4.8,50.5],"BF":[-1.2,12.2],"BG":[25.2,42.7],"BH":[50.5,26.0],"BI":[29.9,-3.4],"BJ":[2.3,9.3],"BL":[-62.8,17.9],"BM":[-64.7,32.3],"BN":[114.5,4.5],"BO":[-64.2,-16.3],"BR":[-49.7,-14.2],"BS":[-78.1,24.8],"BT":[90.3,27.5],"BW":[24.5,-22.3],"BY":[28.0,53.7],"BZ":[-88.7,17.2],"CA":[-110.4,56.8],"CD":[22.5,-4.0],"CF":[20.6,6.6],"CG":[16.0,-0.7],"CH":[8.4,46.8],"CI":[-5.7,7.5],"CK":[-159.8,-21.2],"CL":[-71.5,-35.7],"CM":[13.6,7.4],"CN":[98.6,36.9],"CO":[-72.6,4.1],"CR":[-83.6,9.6],"CU":[-78.0,21.5],"CV":[-23.6,15.1],"CW":[-69.0,12.2],"CY":[33.0,34.9],"CZ":[15.5,49.8],"DE":[10.5,51.1],"DJ":[42.5,11.8],"DK":[9.3,56.3],"DM":[-61.3,15.4],"DO":[-70.1,18.8],"DZ":[0.6,28.1],"EC":[-78.3,-1.8],"EE":[25.5,58.6],"EG":[29.5,26.7],"EH":[-12.6,24.2],"ER":[38.1,15.2],"ES":[-3.5,39.9],"ET":[39.0,9.1],"FI":[27.4,64.9],"FJ":[178.0,-17.8],"FK":[-58.6,-51.8],"FM":[158.2,6.9],"FO":[-7.0,62.1],"FR":[2.2,46.7],"GA":[11.7,-0.8],"GB":[-1.9,54.3],"GD":[-61.7,12.1],"GE":[43.6,42.3],"GG":[-2.6,49.5],"GH":[-1.1,8.0],"GI":[-5.3,36.1],"GL":[-40.4,71.8],"GM":[-14.4,13.4],"GN":[-9.7,9.9],"GQ":[10.5,1.6],"GR":[22.0,39.1],"GS":[-36.5,-54.4],"GT":[-90.3,15.8],"GU":[144.8,13.5],"GW":[-14.4,11.8],"GY":[-58.9,4.9],"HK":[114.1,22.4],"HM":[73.5,-53.1],"HN":[-87.2,14.5],"HR":[15.3,44.7],"HT":[-72.3,19.0],"HU":[19.1,47.2],"ID":[113.3,0.1],"IE":[-8.0,53.4],"IL":[34.7,31.5],"IM":[-4.5,54.2],"IN":[80.2,21.8],"IO":[72.4,-7.4],"IQ":[42.5,33.2],"IR":[54.1,32.4],"IS":[-18.5,65.0],"IT":[12.7,42.5],"JE":[-2.1,49.2],"JM":[-77.2,18.1],"JO":[36.3,31.3],"JP":[139.8,37.5],"KE":[37.4,0.1],"KG":[75.1,41.2],"KH":[105.1,12.5],"KI":[-157.4,1.9],"KM":[43.3,-11.6],"KN":[-62.7,17.3],"KP":[126.8,40.4],"KR":[128.0,36.5],"KW":[47.4,29.3],"KY":[-81.2,19.3],"KZ":[66.3,48.0],"LA":[104.7,18.2],"LB":[35.9,33.9],"LC":[-61.0,13.9],"LI":[9.5,47.2],"LK":[80.7,7.9],"LR":[-9.7,6.5],"LS":[28.2,-29.6],"LT":[24.1,55.2],"LU":[6.1,49.8],"LV":[24.4,56.9],"LY":[17.2,26.3],"MA":[-9.9,28.7],"MC":[7.4,43.7],"MD":[28.8,47.0],"ME":[19.3,42.7],"MF":[-63.1,18.1],"MG":[46.7,-18.7],"MH":[171.1,7.1],"MK":[21.7,41.6],"ML":[-0.7,17.5],"MM":[95.9,19.3],"MN":[105.4,46.8],"MO":[113.6,22.1],"MP":[145.7,15.2],"MR":[-11.5,21.0],"MS":[-62.2,16.8],"MT":[14.4,35.9],"MU":[57.6,-20.3],"MV":[73.5,4.2],"MW":[33.7,-13.3],"MX":[-102.3,23.6],"MY":[114.6,3.9],"MZ":[34.7,-18.6],"NA":[17.2,-23.0],"NC":[165.3,-21.2],"NE":[9.9,17.5],"NF":[168.0,-29.0],"NG":[7.9,9.1],"NI":[-85.6,12.8],"NL":[5.5,52.1],"NO":[12.7,64.6],"NP":[83.1,28.4],"NR":[166.9,-0.5],"NU":[-169.9,-19.1],"NZ":[171.2,-43.6],"OM":[57.0,20.9],"PA":[-81.5,8.4],"PE":[-75.8,-9.2],"PF":[-149.5,-17.7],"PG":[144.4,-6.6],"PH":[120.7,15.6],"PK":[70.1,30.4],"PL":[19.2,51.9],"PM":[-56.3,46.9],"PN":[-128.3,-24.4],"PR":[-66.4,18.2],"PS":[35.3,31.9],"PT":[-8.3,39.6],"PW":[134.6,7.5],"PY":[-58.5,-23.4],"QA":[51.1,25.4],"RO":[24.3,45.9],"RS":[21.0,44.2],"RU":[88.4,59.5],"RW":[30.0,-2.0],"SA":[44.7,24.2],"SB":[160.2,-9.6],"SC":[55.5,-4.7],"SD":[29.8,15.5],"SE":[14.9,62.2],"SG":[103.8,1.4],"SH":[-5.7,-16.0],"SI":[14.6,46.2],"SK":[19.6,48.7],"SL":[-11.9,8.5],"SM":[12.4,43.9],"SN":[-14.7,14.5],"SO":[46.8,5.1],"SR":[-56.1,3.9],"SS":[29.1,7.9],"ST":[6.6,0.2],"SV":[-88.9,13.8],"SX":[-63.1,18.0],"SY":[38.5,34.9],"SZ":[31.4,-26.6],"TC":[-71.8,21.8],"TD":[18.5,15.4],"TF":[70.2,-49.2],"TG":[1.0,8.6],"TH":[101.7,13.0],"TJ":[70.9,38.8],"TK":[-171.2,-9.3],"TL":[125.8,-8.9],"TM":[59.0,39.0],"TN":[8.9,33.8],"TO":[-175.3,-21.2],"TR":[35.5,39.0],"TT":[-61.3,10.4],"TV":[179.2,-8.5],"TW":[120.8,23.6],"TZ":[34.2,-6.3],"UA":[33.9,48.4],"UG":[32.7,1.4],"UM":[-162.1,5.9],"US":[-99.7,37.2],"UY":[-55.8,-32.5],"UZ":[63.4,41.4],"VC":[-61.2,13.2],"VE":[-65.4,6.4],"VG":[-64.6,18.4],"VI":[-64.8,17.7],"VN":[107.9,16.0],"VU":[167.0,-15.1],"WF":[-176.2,-13.3],"WS":[-172.4,-13.6],"XK":[20.9,42.6],"YE":[47.5,15.8],"ZA":[26.1,-28.5],"ZM":[25.4,-13.1],"ZW":[29.3,-19.0]};
 const uiText = (ru,en) => LANG==="ru" ? ru : en;
 let geoSelection="", geoZoom=false;
+let compactMap=gardenRead("map",["compact","full"],"full")==="compact";
+function foldMap(){
+  compactMap=!compactMap;
+  gardenSave("map",compactMap?"compact":"full");
+  drawLocs();
+  $("geoToggle")?.focus({preventScroll:true});
+}
 function maintenance(s){
-  const now=Date.now()/1000;
+  const now=observationTime();
   return s.maintenance_from<=now && s.maintenance_until>now;
 }
 function regionStatus(s){
-  const now=Date.now()/1000, labels=[];
+  const now=observationTime(), labels=[];
   if (s.maintenance_until>now) labels.push(maintenance(s)
     ? uiText("Техработы до ","Maintenance until ")+fmtTime(s.maintenance_until)
     : uiText("Техработы с ","Maintenance from ")+fmtTime(s.maintenance_from));
@@ -7012,10 +7235,15 @@ function regionMap(list){
   const markers=codes.map(code=>({code,pos:xy(lngLat(code))}));
   const active=code=>code===geoSelection;
   const focused=box.contains(document.activeElement)?document.activeElement.dataset.region:null;
+  const focusId=box.contains(document.activeElement)?document.activeElement.id:"";
   box.hidden=false;
-  box.innerHTML=`<div class="map-head"><b>${esc(geoSelection?countryName(geoSelection):uiText("Карта локаций","Location map"))}</b>
+  const compact=compactMap && isGarden();
+  box.dataset.compact=compact?"1":"0";
+  const title=`<b>${esc(geoSelection?countryName(geoSelection):uiText("Карта локаций","Location map"))}</b>`;
+  const heading=isGarden()?`<button id="geoToggle" aria-expanded="${!compact}" aria-controls="geoMap" onclick="foldMap()">${svg("i-globe",17)}${title}${svg("i-chev",16)}</button>`:title;
+  box.innerHTML=`<div class="map-head">${heading}
     <button id="geoZoom" aria-pressed="${geoZoom}" onclick="geoZoom=!geoZoom;drawLocs();$('geoZoom').focus({preventScroll:true})">${svg(geoZoom?"i-minus":"i-plus",14)} ${geoZoom?uiText("Весь мир","World"):uiText("Ближе","Zoom")}</button></div>
-    <div class="map-dots"><canvas width="880" height="360" aria-hidden="true"></canvas>
+    <div class="map-dots" id="geoMap"><canvas width="880" height="360" aria-hidden="true"></canvas>
     ${markers.map(({code,pos:[x,y]})=>x<0||y<0||x>1||y>1?"":`<button class="geo-point" data-region="${code}" aria-label="${esc(countryName(code))}"
       aria-pressed="${active(code)}" style="left:${100*x}%;top:${100*y}%"></button>`).join("")}</div>
     <div class="geo-legend">
@@ -7023,7 +7251,7 @@ function regionMap(list){
      ${codes.map(c=>`<button data-region="${c}" aria-pressed="${active(c)}" aria-label="${esc(countryName(c))}">${flag(c)} ${esc(c)}</button>`).join("")}
     </div>`;
   gardenNetwork(list);
-  const ctx=box.querySelector("canvas").getContext("2d");
+  const ctx=!compact && box.querySelector("canvas").getContext("2d");
   if (ctx){
     ctx.fillStyle=isGarden() ? getComputedStyle(box).getPropertyValue("--atlas").trim() : getComputedStyle(box).color;
     ctx.beginPath();
@@ -7047,6 +7275,7 @@ function regionMap(list){
   const legend=box.querySelector(".geo-legend");
   legend.scrollLeft=selected.offsetLeft-legend.offsetLeft-legend.clientWidth/2+selected.clientWidth/2;
   if(focused!=null) selected.focus({preventScroll:true});
+  else if(focusId) $(focusId)?.focus({preventScroll:true});
   return geoSelection ? list.filter(s=>s.country===geoSelection) : list;
 }
 function memberCard(compact=false){
@@ -7075,7 +7304,7 @@ function memberDetails(){
 }
 function termMeter(){
   if(!ME?.has_subscription || ME.vip || ME.blocked || ME.traffic_blocked || !ME.plan?.days) return "";
-  const left=Math.max(0,(ME.expires_at-Date.now()/1000)/86400), span=ME.plan.days;
+  const left=Math.max(0,(ME.expires_at-observationTime())/86400), span=ME.plan.days;
   const pct=Math.min(100,100*left/span);
   return `<div class="term-meter${left<=3?" ending":""}" role="meter" aria-valuemin="0" aria-valuemax="${span}"
     aria-valuenow="${Math.min(span,Math.ceil(left))}" aria-label="${uiText("Остаток срока тарифа","Remaining plan term")}"
@@ -7083,7 +7312,7 @@ function termMeter(){
 }
 function premiumAccess(){
   if (!ME.vip){
-    const left=Math.max(0,Math.ceil((ME.expires_at-Date.now()/1000)/86400));
+    const left=Math.max(0,Math.ceil((ME.expires_at-observationTime())/86400));
     const renew=!ME.subscription_preparing && !salesPaused() && paidPlans().length;
     return `<div class="vip-pass vip-customer">
       <span class="vip-kicker">${svg("i-star",17)} VIP</span>
@@ -7133,6 +7362,7 @@ function resetLocations(all=true){
   $("locQ").focus({preventScroll:true});
 }
 function toggleFavourite(id,button){
+  if(!Number.isSafeInteger(id) || !myLocations().some(s=>s.id===id))return;
   const on = !favourites.has(id);
   if (on) favourites.add(id);
   else favourites.delete(id);
@@ -7140,6 +7370,11 @@ function toggleFavourite(id,button){
     try { localStorage.setItem("kv_locations",JSON.stringify([...favourites])); } catch {}
   }
   tap("select");
+  if(button.id==="placeStar"){
+    drawLocs();
+    updateLocationSheet();
+    return;
+  }
   if (locFilter === "fav" && !on){
     const next = button.closest(".loc").nextElementSibling || button.closest(".loc").previousElementSibling;
     const target = next?.querySelector(".loc-star")?.dataset.server;
@@ -7147,18 +7382,140 @@ function toggleFavourite(id,button){
     (document.querySelector(`.loc-star[data-server="${target}"]`) || $("locFilters").querySelector("[aria-pressed=true]")).focus({preventScroll:true});
   } else {
     button.setAttribute("aria-pressed",on);
+    if(isGarden())countSaved(myLocations());
   }
+}
+function countSaved(nodes){
+  const saved=$("locFilters").querySelector("[data-filter=fav]");
+  const count=nodes.filter(n=>favourites.has(n.id)).length;
+  saved.setAttribute("aria-label",t("locFav")+" · "+count);
+  saved.title=t("locFav");
+  saved.innerHTML=isGarden()?svg("i-star",15)+" "+count:esc(t("locFav"));
 }
 function myLocations(){
   const all=CFG?.servers || [], ids=ME?.location_ids;
   return Array.isArray(ids)?all.filter(s=>ids.includes(s.id)):all;
+}
+function cleanLocation(s){
+  const unhealthy=s.incident||s.down||maintenance(s);
+  return unhealthy || (s.load_until!=null && s.load_until<=observationTime()) ? {...s,load:null}:s;
+}
+const locWords=value=>String(value??"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е");
+const locNames=new Map();
+function locationMatches(s,query){
+  if(!query)return true;
+  const code=String(s.country||"").toUpperCase();
+  if(!locNames.has(code)){
+    const names=[code,flag(code)];
+    for(const lang of ["ru","en"]){
+      try{ names.push(new Intl.DisplayNames([lang],{type:"region"}).of(code)); }catch{}
+    }
+    locNames.set(code,locWords(names.join(" ")));
+  }
+  const fields=locWords(s.name)+" "+locNames.get(code);
+  return locWords(query).split(/\s+/).every(word=>fields.includes(word));
+}
+let visibleLocations=[];
+const loadPercent=s=>Number.isFinite(s.load?.share)?Math.round(Math.max(0,Math.min(1,s.load.share))*100):null;
+const networkLabel=state=>({
+  up:uiText("Доступен","Online"),down:uiText("Сбой","Outage"),
+  work:uiText("Техработы","Maintenance"),unknown:uiText("Нет данных","Unknown")
+})[state];
+function networkRows(nodes){
+  const rank=n=>({up:0,unknown:1,work:2,down:3})[gardenStatus(n)];
+  return nodes.slice().sort((a,b)=>rank(a)-rank(b)||(loadPercent(a)??101)-(loadPercent(b)??101)||a.name.localeCompare(b.name,LANG));
+}
+function locationDialog(html,back){
+  openSheet(`<h3 id="locPanelTitle"></h3><div id="locPanel"></div>
+    <button type="button" class="btn gho wide" id="locRefresh">${svg("i-ref",17)} ${esc(t("diagRecheck"))}</button>`);
+  const panel=$("locPanel");
+  panel._render=html;
+  if(back)onSheetBack=back;
+  $("locRefresh").onclick=async function(){
+    if(this.disabled)return;
+    this.disabled=true;
+    try{
+      if(!PREVIEW)await reload();
+      if(!this.isConnected || !sheetOpen())return;
+      updateLocationSheet();
+      if(!API.live&&!PREVIEW)toast(t("checkFailed"),"bad");
+      else toast(t("updated"));
+    }finally{this.disabled=false;}
+  };
+  updateLocationSheet();
+}
+function updateLocationSheet(){
+  const panel=$("locPanel");
+  if(!panel?._render || !sheetOpen())return;
+  const [title,body]=panel._render();
+  $("locPanelTitle").textContent=title;
+  if(panel._body===body)return;
+  const focus=panel.contains(document.activeElement)?document.activeElement.id:"";
+  panel._body=body;
+  panel.innerHTML=body;
+  if(focus && $(focus))$(focus).focus({preventScroll:true});
+}
+function compareLocations(){
+  locationDialog(()=>{
+    const list=networkRows(visibleLocations.map(cleanLocation));
+    const known=list.filter(n=>gardenStatus(n)==="up" && loadPercent(n)!==null && !n.bypass);
+    const lightest=known.length>1 && loadPercent(known[0])<loadPercent(known[1])?known[0].id:0;
+    const intro=uiText("Сначала идут проверенные серверы с меньшей нагрузкой. Задержку с телефона можно измерить в приложении.",
+      "Verified servers with lower load come first. Test latency from your phone in the VPN app.");
+    const rows=list.map(s=>{
+      const pct=loadPercent(s),health=gardenStatus(s);
+      return `<button type="button" class="net-row" data-health="${health}" data-load="${esc(s.load?.level||"")}" id="compare-${s.id}" onclick="locationInfo(${s.id},true)">
+          <span aria-hidden="true">${flag(s.country)}</span><span><b>${esc(s.name)}</b>
+          <small>${esc(networkLabel(health))}${lightest===s.id?" · "+uiText("Меньше нагрузка","Lowest load"):s.bypass?" · "+esc(t("bypassTag")):""}</small>
+          <i aria-hidden="true"><i style="width:${pct??0}%"></i></i></span><strong>${pct===null?"—":pct+"%"}</strong>${svg("i-chev",16)}</button>`;
+    });
+    return [uiText("Сравнить локации","Compare locations"),`<p class="lead">${list.length?intro:esc(t("nothingFound"))}</p>
+      <div class="net-rows">${rows.join("")}</div>`];
+  });
+}
+function locationInfo(id,fromTable=false){
+  const back=fromTable ? ()=>{compareLocations();$("compare-"+id)?.focus({preventScroll:false});}:null;
+  locationDialog(()=>{
+    const nodes=myLocations().map(cleanLocation);
+    const s=nodes.find(n=>n.id===id);
+    if(!s)return [t("locations"),`<p class="lead">${esc(t("nothingFound"))}</p>`];
+    const state=gardenStatus(s),pct=loadPercent(s),unavailable=state==="work"||state==="down";
+    const alt=s.incident && s.alternate && nodes.find(n=>n.name===s.alternate && n.id!==s.id && gardenStatus(n)==="up" && !n.bypass);
+    const code=Object.hasOwn(geoCentres,s.country)&&/^[A-Z]{2}$/.test(s.country)?s.country:"";
+    const canOpen=CFG?.furai_android && detectOs()==="android" && !ME?.blocked && !ME?.traffic_blocked && ME?.has_subscription;
+    const note=state==="up"?uiText("Проверка через VPN прошла успешно. Скорость зависит от вашей сети.",
+      "A VPN check succeeded. Speed depends on your network."):
+      state==="unknown"?uiText("Нет свежей проверки VPN. Состояние можно уточнить в приложении.",
+      "No recent VPN check. You can test the connection in the app."):
+      uiText("Выберите другой сервер на время работ или сбоя.","Choose another server while this one is unavailable.");
+    const button=(action,text,id,primary=false)=>`<button type="button" class="btn ${primary?"pri":"gho"} wide" id="${id}" onclick="${action}">${esc(text)}</button>`;
+    let actions="";
+    if(alt)actions+=button("locationInfo("+alt.id+",true)",uiText("Перейти к ","View ")+alt.name,"altLocation",true);
+    else if(unavailable)actions+=button("closeSheet();resetLocations()",uiText("Все локации","All locations"),"allLocations",true);
+    else if(s.bypass)actions+=button("sheetBypass()",t("bypassT"),"locBypass",true);
+    else{
+      if(canOpen)actions+=`<button type="button" class="btn pri wide" id="locationOpen" onclick="openFurai('servers','${code}')">${uiText("Открыть в FURAI","Open in FURAI")} ${svg("i-arr",18)}</button>`;
+      actions+=button("sheetConnect()",t("connectDevice"),"locSetup",!canOpen);
+    }
+    if(!fromTable && visibleLocations.length>1)actions+=button("compareLocations()",uiText("Сравнить локации","Compare locations"),"locToTable");
+    if(fromTable)actions+=button("compareLocations()",uiText("К сравнению","Back to comparison"),"locToTable");
+    return [s.name,`<div class="place-card" data-health="${state}" data-load="${esc(s.load?.level||"")}">
+      <span class="place-icon" aria-hidden="true">${landmark(code)||flag(code)}</span>
+      <div><b>${esc(code?countryName(code):t("locations"))}</b><span>${esc(networkLabel(state))}</span></div>
+      <strong>${pct===null?"—":pct+"%"}<small>${uiText("Нагрузка","Load")}</small></strong>
+      <button id="placeStar" type="button" aria-pressed="${favourites.has(id)}" aria-label="${esc(t("locToggle",{name:s.name}))}"
+        onclick="toggleFavourite(${id},this)">${svg("i-star",21)}</button>
+      ${pct===null?"":`<i><i style="width:${pct}%"></i></i>`}</div>
+      <p class="lead">${esc(note)} ${regionStatus(s)}</p>${actions}`];
+  },back);
 }
 function drawLocs(){
   const search=$("locQ").parentElement, map=$("regionMap");
   const first=document.documentElement.dataset.layout === "flow";
   if(first && map.nextElementSibling!==search) search.before(map);
   if(!first && search.nextElementSibling!==map) search.after(map);
-  const all = myLocations().map(s=>isGarden() && s.load_until!=null && s.load_until<=Date.now()/1000 ? {...s,load:null} : s);
+  const all = myLocations().map(cleanLocation);
+  countSaved(all);
   const hasLoad = all.some(s => s.load?.level);
   if (!hasLoad && locFilter === "low") locFilter = "all";
   $("locFilters").hidden = !all.length;
@@ -7177,9 +7534,11 @@ function drawLocs(){
     if (locFilter === "fav" && !favourites.has(s.id)) return false;
     if (locFilter === "verified" && gardenStatus(s)!=="up") return false;
     if (locFilter === "low" && (s.incident || s.down || maintenance(s) || s.load?.level !== "low")) return false;
-    return !q || (s.name || "").toLowerCase().includes(q) || countryName(s.country).toLowerCase().includes(q)
-      || (s.country || "").toLowerCase() === q;
+    return locationMatches(s,q);
   }));
+  visibleLocations=list.filter(s=>Number.isSafeInteger(s.id));
+  $("locCompare").hidden=!first || visibleLocations.length<2;
+  $("locCompare").textContent=uiText("Сравнить","Compare");
   const countries = new Set(all.map(s => s.country).filter(Boolean)).size;
   $("locCount").textContent = all.length ? (q || geoSelection || locFilter !== "all" ? list.length + " / " + all.length : String(all.length)) : "";
   $("locLead").textContent = all.length
@@ -7197,18 +7556,26 @@ function drawLocs(){
       <button class="btn gho" type="button" onclick="resetLocations()">${esc(t("locReset"))}</button></div>`;
     return;
   }
-  $("locList").innerHTML = list.map(s => {
+  const focus=document.activeElement?.closest("#locList button");
+  const content = list.map(s => {
     const cn = s.country ? countryName(s.country) : "";
     const same = cn && (s.name || "").trim().toLowerCase() === cn.toLowerCase();
     // a whitelist-bypass server: its own gigabytes, tap to see or top them up
     const by = s.bypass ? `<span class="by">${esc(t("bypassTag"))}</span>` : "";
     const star = Number.isSafeInteger(s.id) ? `<button type="button" class="loc-star" data-server="${s.id}" aria-pressed="${favourites.has(s.id)}"
       aria-label="${esc(t("locToggle",{name:s.name}))}" onclick="toggleFavourite(${s.id},this)">${svg("i-star",19)}</button>` : "";
-    const tag = s.bypass ? "button" : "div";
+    const inspect=first && Number.isSafeInteger(s.id);
+    const tag = s.bypass || inspect ? "button" : "div";
+    const click=s.bypass?'type="button" onclick="sheetBypass()"':inspect?`type="button" data-info="${s.id}" onclick="locationInfo(${s.id})"`:"";
     const stamp=landmark(s.country);
-    return `<div class="loc${s.bypass ? " bypass" : ""}"><${tag} class="loc-info" ${s.bypass ? 'type="button" onclick="sheetBypass()"' : ""}><span class="fl${stamp?" illustrated":""}">${stamp || flag(s.country)}</span>
+    return `<div class="loc${s.bypass ? " bypass" : ""}"><${tag} class="loc-info" ${click}><span class="fl${stamp?" illustrated":""}">${stamp || flag(s.country)}</span>
       <span class="t"><b>${esc(s.name)}${by}</b>${regionStatus(s)}<span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span>${s.incident ? `<span role="status">${esc(t("outage"))}. ${s.alternate ? esc(t("alternate", {name:s.alternate})) : ""}</span>` : ""}</span>${serverIndicator(s)}</${tag}>${star}</div>`;
   }).join("");
+  $("locList").innerHTML=content;
+  if(focus){
+    const selector=focus.dataset.info?`[data-info="${focus.dataset.info}"]`:`[data-server="${focus.dataset.server}"]`;
+    $("locList").querySelector(selector)?.focus({preventScroll:true});
+  }
 }
 
 /* How busy a server is, from the people online on its panel. Shown only
@@ -7223,37 +7590,91 @@ function loadHtml(l){
 
 /* ============================ devices ============================ */
 function deviceName(d){ return d.nickname || d.model || d.app || t("deviceX"); }
+let devicePending=false;
 function filterDevices(){
-  const q = $("devQ").value.trim().toLowerCase();
-  $("devClear").hidden = !$("devQ").value;
-  const matches = new Set((ME?.devices || []).filter(d =>
-    [d.nickname,d.model,d.os,d.os_version,d.app].join(" ").toLowerCase().includes(q)).map(d => String(d.id)));
-  $("devList").querySelectorAll("[data-dev]").forEach(el => { el.hidden = !matches.has(el.dataset.dev); });
-  $("devNoMatch").hidden = !q || matches.size > 0;
+  const normalize=s=>s.toLowerCase().replace(/ё/g,"е").normalize("NFKC");
+  const words=normalize($("devQ").value.trim()).split(/\s+/).filter(Boolean);
+  $("devClear").hidden=!$("devQ").value;
+  const devs=ME?.devices||[];
+  const matches=new Set(devs.filter(d=>{
+    const info=normalize([d.nickname,d.model,d.os,d.os_version,d.app].join(" "));
+    return words.every(word=>info.includes(word));
+  }).map(d=>String(d.id)));
+  $("devList").querySelectorAll("[data-dev]").forEach(el=>{el.hidden=!matches.has(el.dataset.dev);});
+  $("devNoMatch").hidden=!words.length || matches.size>0;
+  $("devCount").textContent=matches.size+uiText(" из "," of ")+devs.length;
+}
+function sortDevices(){
+  const picker=$("devSort"),list=$("devList");
+  const labels=[uiText("Недавние","Most recent"),uiText("Давно без обновлений","Least recent"),uiText("По имени","By name")];
+  [...picker.options].forEach((opt,i)=>opt.textContent=labels[i]);
+  picker.setAttribute("aria-label",uiText("Порядок устройств","Device order"));
+  $("devOrderName").textContent=labels[picker.selectedIndex];
+  const byId=new Map((ME?.devices||[]).map(d=>[String(d.id),d]));
+  const rows=[...list.querySelectorAll("[data-dev]")];
+  const collator=new Intl.Collator(LANG,{numeric:true,sensitivity:"base"});
+  rows.sort((a,b)=>{
+    const x=byId.get(a.dataset.dev),y=byId.get(b.dataset.dev);
+    if(!x || !y)return 0;
+    const name=collator.compare(deviceName(x),deviceName(y));
+    if(picker.value==="name")return name;
+    if(!x.last_seen || !y.last_seen)return Number(!x.last_seen)-Number(!y.last_seen)||name;
+    return (picker.value==="oldest"?1:-1)*(x.last_seen-y.last_seen)||name;
+  });
+  for(const row of rows)list.append(row);
+  filterDevices();
+}
+function deviceBusy(busy){
+  devicePending=busy;
+  for(const list of [$("devList"),$("devRemoved")]){
+    list.setAttribute("aria-busy",String(busy));
+    list.querySelectorAll("button").forEach(b=>b.disabled=busy);
+  }
 }
 function editDevice(id){
-  const device = [...ME.devices, ...(ME.removed_devices || [])].find(d => d.id === id);
-  if (!device) return;
+  if(!ME || devicePending)return;
+  const find=()=>[...ME.devices,...(ME.removed_devices||[])].find(d=>d.id===id);
+  const device=find(), owner=ME.tg_id;
+  if(!device)return;
+  const date=ts=>ts?new Date(ts*1000).toLocaleString(LANG==="ru"?"ru-RU":"en-GB",{
+    day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+  const fields=[
+    [uiText("Модель","Model"),device.model!==device.app?device.model:""],
+    [uiText("Система","Platform"),[device.os,device.os_version].filter(Boolean).join(" ")],
+    [uiText("Приложение","Client"),device.app],
+    [uiText("Добавлено","Added"),date(device.first_seen)],
+    [uiText("Последнее обновление","Last refresh"),date(device.last_seen)],
+    [uiText("Настройки получены","Settings received"),date(device.last_import_at)]
+  ].filter(([,v])=>v);
   openSheet(`<h3>${esc(t("deviceTitle"))}</h3>
-    <p class="lead">${esc([device.model, device.os, device.os_version].filter(Boolean).join(" · "))}</p>
     <form id="deviceNameForm"><input class="field" id="deviceNameInput" aria-label="${esc(t("deviceTitle"))}"
-      placeholder="${esc(device.model || t("deviceDefault"))}" maxlength="64">
-    <button class="btn pri wide" type="submit">${esc(t("saveDevice"))}</button></form>
-    ${device.last_import_at ? `<p class="lead">${esc(t("importAt", {when:fmtTime(device.last_import_at)}))}</p>` : ""}`);
-  const input = $("deviceNameInput"), form = $("deviceNameForm");
-  input.value = device.nickname || "";
-  form.onsubmit = async ev => {
+      autocomplete="off" placeholder="${esc(device.model || device.app || t("deviceDefault"))}" maxlength="64">
+      <div class="name-actions"><button class="btn pri" type="submit">${esc(t("saveDevice"))}</button>
+      <button id="defaultName" type="button" class="btn gho">${uiText("По умолчанию","Use default")}</button></div></form>
+    ${fields.length?`<dl id="deviceDetails">${fields.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`:""}`);
+  const input=$("deviceNameInput"),form=$("deviceNameForm");
+  const submit=form.querySelector("button"),reset=$("defaultName");
+  const refresh=()=>{
+    submit.disabled=devicePending || input.value.trim()===(device.nickname||"");
+    reset.disabled=devicePending || !input.value;
+  };
+  input.value=device.nickname||"";
+  input.oninput=refresh;
+  reset.onclick=()=>{input.value="";refresh();input.focus();};
+  refresh();
+  form.onsubmit=async ev=>{
     ev.preventDefault();
-    const button = form.querySelector("button");
-    button.disabled = true;
+    if(submit.disabled || devicePending || ME?.tg_id!==owner)return;
+    deviceBusy(true);refresh();
     try {
-      const result = await API.call(`/api/app/devices/${id}/name`, {method:"PUT", body:{name:input.value.trim()}});
-      const current = [...ME.devices, ...(ME.removed_devices || [])].find(d => d.id === id);
-      if (current) current.nickname = result.nickname;
+      const result=await API.call(`/api/app/devices/${id}/name`,{method:"PUT",body:{name:input.value.trim()}});
+      if(!ME || ME.tg_id!==owner)return;
+      const current=find();
+      if(current)current.nickname=result.nickname;
       drawAll();
-      if (form.isConnected && sheetOpen()){ closeSheet(); toast(t("nameSaved")); }
-    } catch (e){ if (form.isConnected) toast(apiError(e), "bad"); }
-    finally { button.disabled = false; }
+      if(form.isConnected && sheetOpen()){closeSheet();toast(t("nameSaved"));}
+    }catch(e){if(form.isConnected && sheetOpen())toast(apiError(e),"bad");}
+    finally{deviceBusy(false);refresh();}
   };
 }
 function drawDevs(){
@@ -7268,60 +7689,71 @@ function drawDevs(){
   SEEN.devIds = now;
   $("devLimit").textContent = has ? (ME.device_limit ? t("ofN", { n:ME.device_limit }) : t("unlimitedDev")) : t("noSub");
   $("flowCapacity").innerHTML = has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "";
-  $("devLead").textContent = has ? t("devLeadOn") : t("devLeadOff");
+  const full=has && ME.device_limit>0 && devs.length>=ME.device_limit;
+  $("devLead").classList.toggle("full",!!full);
+  $("devLead").textContent = full ? uiText("Все места заняты. Для нового устройства отвяжите одно из списка.",
+      "No free slots. Remove a device below to make room.") : has ? t("devLeadOn") : t("devLeadOff");
+  $("devExtend").hidden=!has || !ME.active || !ME.device_limit || salesPaused();
   $("devPrice").textContent = CFG ? t("devPrice", { p:money(CFG.device_price) }) : "";
   $("devList").innerHTML = devs.length
     ? devs.map(d => `<div class="row${fresh(d.id) ? " row-in" : ""}" data-dev="${Number(d.id)}">
         <span class="ic">${svg(devIcon(d), 18)}</span>
         <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
-          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), d.app && d.model ? d.app : "",
-                       t("lastSeen", { w:ago(d.last_seen) })].filter(Boolean).join(", "))}</span></button>
-        <button class="x" onclick="forgetDev(${Number(d.id)}, '${jsq(deviceName(d))}')"
-          aria-label="${esc(t("forgotten"))}">${svg("i-trash", 17)}</button>
+          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), d.app!==deviceName(d) ? d.app : "",
+                       d.last_seen ? t("lastSeen", { w:ago(d.last_seen) }) : ""].filter(Boolean).join(", "))}</span></button>
+        <button class="x" onclick="forgetDev(${Number(d.id)})"
+          aria-label="${esc(uiText("Отвязать · ","Remove · ")+deviceName(d))}">${svg("i-trash", 17)}</button>
       </div>`).join("")
     : `<div class="empty">${svg("i-dev", 26)}
         <b>${esc(has ? t("nothingYet") : t("subNone"))}</b>
         <span>${esc(has ? t("nothingYetNote") : t("subNoneNote"))}</span></div>`;
-  $("devFilter").hidden = devs.length < 4;
+  $("devFilter").hidden = $("devTools").hidden = devs.length < 4;
   $("devQ").placeholder = t("findDevice");
   if ($("devFilter").hidden) $("devQ").value = "";
-  filterDevices();
+  if(!ME)$("devSort").value="latest";
+  if($("devTools").hidden)filterDevices();
+  else sortDevices();
   const gone = (ME && ME.removed_devices) || [];
   $("devRemovedSec").hidden = !(has && gone.length);
   $("devRemoved").innerHTML = gone.map(d => `<div class="row" data-dev="${Number(d.id)}">
         <span class="ic">${svg(devIcon(d), 18)}</span>
         <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
           <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), t("removedNote")].filter(Boolean).join(", "))}</span></button>
-        <button class="btn gho sm" onclick="restoreDev(${Number(d.id)})">${esc(t("restoreDev"))}</button>
+        <button class="btn gho sm" onclick="restoreDev(${Number(d.id)})" aria-label="${esc(t("restoreDev")+' · '+deviceName(d))}">${esc(t("restoreDev"))}</button>
       </div>`).join("");
+  deviceBusy(devicePending);
 }
-async function restoreDev(id){
+async function changeDeviceAccess(id,restore){
+  if(devicePending || !ME || !Number.isSafeInteger(id))return;
+  const owner=ME.tg_id;
+  const current=()=>ME && ME.tg_id===owner;
+  deviceBusy(true);
   try {
-    const r = await API.call(`/api/app/devices/${id}/restore`, { method:"POST" });
-    await rowOut(document.querySelector(`#devRemoved [data-dev="${Number(id)}"]`));
-    ME.devices = r.devices; ME.removed_devices = r.removed_devices;
+    const r=await API.call(`/api/app/devices/${id}/${restore?"restore":"forget"}`,{method:"POST"});
+    if(!current())return;
+    await rowOut(document.querySelector(`#${restore?"devRemoved":"devList"} [data-dev="${id}"]`));
+    if(!current())return;
+    ME.devices=r.devices;
+    ME.removed_devices=r.removed_devices;
     drawAll();
-    toast(t("restored"));
-  } catch (e){ toast(apiError(e), "bad"); }
+    toast(t(restore?"restored":"forgotten"));
+  }catch(e){if(current())toast(apiError(e),"bad");}
+  finally{deviceBusy(false);}
 }
-
+function restoreDev(id){return changeDeviceAccess(id,true);}
 function confirmAsk(text, fn){
   if (tg && tg.showConfirm) tg.showConfirm(text, ok => { if (ok) fn(); });
   else if (window.confirm(text)) fn();
 }
 
-function forgetDev(id, name){
-  confirmAsk(t("forgetQ", { n:name }), async () => {
-    try {
-      const r = await API.call(`/api/app/devices/${id}/forget`, { method:"POST" });
-      await rowOut(document.querySelector(`#devList [data-dev="${Number(id)}"]`));
-      ME.devices = r.devices; ME.removed_devices = r.removed_devices;
-      drawAll();
-      toast(t("forgotten"));
-    } catch (e){ toast(apiError(e), "bad"); }
+function forgetDev(id){
+  const device=ME?.devices?.find(d=>d.id===id);
+  if(!device || devicePending)return;
+  const owner=ME.tg_id;
+  confirmAsk(t("forgetQ",{n:deviceName(device)}),()=>{
+    if(ME && ME.tg_id===owner)return changeDeviceAccess(id,false);
   });
 }
-
 /* ==========================================================
    Plans and payment: pick a plan (and devices), optionally a promo
    code, pick how to pay, pay. The price is always the server's.
@@ -7341,7 +7773,7 @@ function termsFor(p, devs, price, q){
 function planSummary(p,terms,q){
   const current = ME?.has_subscription && !ME.vip;
   const same = current && p.id === ME.plan?.id;
-  const base = current ? Math.max(ME.expires_at,Date.now()/1000) : Date.now()/1000;
+  const base = current ? Math.max(ME.expires_at,observationTime()) : observationTime();
   const date = new Date((base + terms.days * 86400) * 1000).toLocaleDateString(LANG === "ru" ? "ru-RU" : "en-US",
     {day:"numeric",month:"short",year:"numeric"});
   const slots = same && terms.devices ? Math.max(terms.devices, ME.device_limit || 0) : terms.devices;
@@ -7782,13 +8214,14 @@ async function finished(r, after){
 /* loadAll() that is never skipped: if a load is running, it is waited for
    and then the data is read once more. */
 async function reload(){
-  for (let i = 0; i < 40 && loading; i++) await new Promise(ok => setTimeout(ok, 100));
-  await loadAll();
+  // A refresh after a write must see that write, even on a slow mobile connection.
+  if(loadRequest)await loadRequest;
+  return loadAll();
 }
 /* The first, free days: a bigger moment than a renewal — the days count up
    in the middle of the screen, then the usual tick and confetti. */
 function celebrateTrial(){
-  const days = ME && ME.expires_at ? Math.max(1, Math.round((ME.expires_at - Date.now() / 1000) / 86400)) : 0;
+  const days = ME && ME.expires_at ? Math.max(1, Math.round((ME.expires_at - observationTime()) / 86400)) : 0;
   const motion = document.documentElement.getAttribute("data-motion");
   if (!days || motion === "off"){ celebrate(t("trialOnT"), t("trialOnN")); return; }
   const el = $("done");
@@ -8035,7 +8468,7 @@ function devMonths(days){
   return months-lo === .5 && lo%2 === 0 ? lo : Math.round(months);
 }
 function devCost(days, n){ return Math.round(n * (CFG.device_price || 0) * devMonths(days) * 100) / 100; }
-function devLeftDays(){ return Math.max(30, ((ME && ME.expires_at || 0) - Date.now() / 1000) / 86400); }
+function devLeftDays(){ return Math.max(30, ((ME && ME.expires_at || 0) - observationTime()) / 86400); }
 function sheetDevices(){
   if (!ME || !ME.active) return needSub();
   if (!ME.device_limit){ return toast(t("devUnl")); }          // 0 = no limit: nothing to add
@@ -8289,7 +8722,7 @@ function sheetSessions(fromProfile){
     message(t("sec"));
     list.replaceChildren();
     try {
-      const now = Math.floor(Date.now()/1000);
+      const now = Math.floor(observationTime());
       const result = PREVIEW ? {sessions:[{id:"0".repeat(32),device_name:"FURAI Android · Pixel",
         created_at:now-86400,last_used_at:now-60,expires_at:now+29*86400}]} : await API.call(path);
       if (!active()) return;
@@ -8906,7 +9339,29 @@ const APP_FALLBACK = [{ id:"happ", name:"Happ", hwid:true, link:"happ://add/{url
 function appsFor(os){
   const list = (CFG && Array.isArray(CFG.apps) && CFG.apps.length) ? CFG.apps : APP_FALLBACK;
   const here = list.filter(a => a.get && a.get[os]);
-  return here.length ? here : list;
+  const clients=here.length ? here : list;
+  return os==="android" && CFG?.furai_android ? [{id:"furai",name:"FURAI VPN"},...clients] : clients;
+}
+function openFurai(page,country=""){
+  if(!CFG?.furai_android || !["home","servers","traffic"].includes(page))return;
+  if(country && (page!=="servers" || !/^[A-Z]{2}$/.test(country) || !myLocations().some(s=>s.country===country)))return;
+  // Only a section and optionally a country code. The user signs in inside FURAI.
+  const url="https://furai.cfd/android/open/"+page+(country?"?country="+country:"");
+  tap("select");
+  try{
+    if(tg?.openLink && tg.initData)tg.openLink(url,{try_instant_view:false});
+    else window.location.assign(url);
+  }catch{ toast(uiText("Запустите FURAI на телефоне","Open FURAI on your phone"),"bad"); }
+}
+function nativeSetup(){
+  return `<div class="furai-card">
+    <strong>FURAI <i>//</i></strong>
+    <p>${uiText("Уже установили FURAI 0.9.0? Войдите через Telegram и сверьте код в боте. Подписка загрузится автоматически.",
+     "Already have FURAI 0.9.0? Sign in with Telegram and match the code in the bot. Your subscription will load automatically.")}</p>
+    <button id="furaiOpen" onclick="openFurai('home')">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
+    <small>${uiText("В приложении выберите сервер и нажмите «Подключить». Если FURAI ещё нет, выберите другое приложение выше.",
+     "Pick a server and tap Connect in the app. If you don’t have FURAI, choose another app above.")}</small>
+    </div>`;
 }
 function pickedApp(os){
   const list = appsFor(os);
@@ -8931,48 +9386,85 @@ function detectOs(){
 }
 let setupOs = null;
 function connectionHelp(){
-  if (!ME) return;
-  const checks = [], actions = [];
-  const add = (message, label, action, vars) => {
-    checks.push(t(message,vars));
-    if (label) actions.push(`<button class="btn gho wide" onclick="${action}">${esc(t(label))}</button>`);
-  };
-  const plans = "closeSheet();go('sub')", canBuy = !CFG?.emergency?.stop_sales && !ME.vip;
-  if (ME.blocked) add("diagBlocked");
-  else if (ME.subscription_preparing) add(ME.gift_preparing ? "giftPreparing" : "diagPending");
-  else if (ME.tg_only_until) add("diagTgOnly",canBuy && "renew",plans,{when:fmtTime(ME.tg_only_until)});
-  else if (!ME.has_subscription && !ME.grace_until)
-    add(ME.expires_at ? "diagExpired" : "diagNoSub",canBuy && (ME.expires_at ? "renew" : "chooseSub"),plans);
-  else {
-    if (ME.grace_until) add("diagGrace",canBuy && "renew",plans,{when:fmtTime(ME.grace_until)});
-    if (ME.traffic_blocked || (ME.traffic_limit > 0 && ME.traffic_used >= ME.traffic_limit))
-      add("diagTraffic", canBuy && ME.has_subscription && CFG?.traffic_packs?.length ? "traffic" : null, "sheetTraffic()");
-    else if (!ME.first_import_at && ME.sub_url) add("diagNotImported","connectDevice","sheetConnect()");
-    if (ME.device_limit > 0 && ME.devices.length >= ME.device_limit)
-      add("diagFull","devices","closeSheet();go('devs')");
-  }
-  if (!checks.length) add("diagOkay");
-  const os = setupOs || detectOs();
-  const seen = lastImport();
-  const details = t("report", {os:OS_NAME[os], app:pickedApp(os).name, seen:seen ? fmtTime(seen) : "—"});
-  const report = [t("diagTitle"),...checks,details].join("\n");
-  openSheet(`<h3>${esc(t("diagTitle"))}</h3>
-    <div class="setup-state">${svg("i-shield",20)}<div>${checks.map(c => `<p>${esc(c)}</p>`).join("")}</div></div>
-    <p class="lead">${esc(details)}</p>
-    ${actions.join("")}
-    <button class="btn pri wide" id="sendConnectionReport">${esc(t(CFG?.support_chat ? "diagDraft" : "writeSupport"))}</button>
+  if(!ME)return;
+  openSheet(`<h3>${esc(t("diagTitle"))}</h3><div id="diagnosticContent"></div>
     <button class="btn gho wide" id="diagRecheck">${svg("i-ref",16)} ${esc(t("diagRecheck"))}</button>`);
-  $("sendConnectionReport").onclick = () => sheetSupport(report);
-  $("diagRecheck").onclick = async function(){
-    this.disabled = true;
-    if (!PREVIEW) await reload();
-    if (!this.isConnected || !sheetOpen()) return;
-    this.disabled = false;
-    if (API.live || PREVIEW) connectionHelp();
-    else toast(t("checkFailed"),"bad");
+  renderDiagnostics();
+  $("diagRecheck").onclick=async function(){
+    if(this.disabled)return;
+    this.disabled=true;
+    try{
+      if(!PREVIEW)await reload();
+      if(!this.isConnected || !sheetOpen())return;
+      renderDiagnostics();
+      if(!API.live && !PREVIEW)toast(t("checkFailed"),"bad");
+      else toast(t("updated"));
+    }finally{this.disabled=false;}
   };
 }
-
+function renderDiagnostics(){
+  const panel=$("diagnosticContent");
+  if(!panel || !sheetOpen() || !ME)return;
+  const checks=[],actions=[],rows=[];
+  const add=(message,label,action,vars)=>{
+    checks.push(t(message,vars));
+    if(label)actions.push(`<button class="btn gho wide diag-action" onclick="${action}">${esc(t(label))}</button>`);
+  };
+  const line=(icon,title,copy,state,route="")=>{
+    const link=route?`<button type="button" class="diag-link" aria-label="${esc(title)}" onclick="closeSheet();go('${route}')">${svg("i-chev",18)}</button>`:"";
+    rows.push(`<div data-state="${state}"><span class="marker">${svg(icon,19)}</span><span class="copy"><b>${esc(title)}</b><small>${esc(copy)}</small></span>${link}</div>`);
+  };
+  const plans="closeSheet();go('sub')",canBuy=!salesPaused() && !ME.vip;
+  const seen=lastImport();
+  const full=ME.device_limit>0 && ME.devices.length>=ME.device_limit;
+  const spent=ME.traffic_blocked || (ME.traffic_limit>0 && ME.traffic_used>=ME.traffic_limit);
+  if(ME.blocked)add("diagBlocked");
+  else if(ME.subscription_preparing)add(ME.gift_preparing?"giftPreparing":"diagPending");
+  else if(ME.tg_only_until)add("diagTgOnly",canBuy && "renew",plans,{when:fmtTime(ME.tg_only_until)});
+  else if(!ME.has_subscription && !ME.grace_until)
+    add(ME.expires_at?"diagExpired":"diagNoSub",canBuy && (ME.expires_at?"renew":"chooseSub"),plans);
+  else if(ME.grace_until)add("diagGrace",canBuy && "renew",plans,{when:fmtTime(ME.grace_until)});
+  const valid=!!(ME.has_subscription || ME.grace_until) && !ME.blocked && !ME.tg_only_until && !ME.subscription_preparing;
+  const stale=!API.live && !PREVIEW;
+  if(stale)checks.push(uiText("Обновление не удалось. Показаны последние данные.","Refresh failed. Showing the last known data."));
+  line("i-shield",t("subscription"),checks.join(" ")||t("diagOkay"),stale?"unknown":valid?"up":"down");
+  const os=setupOs||detectOs();
+  const client=pickedApp(os);
+  const details=t("report",{os:OS_NAME[os],app:client.name,seen:seen?fmtTime(seen):"—"});
+  if(valid){
+    if(spent)add("diagTraffic",canBuy && ME.has_subscription && CFG?.traffic_packs?.length?"traffic":null,"sheetTraffic()");
+    else if(!seen && ME.sub_url)add("diagNotImported","connectDevice","sheetConnect()");
+    if(full)add("diagFull","devices","closeSheet();go('devs')");
+    const volume=ME.traffic_limit>0?uiText("Осталось ","Remaining ")+accountVolume(ME.traffic_limit-ME.traffic_used):uiText("Безлимит","Unlimited");
+    line("flow-traffic",t("traffic"),spent?t("diagTraffic"):volume,spent?"down":"up");
+    line("i-dev",t("devices"),full?t("diagFull"):ME.devices.length+" / "+(ME.device_limit||"∞"),full?"unknown":"up",full?"":"devs");
+    line("i-down",uiText("Получение настроек","Settings download"),
+      seen?t("importAt",{when:fmtTime(seen)}):t("diagNotImported"),seen?"up":"unknown");
+    const nodes=myLocations().filter(n=>!n.bypass || ME.bypass_limit>ME.bypass_used);
+    const ok=nodes.filter(n=>gardenStatus(n)==="up").length;
+    const bad=nodes.filter(n=>["work","down"].includes(gardenStatus(n))).length;
+    const network=nodes.length?[uiText("Проверено ","Verified ")+ok+" / "+nodes.length,
+      bad?uiText("Сбои или работы · ","Outages or maintenance · ")+bad:""].filter(Boolean).join(" · "):t("noServersYet");
+    line("i-globe",t("locations"),network,ok?"up":bad?"down":"unknown",nodes.length?"locs":"");
+    checks.push(network);
+  }
+  const report=[t("diagTitle"),...checks,details].join("\n");
+  const support=CFG?.support_chat || supportUrl();
+  const note=uiText("Mini App видит запросы настроек и состояние серверов. Проверьте подключение на самом устройстве.",
+    "The Mini App sees settings requests and server status. Check the VPN connection on your device.");
+  const html=`<div class="diag-list">${rows.join("")}</div>
+    <p class="diag-note">${esc(note)}</p>${actions.join("")}
+    ${CFG?.support_chat?`<details class="diag-report"><summary>${uiText("Что попадёт в сообщение","Preview the message")}</summary><p>${esc(report)}</p></details>`:""}
+    ${support?`<button class="btn pri wide diag-action" id="sendConnectionReport">${esc(t(CFG.support_chat?"diagDraft":"writeSupport"))}</button>`:""}`;
+  if(html===panel._html)return;
+  const expanded=panel.querySelector("details")?.open;
+  const focused=panel.contains(document.activeElement)?document.activeElement.id:"";
+  panel._html=html;
+  panel.innerHTML=html;
+  if(expanded && panel.querySelector("details"))panel.querySelector("details").open=true;
+  if($("sendConnectionReport"))$("sendConnectionReport").onclick=()=>sheetSupport(report);
+  if(focused && $(focused))$(focused).focus({preventScroll:true});
+}
 // A previous import is history, not proof that this setup attempt worked.
 // Compare server timestamps only. A client without HWID has no matching row.
 const lastImport = () => ME?.last_settings_at || ME?.first_import_at || 0;
@@ -9026,7 +9518,7 @@ function sheetConnect(){
       <button class="chip" id="cnTv" onclick="connTab('tv')">${esc(t("tv"))}</button>
     </div>
     <div id="connBody"></div>
-    <p class="import-privacy">${esc(t("importSecret"))}</p>
+    <p class="import-privacy" id="importPrivacy">${esc(t("importSecret"))}</p>
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
     ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
   onSheetClose = () => $("connBody")?.replaceChildren();
@@ -9041,6 +9533,7 @@ function connTab(which){
   tap("select");
   const box = $("connBody");
   if (!box) return;
+  $("importPrivacy").hidden=false;
   if (which === "phone"){
     setupOs = setupOs || detectOs();
     const list = appsFor(setupOs), a = pickedApp(setupOs);
@@ -9049,14 +9542,19 @@ function connTab(which){
         onclick="setupOs='${k}';connTab('phone')">${svg(k==="ios"||k==="android"?"i-phone":"i-laptop",18)}${esc(name)}</button>`).join("")}
     </div></div>`;
     const copy = `<button class="btn gho wide" style="margin-top:12px" onclick="copyText(ME.sub_url,'${jsq(t("linkCopied"))}')">${esc(t("copyLink"))}</button>`;
-    if (!a?.get?.[setupOs]){
-      box.innerHTML = systems + `<p class="lead">${esc(t("noStore"))}</p>` + copy;
+    const picker=list.length > 1 ? `<div class="app-pick"><span>${esc(t("appPick"))}</span><div class="chips">
+        ${list.map(x => `<button class="chip ${x.id === a.id ? "on" : ""}" aria-pressed="${x.id === a.id}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
+      </div></div>` : "";
+    if(a.id==="furai"){
+      $("importPrivacy").hidden=true;
+      box.innerHTML = systems + picker + nativeSetup();
       return;
     }
-    box.innerHTML = systems + `
-      ${list.length > 1 ? `<div class="app-pick"><span>${esc(t("appPick"))}</span><div class="chips">
-        ${list.map(x => `<button class="chip ${x.id === a.id ? "on" : ""}" aria-pressed="${x.id === a.id}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
-      </div></div>` : ""}
+    if (!a?.get?.[setupOs]){
+      box.innerHTML = systems + picker + `<p class="lead">${esc(t("noStore"))}</p>` + copy;
+      return;
+    }
+    box.innerHTML = systems + picker + `
       <ol class="steps">
         <li><b>${esc(t("step1", { a:a.name }))}</b><span>${esc(t("step1n"))}</span>
           <button class="btn gho" onclick="openPay('${jsq(a.get[setupOs])}', false)">${esc(t("openStore"))}</button></li>
@@ -9096,10 +9594,12 @@ function pickApp(id){
   setupApp = id;
   try { localStorage.setItem("kv_app", id); } catch (e) {}
   connTab("phone");
+  $("connBody").querySelector(".app-pick .on")?.focus({preventScroll:true});
 }
 function importSub(){
   if (!ME || !ME.sub_url) return;
   const client = pickedApp(setupOs || detectOs());
+  if(client.id==="furai"){openFurai("home");return;}
   if (tg && tg.openLink && tg.initData){
     // Keep the subscription token out of HTTP requests to the handoff page.
     const token = ME.sub_url.split("/").pop();
@@ -9223,6 +9723,9 @@ async function backAgain(){
 }
 document.addEventListener("visibilitychange", backAgain);
 window.addEventListener("focus", backAgain);
+window.addEventListener("online",()=>{
+  if(!PREVIEW && !API.live && tg?.initData && !document.hidden)loadAll();
+});
 /* Without a subscription the state is looked at now and then by itself:
    access given by the bot, the admin or a late payment shows up without
    a manual refresh. */

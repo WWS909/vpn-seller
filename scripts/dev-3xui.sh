@@ -42,6 +42,27 @@ c = sqlite3.connect(sys.argv[1])
 c.execute("create table if not exists settings(id integer primary key autoincrement, key text, value text)")
 if not c.execute("select 1 from settings where key='subPort'").fetchone():
     c.execute("insert into settings(key,value) values('subPort','20962')")
+# Both releases default to API 62789 and metrics 11111. If only the
+# subscription port changes, the older Xray exits and v2 talks to v3.
+# Seed only the local test database. Keep any existing custom template.
+if not c.execute("select 1 from settings where key='xrayTemplateConfig'").fetchone():
+    template = {
+        "log": {"loglevel": "warning", "access": "none"},
+        "api": {"tag": "api", "services": ["HandlerService", "LoggerService", "StatsService"]},
+        "inbounds": [{"tag": "api", "listen": "127.0.0.1", "port": 62790,
+                      "protocol": "tunnel", "settings": {"address": "127.0.0.1"}}],
+        "metrics": {"tag": "metrics_out", "listen": "127.0.0.1:11112"},
+        "outbounds": [{"tag": "direct", "protocol": "freedom"}, {"tag": "blocked", "protocol": "blackhole"}],
+        "routing": {"rules": [
+            {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},
+            {"type": "field", "ip": ["geoip:private"], "outboundTag": "blocked"},
+            {"type": "field", "protocol": ["bittorrent"], "outboundTag": "blocked"},
+        ]},
+        "policy": {"levels": {"0": {"statsUserDownlink": True, "statsUserUplink": True}},
+                   "system": {"statsInboundDownlink": True, "statsInboundUplink": True}},
+        "stats": {},
+    }
+    c.execute("insert into settings(key,value) values('xrayTemplateConfig',?)", (json.dumps(template),))
 c.commit()
 PY
   fi
@@ -70,7 +91,7 @@ for ib in rows:
 settings = {"clients": [], "decryption": "none", "fallbacks": []}
 stream = {"network": "tcp", "security": "none", "tcpSettings": {"header": {"type": "none"}}}
 sniff = {"enabled": True, "destOverride": ["http", "tls"]}
-body = {"enable": True, "remark": f"dev-{kind}", "listen": "", "port": port, "protocol": "vless",
+body = {"enable": True, "remark": f"dev-{kind}", "listen": "127.0.0.1", "port": port, "protocol": "vless",
         "expiryTime": 0, "total": 0}
 if kind == "v3":
     r = c.post(base + "panel/api/inbounds/add", json={**body, "settings": settings,
