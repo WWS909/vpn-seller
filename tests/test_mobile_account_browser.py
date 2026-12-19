@@ -235,11 +235,65 @@ def test_handoff_keeps_token_out_of_http_and_browser_history(client, mobile, adm
         assert parts.query == "client=" + name
         assert user.sub_token not in link.split("#")[0]
         cases.append((name, link, expected))
+    # Freeze the delayed custom-scheme launch. Chromium has no VPN apps
+    # registered, and a pending external navigation can cancel the next case.
+    from datetime import datetime, timedelta, timezone
+    clock = datetime.now(timezone.utc)
+    p.clock.install(time=clock)
+    p.clock.pause_at(clock + timedelta(seconds=5))
     for name, link, expected in cases:
         p.goto(link)
         assert p.locator("#go").get_attribute("href") == expected
         assert user.sub_token not in p.url
-        assert user.sub_token not in client.get("/open?client=" + name).text
+        response = client.get("/open?client=" + name)
+        assert user.sub_token not in response.text
+        assert response.headers["referrer-policy"] == "no-referrer"
     p.goto("http://shop.test/open?client=happ#invalid/path")
     assert not p.locator("#go").count()
     assert client.get("/open?client=unknown").status_code == 404
+
+
+def test_island_dashboard_vip_network_and_traffic(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    p = mobile
+    open_shop(p, client, admin, section="home", scheme="dark")
+    p.evaluate("""() => {
+        ME = demoMe("active");
+        Object.assign(ME, {vip:true,traffic_limit:0,traffic_used:2*GB,device_limit:0,
+            devices:[],location_ids:[1,2,3],loyalty:null,has_subscription:true});
+        const until = Date.now()/1000+90;
+        CFG.servers=["JP","NL","US","FR"].map((country,i)=>({id:i+1,name:country,country,vpn_verified_until:until}));
+        CFG.traffic_packs=[];
+        drawAll();
+    }""")
+    network = p.locator("#flowNetwork")
+    expect(network).to_contain_text("3 / 3")
+    expect(p.locator("#flowStats")).to_contain_text("Безлимит")
+    expect(p.locator(".flow-figure")).to_contain_text("∞")
+    p.evaluate("document.fonts.ready")
+    shot(p, "island-night")
+    p.locator("#flowStats button").last.click()
+    expect(p.locator(".flow-report")).to_contain_text("2 ГБ")
+    p.keyboard.press("Escape")
+    p.evaluate("CFG.servers[0].vpn_verified_until=0;gardenTick()")
+    expect(network).to_contain_text("2 / 3")
+    p.evaluate("CFG.servers[1].incident=true;gardenTick()")
+    expect(network).to_have_attribute("data-signal", "warn")
+    p.set_viewport_size({"width":320,"height":690})
+    assert p.locator("#s-home").evaluate("el=>el.scrollWidth<=el.clientWidth")
+    p.locator("#shoreTheme").click()
+    p.evaluate("ME.vip=false;ME.traffic_limit=100*GB;ME.traffic_used=36*GB;drawAll()")
+    expect(p.locator("#flowStats")).to_contain_text("36 из 100 ГБ")
+    shot(p, "island-day")
+    network.click()
+    expect(p.locator("#s-locs")).to_be_visible()
+    p.locator("#locFilters [data-filter=verified]").click()
+    expect(p.locator("#locList .loc")).to_have_count(1)
+    p.evaluate("CFG.servers[2].vpn_verified_until=0;gardenTick()")
+    expect(p.locator("#locList .loc")).to_have_count(0)
+    expect(p.locator("#locFilters [data-filter=verified]")).to_contain_text("0")
+    p.evaluate("go('home');ME.blocked=true;drawAll()")
+    expect(network).to_be_hidden()
+    p.evaluate("ME.blocked=false;drawAll()")
+    expect(network).to_contain_text("Локации")

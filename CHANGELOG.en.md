@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Island home screen now has quick action cards, an animated VIP emblem, unlimited-plan usage and a location summary. The Verified filter excludes stale checks, outages and maintenance.
 - Review Android sign-ins in the Mini App profile and devices pages. Revoke one session or sign out everywhere and cancel pending requests.
 - Search devices, check for a new settings download and add diagnostics to an existing support draft without sharing a subscription URL.
 - Telegram setup now passes the subscription token in the URL fragment to keep it out of HTTP requests to `/open`.
