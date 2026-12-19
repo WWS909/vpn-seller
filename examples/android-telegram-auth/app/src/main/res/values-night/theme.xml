@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#0C171C</color>
+    <color name="surface">#15262E</color>
+    <color name="ink">#EFF7F5</color>
+    <color name="muted">#ADC2C6</color>
+    <color name="line">#2B424B</color>
+    <color name="accent">#70E3C8</color>
+    <color name="onAccent">#0B302C</color>
+    <color name="soft">#1C413F</color>
+    <color name="danger">#FFAD9D</color>
+    <color name="dangerSoft">#462B2D</color>
+
+    <style name="BaseAppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">#0C171C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <bool name="light_nav">false</bool>
+</resources>

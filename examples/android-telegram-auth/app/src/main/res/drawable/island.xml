@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="180dp" android:height="100dp" android:viewportWidth="360" android:viewportHeight="200">
+    <!-- The left sky stays clear for the remaining-days label on the account card. -->
+    <path android:pathData="M0,0H360V200H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="45" android:startY="18" android:endX="320" android:endY="160"
+                android:startColor="#063D46" android:centerColor="#166969" android:endColor="#8FDACA"/>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#20E1FFDD" android:pathData="M216,71a69,69 0,1 0,138 0a69,69 0,1 0,-138 0"/>
+    <path android:fillColor="#2FFFF2CB" android:pathData="M231,71a54,54 0,1 0,108 0a54,54 0,1 0,-108 0"/>
+    <path android:fillColor="#FFE6B7" android:pathData="M246,71a39,39 0,1 0,78 0a39,39 0,1 0,-78 0"/>
+    <path android:fillColor="#FFBE90" android:pathData="M248,83H322A39,39 0,0 1,248 83Z"/>
+    <path android:fillColor="#80E9F9E0" android:pathData="M211,57L211,53Q215,50 228,51Q234,39 245,45Q252,40 260,52L279,56Z M305,75Q324,69 328,64Q333,60 338,63Q346,47 360,52V75Z"/>
+    <path android:fillColor="#BFEDFFE9" android:pathData="M197,35L198,31L199,35L203,36L199,37L198,41L197,37L193,36Z M328,24L330,21L331,24L334,26L331,27L330,30L328,27L325,26Z M230,19a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0"/>
+    <path android:fillColor="#67AEAB" android:pathData="M126,145L173,105L185,111L210,83L230,92L260,69L300,101L324,82L339,88L360,65V164H126Z"/>
+    <path android:fillColor="#C7EBD9" android:pathData="M128,143L178,113L202,101L223,80L243,53L257,55L274,78L297,98L311,109L348,128L360,130V155H128Z"/>
+    <path android:fillColor="#89C6BD" android:pathData="M182,113L214,95L234,75L224,105L249,65L243,102L252,95L248,123L310,110L325,132L171,141Z"/>
+    <path android:fillColor="#367E80" android:pathData="M256,57L274,78L297,98L311,109L348,128L360,130V155H190L225,121L251,94L243,114L259,100L267,118L257,86L268,96Z"/>
+    <path android:fillColor="#FFF2D8" android:pathData="M242,53L258,54L279,83L266,76L271,88L259,74L256,85L250,72L242,81L243,73L226,89L231,76L215,90Z"/>
+    <path android:fillColor="#A8E2CC" android:pathData="M155,126Q180,116 202,126Q228,126 232,131L163,137Z M267,106Q294,101 300,104L316,109L277,108Z"/>
+    <path android:fillColor="#307577" android:pathData="M0,112L27,115L58,132L93,121L108,122L158,108L183,111L207,128L235,136L306,119L343,91L360,90V165H0Z"/>
+    <path android:fillColor="#A0DBC5" android:pathData="M0,146H360V200H0Z"/>
+    <path android:fillColor="#5EAEAA" android:pathData="M103,151H282L252,155H310L242,162L195,161L223,166L127,164L31,152ZM0,172H203L161,176L309,182L349,200H0Z"/>
+    <path android:fillColor="#FFE2AD" android:pathData="M267,147H304L279,150H313L270,154L301,156L271,158L287,162L261,165L269,156L246,155L274,151L251,150Z"/>
+    <path android:fillColor="#185858" android:pathData="M0,103L29,108L50,116L88,133L119,128L147,133L176,140L215,147H0Z M360,91L331,105L308,126L277,137L244,145H360Z"/>
+    <path android:fillColor="#0F474E" android:pathData="M360,127L339,130L321,142L304,149L286,152H360Z M0,130L60,158L109,160L188,170L175,174L127,174L90,178L38,186H0Z"/>
+    <path android:fillColor="#072F3B" android:pathData="M0,155L37,166L68,164L102,178L132,179L150,188L204,194L243,200H0Z M360,149L341,161L318,166L295,182L265,187L251,200H360Z"/>
+    <path android:fillColor="#072F3B" android:pathData="M339,169V111H343V169Z M341,94L331,114L335,112L326,127L333,124L318,143L331,139L314,155L340,150L360,153L350,137L358,140L348,123L355,126L346,112L351,114Z M305,189L306,140H309L309,189Z M307,129L298,145L303,144L293,158L300,157L287,171L307,166L327,170L316,157L323,158L312,144L316,146Z"/>
+    <path android:fillColor="#84FBDBC1" android:pathData="M196,178H258L269,181H223ZM164,153H224L200,156H181ZM228,168H256L238,171Z"/>
+    <path android:pathData="M0,0H226V200H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="6" android:startY="0" android:endX="224" android:endY="0"
+                android:startColor="#FC0A3942" android:centerColor="#D50A3942" android:endColor="#000A3942"/>
+        </aapt:attr>
+    </path>
+</vector>

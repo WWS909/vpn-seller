@@ -472,12 +472,28 @@ def logout(db: Session, refresh_token: str) -> None:
 
 
 def sessions(db: Session, user_id: int, current: str = "") -> dict:
-    rows = db.query(MobileSession).filter(
-        MobileSession.user_id == user_id, MobileSession.revoked_at == 0, MobileSession.expires_at > now(),
+    stamp = now()
+    # A sign-in exists before its first VPN import, and several sign-ins can
+    # share a slot. Never expose the installation identifier to either client.
+    rows = db.query(MobileSession, Device.id).outerjoin(Device, (
+        (Device.user_id == MobileSession.user_id) & (Device.hwid == MobileSession.device_hwid)
+    )).filter(
+        MobileSession.user_id == user_id, MobileSession.revoked_at == 0, MobileSession.expires_at > stamp,
     ).order_by(MobileSession.created_at.desc(), MobileSession.id).all()
-    return {"sessions": [{"id": row.id, "device_name": row.device_name, "created_at": row.created_at,
+    return {"max_sessions": MAX_SESSIONS,
+            "sessions": [{"id": row.id, "device_id": device_id, "device_name": row.device_name, "created_at": row.created_at,
                           "last_used_at": row.last_used_at, "expires_at": row.expires_at,
-                          "current": row.id == current} for row in rows]}
+                          "current": row.id == current} for row, device_id in rows]}
+
+
+def recovery_sessions(db: Session, user_id: int) -> dict:
+    """Telegram also lets the owner cancel outstanding requests before exchange."""
+    result = sessions(db, user_id)
+    result["pending_count"] = db.query(MobileLogin).filter(
+        MobileLogin.user_id == user_id, MobileLogin.state.in_(("opened", "approved")),
+        MobileLogin.expires_at > now(),
+    ).count()
+    return result
 
 
 def revoke_session(db: Session, user_id: int, session_id: str) -> None:

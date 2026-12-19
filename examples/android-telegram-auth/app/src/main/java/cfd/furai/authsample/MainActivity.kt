@@ -7,172 +7,365 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.View
+import android.os.SystemClock
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** Small runnable UI for the integration. It is not the FURAI VPN tunnel implementation. */
+/** FURAI account, not a tunnel service. A user action is required to request VPN settings. */
 class MainActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val auth get() = (application as FuraiExampleApplication).auth
-    private lateinit var status: TextView
-    private lateinit var code: TextView
-    private lateinit var layout: LinearLayout
-    private val actions = mutableListOf<Button>()
+    private lateinit var ui: AccountViews
+    private var account: Account? = null
+    private var accountAt = 0L
+    private var current = Page.OVERVIEW
+    private var sessions: List<SessionInfo>? = null
+    private var hasSession = false
+    private var awaitingCode = false
+    private var returningFromBot = false
+    private var returningFromShop = false
+    private var autoChecks = 0
+    private var resumed = false
+    private var pendingTimer: Job? = null
+    private var busy = false
+    private var dialog: AlertDialog? = null
+    private var backCallback: OnBackInvokedCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (24 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad, pad, pad)
-            setOnApplyWindowInsetsListener { view, insets ->
-                view.setPadding(pad, pad + insets.systemWindowInsetTop, pad, pad + insets.systemWindowInsetBottom)
-                insets
-            }
-        }
-        setContentView(ScrollView(this).apply { addView(layout) })
-        text("FURAI · Вход через Telegram", 26f)
-        text("Создайте запрос, сравните код в Telegram и подтвердите вход. Затем вернитесь сюда.", 17f)
-        code = text("", 30f)
-        code.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        status = text("Прототип входа. Рабочее VPN-подключение этот пример не запускает.", 16f)
-        action("Начать вход") {
-            if (auth.hasSession()) {
-                status.text = "Сессия уже сохранена. Откройте профиль или выйдите для смены аккаунта."
-            } else {
-                auth.loginPrompt()?.let { auth.cancelLogin() }
-                val prompt = auth.beginLogin("FURAI Android · ${Build.MODEL}")
-                code.text = prompt.verificationCode
-                status.text = "Проверьте этот код в личном чате бота. Срок запроса — ${prompt.expiresIn} сек."
-            }
-        }
-        action("Открыть Telegram") {
-            val prompt = auth.loginPrompt() ?: throw LoginExpired()
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(prompt.telegramUrl)))
-            } catch (_: ActivityNotFoundException) {
-                status.text = "Нет приложения для открытия HTTPS-ссылки. Установите Telegram или браузер."
-            }
-        }
-        action("Я подтвердил — проверить") {
-            when (val result = auth.checkLogin()) {
-                LoginCheck.SignedIn -> { code.text = ""; showProfile() }
-                is LoginCheck.Pending -> status.text = "Подтверждение пока не получено. Проверить снова можно через ${result.retryInSeconds} сек."
-            }
-        }
-        action("Профиль и подписка") { showProfile() }
-        action("Активные сессии") {
-            val sessions = auth.sessions()
-            val entries = (0 until sessions.length()).map { sessions.getJSONObject(it) }
-            val labels = entries.map { entry -> entry.optString("device_name") +
-                if (entry.optBoolean("current")) " · это устройство" else "" }.toTypedArray()
-            AlertDialog.Builder(this).setTitle("Выберите сессию для отзыва")
-                .setItems(labels) { _, position ->
-                    val selected = entries[position]
-                    AlertDialog.Builder(this).setTitle("Отозвать вход?")
-                        .setMessage(selected.optString("device_name"))
-                        .setNegativeButton("Отмена", null)
-                        .setPositiveButton("Отозвать") { _, _ -> runAction {
-                            auth.revokeSession(selected.getString("id"))
-                            status.text = "Сессия отозвана."
-                        } }.show()
-                }.setNegativeButton("Закрыть", null).show()
-        }
-        action("Получить конфигурацию VPN") {
-            val subscription = auth.subscription()
-            // Integration seam: parse/validate with your VPN core, then atomically replace its profile.
-            // No clipboard, share Intent, token URL, log or plain-text configuration file.
-            status.text = "Конфигурация получена (${subscription.toByteArray().size} байт). " +
-                "Пример не сохраняет и не показывает VPN-ключи. Передайте содержимое валидатору VPN-ядра."
-        }
-        action("Отменить запрос") {
-            auth.cancelLogin()
-            code.text = ""
-            status.text = "Запрос входа отменён."
-        }
-        action("Выйти") {
-            try {
-                status.text = when (auth.logout()) {
-                    LogoutResult.REVOKED -> "Сессия отозвана на сервере и удалена с телефона."
-                    LogoutResult.ALREADY_SIGNED_OUT -> "Сохранённой сессии нет. Локальные данные входа удалены."
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        ui = AccountViews(this)
+        ui.checking()
+        current = Page.entries.getOrNull(savedInstanceState?.getInt("page") ?: 0) ?: Page.OVERVIEW
+        returningFromBot = savedInstanceState?.getBoolean("returnFromBot") == true
+        perform {
+            val prompt = auth.loginPrompt()
+            when {
+                prompt != null -> {
+                    awaitingCode = true
+                    ui.confirm(prompt)
+                    watchLogin()
                 }
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                status.text = "Сессия удалена с телефона. Серверный отзыв не подтверждён: " +
-                    "откройте бота FURAI и отправьте /mobile_sessions, чтобы отозвать её."
+                auth.hasSession() -> {
+                    hasSession = true
+                    readAccount()
+                }
+                else -> welcome()
             }
-            code.text = ""
         }
-        runAction { auth.loginPrompt()?.let { code.text = it.verificationCode } }
     }
 
-    private suspend fun showProfile() {
-        val profile = auth.profile()
-        val plan = profile.optJSONObject("plan")?.optString("name").orEmpty().ifEmpty { "Без тарифа" }
-        val active = if (profile.optBoolean("active")) "активна" else "неактивна"
-        status.text = "Аккаунт: ${profile.optString("first_name")}\n" +
-            "Тариф: $plan\nПодписка: $active\n" +
-            "Лимит устройств: ${profile.optInt("device_limit")}\n" +
-            "Уровни лояльности доступны в поле loyalty ответа профиля."
+    override fun onSaveInstanceState(outState: Bundle) {
+        // Never serialize profile data, codes or credentials for Activity recreation.
+        outState.putInt("page", current.ordinal)
+        outState.putBoolean("returnFromBot", returningFromBot)
+        super.onSaveInstanceState(outState)
     }
 
-    private fun text(value: String, size: Float): TextView = TextView(this).apply {
-        text = value
-        textSize = size
-        setPadding(0, 8, 0, 16)
-        this@MainActivity.layout.addView(this)
+    override fun onResume() {
+        super.onResume()
+        if (returningFromBot) {
+            returningFromBot = false
+            autoChecks = 3
+        }
+        if (returningFromShop || (account != null && SystemClock.elapsedRealtime() - accountAt >= 60_000)) {
+            returningFromShop = false
+            if (hasSession && !busy) refresh()
+        }
+        resumed = true
+        watchLogin()
     }
 
-    private fun action(label: String, block: suspend () -> Unit) {
-        val button = Button(this).apply { text = label; setOnClickListener { runAction(block) } }
-        actions += button
-        layout.addView(button)
+    private fun watchLogin() {
+        if (!resumed || !awaitingCode || pendingTimer?.isActive == true) return
+        pendingTimer = scope.launch {
+            while (isActive && awaitingCode) {
+                if (!busy) {
+                    val prompt = auth.loginPrompt()
+                    if (prompt == null) {
+                        welcome(R.string.expired)
+                    } else {
+                        ui.tick(prompt)
+                        if (prompt.nextCheckIn == 0 && autoChecks > 0) {
+                            autoChecks--
+                            checkLogin(automatic = true)
+                        }
+                    }
+                }
+                delay(500)
+            }
+        }
     }
 
-    private fun runAction(block: suspend () -> Unit) {
-        scope.launch {
-            actions.forEach { it.isEnabled = false }
+    override fun onPause() {
+        resumed = false
+        pendingTimer?.cancel()
+        autoChecks = 0
+        super.onPause()
+    }
+
+    private fun welcome(note: Int? = null, error: Boolean = true) {
+        account = null
+        hasSession = false
+        sessions = null
+        awaitingCode = false
+        returningFromBot = false
+        autoChecks = 0
+        current = Page.OVERVIEW
+        syncBack()
+        ui.welcome()
+        if (note != null) ui.message(getString(note), error)
+    }
+
+    internal fun beginLogin() = perform {
+        val prompt = auth.beginLogin("FURAI Android · ${Build.MODEL}")
+        awaitingCode = true
+        ui.confirm(prompt)
+        watchLogin()
+    }
+
+    internal fun openTelegram() = perform {
+        val prompt = auth.loginPrompt() ?: throw LoginExpired()
+        returningFromBot = openLink(prompt.telegramUrl)
+    }
+
+    internal fun openShop(url: String) {
+        // Accept only a link reconstructed from the cached bot username and a known section.
+        val bot = account?.bot ?: return
+        if (ShopSection.entries.any { it.link(bot) == url }) returningFromShop = openLink(url)
+    }
+
+    private fun openLink(url: String): Boolean = try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        true
+    } catch (_: ActivityNotFoundException) {
+        ui.message(getString(R.string.no_telegram))
+        false
+    } catch (_: SecurityException) {
+        ui.message(getString(R.string.no_telegram))
+        false
+    }
+
+    internal fun checkLogin(automatic: Boolean = false) = perform {
+        if (!automatic) autoChecks = 0
+        when (auth.checkLogin()) {
+            LoginCheck.SignedIn -> {
+                awaitingCode = false
+                autoChecks = 0
+                hasSession = true
+                ui.checking()
+                readAccount()
+            }
+            is LoginCheck.Pending -> {
+                ui.tick(auth.loginPrompt() ?: throw LoginExpired())
+                if (autoChecks == 0) ui.message(getString(R.string.not_confirmed), error = false)
+            }
+        }
+    }
+
+    internal fun cancelLogin() = perform {
+        autoChecks = 0
+        try {
+            auth.cancelLogin()
+            welcome()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            welcome(R.string.cancel_uncertain)
+        }
+    }
+
+    private fun serverTime(profile: Account): Long = if (profile.serverTime > 0) {
+        profile.serverTime + (SystemClock.elapsedRealtime() - accountAt).coerceAtLeast(0) / 1000
+    } else System.currentTimeMillis() / 1000
+
+    private suspend fun readAccount() {
+        val snapshot = auth.profile()
+        account = withContext(Dispatchers.Default) { Account(snapshot) }
+        accountAt = SystemClock.elapsedRealtime()
+        if (current == Page.SESSIONS) {
+            sessions = null
+            readSessions()
+        } else render()
+    }
+
+    private suspend fun readSessions() {
+        try {
+            sessions = SessionInfo.list(auth.sessions())
+        } catch (error: Exception) {
+            sessions = null
+            if (error !is CancellationException) render()
+            throw error
+        }
+        render()
+    }
+
+    private fun render() {
+        val user = account ?: return
+        syncBack()
+        when (current) {
+            Page.OVERVIEW -> ui.overview(user, serverTime(user), user.serverTime.takeIf { it > 0 }
+                ?: System.currentTimeMillis() / 1000)
+            Page.DEVICES -> ui.devices(user, serverTime(user))
+            Page.LOCATIONS -> ui.locations(user, serverTime(user))
+            Page.SESSIONS -> ui.sessions(user, sessions)
+        }
+    }
+
+    internal fun navigate(page: Page) {
+        if (busy) return
+        current = page
+        syncBack()
+        if (page == Page.SESSIONS) perform { readSessions() } else render()
+    }
+
+    internal fun refresh() = perform { readAccount() }
+
+    private fun confirm(title: String, note: Int, action: Int, yes: () -> Unit) {
+        if (busy || dialog?.isShowing == true) return
+        dialog = AlertDialog.Builder(this).setTitle(title).setMessage(note)
+            .setNegativeButton(R.string.cancel, null).setPositiveButton(action) { _, _ -> yes() }
+            .create().also {
+                it.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                it.show()
+            }
+    }
+
+    internal fun signOut() = confirm(getString(R.string.log_out_confirm), R.string.log_out_note, R.string.sign_out) {
+        perform {
             try {
-                block()
+                val message = when (auth.logout()) {
+                    LogoutResult.REVOKED -> R.string.signed_out
+                    LogoutResult.ALREADY_SIGNED_OUT -> R.string.already_out
+                }
+                welcome(message, error = false)
             } catch (cancel: CancellationException) {
                 throw cancel
-            } catch (limited: RateLimited) {
-                status.text = "Повторите через ${limited.retryInSeconds} сек."
-            } catch (_: ReauthenticationRequired) {
-                code.text = ""
-                status.text = "Сессия закрыта или ответ обновления потерян. Начните новый вход."
-            } catch (_: LoginExpired) {
-                code.text = ""
-                status.text = "Запрос входа закрыт. Начните новый вход."
-            } catch (_: LoginOutcomeUnknown) {
-                code.text = ""
-                status.text = "Ответ входа потерян. Начните новый вход; старый запрос не будет повторён."
-            } catch (_: SessionLimitReached) {
-                status.text = "Достигнут лимит активных сессий. Отправьте /mobile_sessions боту FURAI, " +
-                    "отзовите лишний вход и повторите проверку до истечения запроса."
             } catch (_: Exception) {
-                // Don't display exception bodies: they may contain server internals or credentials.
-                status.text = "Запрос не выполнен. Проверьте соединение и состояние сервера."
-            } finally {
-                actions.forEach { it.isEnabled = true }
+                welcome(R.string.logout_failed)
             }
         }
+    }
+
+    internal fun revoke(session: SessionInfo?) {
+        val title = if (session == null) getString(R.string.end_all_question) else getString(R.string.end_question, session.name)
+        confirm(title, if (session == null) R.string.end_all_note else R.string.session_warning,
+            if (session == null) R.string.end_all else R.string.end_session) {
+            perform {
+                try {
+                    if (session == null) auth.revokeAllSessions() else auth.revokeSession(session.id)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (reauth: ReauthenticationRequired) {
+                    throw reauth
+                } catch (_: Exception) {
+                    sessions = null
+                    render()
+                    ui.message(getString(R.string.end_failed))
+                    return@perform
+                }
+                if (session == null || session.current) welcome(R.string.end_ok, error = false)
+                else {
+                    readSessions()
+                    ui.message(getString(R.string.end_ok), error = false)
+                }
+            }
+        }
+    }
+
+    internal fun verify() {
+        confirm(getString(R.string.verify_delivery), R.string.verify_note, R.string.verify) {
+            perform {
+                val count = try {
+                    withContext(Dispatchers.Default) { subscriptionRecords(auth.subscription()) }
+                } catch (error: ApiFailure) {
+                    if (error.status != 503) throw error
+                    ui.message(getString(R.string.retry_delivery, error.retryInSeconds))
+                    return@perform
+                }
+                // A successful request can fill a slot. Reload the source of truth.
+                readAccount()
+                if (count > 0) ui.message(getString(R.string.records, count), error = false)
+                else ui.message(getString(R.string.no_records))
+            }
+        }
+    }
+
+    private fun perform(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        ui.loading(true)
+        scope.launch {
+            try {
+                action()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                autoChecks = 0
+                when (error) {
+                    is ReauthenticationRequired -> welcome(R.string.signed_out_remote)
+                    is LoginExpired -> welcome(R.string.expired)
+                    is LoginOutcomeUnknown -> welcome(R.string.lost_reply)
+                    else -> {
+                        if (!hasSession && auth.loginPrompt() == null) welcome()
+                        if (hasSession && account == null) ui.unavailable()
+                        val message = when {
+                            error is Offline -> getString(R.string.offline)
+                            error is RateLimited -> getString(R.string.slow_down, error.retryInSeconds)
+                            error is SessionLimitReached -> getString(R.string.cap_reached)
+                            error is ProtocolFailure -> getString(R.string.bad_reply)
+                            error is ApiFailure && error.status in listOf(404, 503) -> getString(R.string.login_unavailable)
+                            else -> getString(R.string.network_problem)
+                        }
+                        ui.message(message) // never echo exception messages or network response bodies
+                    }
+                }
+            } finally {
+                busy = false
+                ui.loading(false)
+            }
+        }
+    }
+
+    private fun syncBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (current == Page.OVERVIEW || account == null) {
+            backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            backCallback = null
+        } else if (backCallback == null) {
+            backCallback = OnBackInvokedCallback { back() }.also {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+            }
+        }
+    }
+
+    internal fun back() {
+        current = Page.OVERVIEW
+        sessions = null
+        render()
+    }
+
+    @Deprecated("Android 8–12 back navigation")
+    override fun onBackPressed() {
+        if (account != null && current != Page.OVERVIEW) back() else finish()
     }
 
     override fun onDestroy() {
         scope.cancel()
+        dialog?.dismiss()
+        if (Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
         super.onDestroy()
     }
 }

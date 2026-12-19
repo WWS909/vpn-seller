@@ -19,37 +19,58 @@ class FuraiAuth(
     private var access: String? = null
     private var accessUntil = 0L
     private var refreshNotBefore = 0L
+    private var startNotBefore = 0L
     private var pending: Pending? = null
 
     private class Pending(
         val id: String, val verifier: String, val prompt: LoginPrompt,
-        val expiresAt: Long, var nextCheckAt: Long,
+        var expiresAt: Long, var nextCheckAt: Long,
     )
 
-    suspend fun loginPrompt(): LoginPrompt? = mutex.withLock { pending?.prompt }
+    /** Remaining time survives a rotation / return from Telegram, never process death. */
+    suspend fun loginPrompt(): LoginPrompt? = mutex.withLock {
+        val attempt = pending ?: return@withLock null
+        val now = clock.elapsedMs()
+        if (now >= attempt.expiresAt) {
+            pending = null
+            return@withLock null
+        }
+        LoginPrompt(attempt.prompt.telegramUrl, attempt.prompt.verificationCode,
+            secondsUntil(attempt.expiresAt), if (now < attempt.nextCheckAt) secondsUntil(attempt.nextCheckAt) else 0)
+    }
 
     suspend fun hasSession(): Boolean = mutex.withLock {
-        withContext(Dispatchers.IO) { store.read() != null }
+        withContext(Dispatchers.IO) {
+            val current = store.read() ?: return@withContext false
+            if (current.expiresAt > clock.epochSeconds()) return@withContext true
+            clearLocal()
+            false
+        }
     }
 
     suspend fun beginLogin(deviceName: String): LoginPrompt = mutex.withLock {
         withContext(NonCancellable + Dispatchers.IO) {
+            if (clock.elapsedMs() < startNotBefore) throw RateLimited(secondsUntil(startNotBefore))
+            check(store.read() == null) { "Sign out before changing accounts" }
             pending = null
             val verifier = Pkce.verifier()
             val body = JSONObject().put("code_challenge", Pkce.challenge(verifier))
                 .put("code_challenge_method", "S256").put("installation_id", store.installationId())
                 .put("device_name", deviceName.take(64))
             val reply = api.request("POST", "/api/mobile/auth/start", body)
-            if (reply.status == 429) throw RateLimited(reply.retryAfterSeconds)
+            if (reply.status == 429) {
+                startNotBefore = clock.elapsedMs() + reply.retryAfterSeconds * 1000L
+                throw RateLimited(reply.retryAfterSeconds)
+            }
             if (reply.status != 200) throw ApiFailure(reply.status)
             try {
                 val json = reply.json()
                 val id = json.getString("login_id")
                 val code = json.getString("verification_code")
-                require(Regex("[0-9 -]{6,16}").matches(code))
+                require(Regex("[0-9]{4}[ -]?[0-9]{4}").matches(code))
                 val lifetime = json.getInt("expires_in").also { require(it in 1..600) }
                 val interval = json.getInt("interval").also { require(it in 1..30) }
-                val prompt = LoginPrompt(policy.telegram(json.getString("telegram_url"), id), code, lifetime)
+                val prompt = LoginPrompt(policy.telegram(json.getString("telegram_url"), id), code, lifetime, interval)
                 pending = Pending(id, verifier, prompt, clock.elapsedMs() + lifetime * 1000L,
                     clock.elapsedMs() + interval * 1000L)
                 prompt
@@ -59,7 +80,7 @@ class FuraiAuth(
         }
     }
 
-    /** User presses "I confirmed" after returning from Telegram. A 202 is safe to poll again. */
+    /** Manual check or foreground return from Telegram. A 202 is safe to poll again. */
     suspend fun checkLogin(): LoginCheck = mutex.withLock {
         withContext(NonCancellable + Dispatchers.IO) {
             val attempt = pending ?: throw LoginExpired()
@@ -71,6 +92,8 @@ class FuraiAuth(
             if (now < attempt.nextCheckAt) return@withContext LoginCheck.Pending(secondsUntil(attempt.nextCheckAt))
             val reply = try {
                 api.request("POST", "/api/mobile/auth/exchange", proof(attempt))
+            } catch (offline: Offline) {
+                throw offline // preflight only, no HTTP request was made
             } catch (_: Exception) {
                 // The server may already have consumed the challenge. Never repeat this exchange.
                 pending = null
@@ -78,8 +101,14 @@ class FuraiAuth(
             }
             when (reply.status) {
                 202 -> {
-                    val interval = try { reply.json().getInt("interval").coerceIn(1, 30) }
-                    catch (_: Exception) { pending = null; throw ProtocolFailure() }
+                    val interval = try {
+                        val body = reply.json()
+                        if (body.has("expires_in")) {
+                            val remaining = body.getInt("expires_in").coerceIn(0, 600)
+                            attempt.expiresAt = minOf(attempt.expiresAt, clock.elapsedMs() + remaining * 1000L)
+                        }
+                        body.getInt("interval").coerceIn(1, 30)
+                    } catch (_: Exception) { pending = null; throw ProtocolFailure() }
                     attempt.nextCheckAt = clock.elapsedMs() + interval * 1000L
                     LoginCheck.Pending(interval)
                 }
@@ -124,15 +153,25 @@ class FuraiAuth(
 
     suspend fun revokeSession(id: String) {
         require(Regex("[0-9a-f]{32}").matches(id))
-        authorizedRequest("DELETE", "/api/mobile/sessions/$id")
-        mutex.withLock {
-            withContext(Dispatchers.IO) {
-                if (store.read()?.sessionId == id) clearLocal()
-            }
+        authorizedRequest("DELETE", "/api/mobile/sessions/$id") { reply ->
+            if (!reply.json().optBoolean("ok")) throw ProtocolFailure()
+            if (store.read()?.sessionId == id) clearLocal()
         }
     }
 
-    private suspend fun authorizedRequest(method: String, path: String): ApiReply = mutex.withLock {
+    suspend fun revokeAllSessions() {
+        authorizedRequest("DELETE", "/api/mobile/sessions") { reply ->
+            if (!reply.json().optBoolean("ok")) throw ProtocolFailure()
+            pending = null
+            clearLocal()
+        }
+    }
+
+    // Keep self-revocation and local cleanup in the same non-cancellable critical
+    // section. A new Activity must never refresh a session just revoked here.
+    private suspend fun authorizedRequest(
+        method: String, path: String, onSuccess: (ApiReply) -> Unit = {},
+    ): ApiReply = mutex.withLock {
         // Complete any one-use refresh and persist its successor even if the screen is destroyed.
         withContext(NonCancellable + Dispatchers.IO) {
             val token = validAccess()
@@ -143,10 +182,10 @@ class FuraiAuth(
                 result = api.request(method, path, access = validAccess())
             }
             when (result.status) {
-                200 -> result
+                200 -> result.also(onSuccess)
                 401, 403 -> { clearLocal(); throw ReauthenticationRequired() }
                 429 -> throw RateLimited(result.retryAfterSeconds)
-                else -> throw ApiFailure(result.status) // e.g. 503: keep session and previous VPN config
+                else -> throw ApiFailure(result.status, result.retryAfterSeconds)
             }
         }
     }
@@ -180,6 +219,8 @@ class FuraiAuth(
         }
         val reply = try {
             api.request("POST", "/api/mobile/auth/refresh", JSONObject().put("refresh_token", old.token))
+        } catch (offline: Offline) {
+            throw offline // no request left this phone; the credential is still unused
         } catch (_: Exception) {
             clearLocal()
             throw ReauthenticationRequired() // server outcome unknown; reusing old refresh would revoke family

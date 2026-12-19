@@ -735,6 +735,12 @@ button.row:active{opacity:.6}
 .row .ch{color:var(--txt-3);flex:none;opacity:.65}
 .row .t .awaiting-order{color:var(--accent)}
 .row .device-name{border:0;background:none;text-align:start;padding:4px 0;color:inherit;font:inherit;min-height:44px;cursor:pointer}
+.device-name b,.me b,.me .av+span{overflow-wrap:anywhere;min-width:0}
+#s-devs .row .x{min-width:44px;min-height:44px}
+#devFilter{margin:0 0 10px}
+#devFilter input{flex:1;min-width:0}
+#devFilter button{width:38px;height:44px;display:grid;place-items:center;color:var(--txt-2)}
+#devNoMatch{padding:18px 0;color:var(--txt-2);text-align:center;font-size:14px}
 .row .x{color:var(--txt-3);padding:6px;flex:none}
 
 /* ------------------------------ icons ------------------------------ */
@@ -3395,9 +3401,57 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .setup-state{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:13px;border-radius:var(--r-m);background:rgba(var(--sig-rgb),.07);color:var(--sig-txt)}
 .setup-state>svg{flex:none}
 .setup-state p{margin:0;line-height:1.4;color:var(--txt-2);font-size:13px}
-.setup-state button{min-height:34px;margin-bottom:-6px}
-.setup-state p[data-waiting="0"]+button{display:none}
+.setup-state button{min-height:44px;margin-bottom:-9px}
+.setup-state button:disabled{opacity:.6}
 .setup-state:has([data-waiting="0"]){color:var(--ok)}
+.setup-state p[data-waiting="0"]{color:var(--ok)}
+.setup-state p{overflow-wrap:anywhere}
+.setup-state>div{min-width:0;flex:1}
+.setup-state .setup-result{font-weight:600}
+.setup-state .setup-result+span{display:block;color:var(--txt-2);margin-top:4px}
+.setup-state .setup-retry{color:var(--bad)}
+.import-privacy{font-size:12.5px;color:var(--txt-2);margin:10px 0 14px;line-height:1.45}
+#connBody .app-pick .chip{min-height:42px}
+#connBody .steps .btn{min-height:44px;white-space:normal}
+#connBody .steps li{overflow-wrap:anywhere}
+#connBody .steps{margin-top:16px}
+#connBody .code{font-size:13px;line-height:1.45}
+#connBody summary{color:var(--sig-txt);cursor:pointer;padding:12px 0;font-size:14px}
+#qrBox svg{max-width:100%;height:auto}
+
+/* App sessions are separate from the devices counted against the VPN plan. */
+.session-bar,.session-line,.session-menu{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.session-bar{margin:6px 0 8px;color:var(--txt-2);font-size:13px;flex-wrap:wrap}
+.session-bar b{font-weight:600;color:var(--txt)}
+.session-bar button,.session-back,.session-revoke{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;color:var(--sig-txt);font-size:14px;font-weight:600}
+.session-back{margin:-10px 0 6px}
+.session-back svg{transform:rotate(180deg)}
+.session-entry .t span{white-space:normal}
+#sessionStatus{font-size:13.5px;line-height:1.5;color:var(--txt-2);overflow-wrap:anywhere}
+#sessionStatus:not(:empty){padding:12px 0}
+#sessionStatus.problem{color:var(--bad)}
+.session-card{border:1px solid var(--line);border-radius:var(--r-m);margin-bottom:10px;padding:14px;
+  background:var(--ground);overflow-wrap:anywhere;text-align:left}
+.session-card .session-line{justify-content:flex-start;margin-bottom:12px}
+.session-line .session-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;
+  border-radius:var(--r-s);color:var(--sig-txt);background:rgba(var(--sig-rgb),.12)}
+.session-line b{font-size:15px;font-weight:600;display:block}
+.session-line small{color:var(--txt-2);font-size:12.5px;display:block;margin-top:2px}
+.session-card dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;font-size:13px}
+.session-card dt{color:var(--txt-2)}
+.session-card dd{text-align:right;font-variant-numeric:tabular-nums}
+.session-menu{border-top:1px solid var(--line);margin:12px 0 -8px;flex-wrap:wrap;gap:0 8px}
+.session-menu>span{font-size:12.5px;color:var(--txt-2)}
+.session-revoke{color:var(--bad);margin-left:auto}
+.session-card .session-note{font-size:14px;color:var(--txt-2);line-height:1.55;margin:12px 0}
+#sessionPanel .btn{white-space:normal;min-height:46px;overflow-wrap:anywhere}
+#sessionPanel .session-danger{color:var(--bad);border:1px solid currentColor;background:transparent}
+#sessionPanel button:disabled{pointer-events:none;opacity:.55}
+.session-foot{display:flex;align-items:flex-start;gap:9px;margin:16px 0 4px;font-size:12.5px;line-height:1.5;color:var(--txt-2)}
+.session-foot svg{flex:none;margin-top:1px}
+#sessionPanel .empty{padding:25px 10px}
+.session-card:focus-within{border-color:var(--sig-txt)}
 .os-pick{margin-bottom:16px}
 .os-pick>span{display:block;font-size:13px;color:var(--txt-2);margin:0 0 8px}
 .os-pick .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -4739,6 +4793,14 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 
     <div class="sec">
       <h3 data-t="connected"></h3>
+      <div class="search" id="devFilter" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="text" id="devQ" data-aria="findDevice" autocomplete="off" oninput="filterDevices()">
+        <button id="devClear" data-aria="locClear" onclick="$('devQ').value='';filterDevices();$('devQ').focus()">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <p id="devNoMatch" role="status" hidden data-t="deviceNotFound"></p>
       <div id="devList"></div>
     </div>
 
@@ -4749,6 +4811,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 
     <div class="sec">
       <div class="rows">
+        <div id="deviceSessions" hidden></div>
         <button class="row" onclick="sheetConnect()">
           <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-qr"/></svg></span>
           <span class="t"><b data-t="connectDevice"></b><span data-t="connectNote"></span></span>
@@ -4777,7 +4840,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 
 <nav class="nav" id="nav"></nav>
 <div class="veil" id="veil" onclick="closeSheet()"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1" inert></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="done" role="status" hidden onclick="doneHide()"></div>
 
@@ -4789,6 +4852,30 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 const I18N = {
 ru: {
   refresh:"Обновить", profile:"Профиль", close:"Закрыть",
+  findDevice:"Название, система или приложение", deviceNotFound:"Устройство не найдено",
+  appSessions:"Сеансы Android", sessionHint:"Проверить входы в приложение и выйти с чужого телефона",
+  sessionIntro:"Здесь видны входы в профиль. Вход сам по себе не занимает место в тарифе.",
+  activeSessions:"Активные сеансы", sessionStarted:"Вход", sessionLast:"Активность", sessionUntil:"Истекает",
+  sessionLinked:"Есть в устройствах", sessionRemoved:"Устройство удалено", sessionUnlinked:"Без устройства в списке",
+  noSessions:"Нет активных сеансов", noSessionsNote:"После входа на Android здесь появятся название телефона и время активности.",
+  sessionPending:"Незавершённых запросов на вход — {n}.", sessionPendingCancel:"Отменить запросы на вход",
+  sessionEnd:"Завершить", sessionEndAll:"Завершить все сеансы", sessionOneQ:"Выйти на этом устройстве?",
+  sessionAllQ:"Завершить все входы на Android?", sessionPendingQ:"Отменить все запросы на вход?",
+  sessionOneEffect:"Для доступа к профилю на этом устройстве понадобится снова войти через Telegram.",
+  sessionAllEffect:"Все приложения на Android потеряют доступ к профилю. Незавершённые запросы на вход будут отменены.",
+  sessionPendingEffect:"Завершатся все входы на Android, в том числе подтверждённые за это время. Запросы на вход придётся создать заново.",
+  sessionKeys:"Выход не освобождает место в тарифе. Если телефон потерян, сбросьте ссылку подписки, чтобы заменить ранее выданные ключи.",
+  sessionDone:"Сеанс завершён", sessionsDone:"Сеансы завершены, запросы отменены",
+  sessionLoadFail:"Список не загрузился. Повторите попытку или отправьте боту /mobile_sessions.",
+  sessionEndFail:"Не удалось подтвердить выход. Обновите список и проверьте, остался ли сеанс.",
+  sessionBack:"Назад", sessionCancel:"Отмена", sessionPreview:"В предпросмотре показаны примеры сеансов.",
+  lastImport:"Последняя выдача настроек — {when}.", importAgain:"Новых запросов пока нет. Откройте VPN-приложение и обновите подписку.",
+  importDevice:"Настройки получены на устройстве «{name}».", importRecent:"Магазин выдал настройки {when}.",
+  importNext:"Откройте VPN-приложение и нажмите «Подключить».", importSecret:"Ссылка и QR-код дают доступ к вашей подписке. Не передавайте их другим людям.",
+  showLink:"Показать ссылку вручную", diagNoSub:"Подписки пока нет.", diagGrace:"Дополнительный доступ действует до {when}.",
+  diagTgOnly:"До {when} доступен только Telegram. Продлите подписку, чтобы пользоваться VPN.",
+  diagNotImported:"Магазин ещё не получал запрос настроек. Добавьте подписку в VPN-приложение.",
+  diagRecheck:"Повторить проверку", diagDraft:"Подготовить сообщение", draftFull:"Сократите черновик, чтобы добавить диагностику.",
   doneTitle:"Доступ открыт", previewOnly:"Это предпросмотр — здесь ничего не отправляется",
   dismissBill:"Убрать старый счёт", dismissQ:"Убрать ссылку на счёт? Если уже оплатил, дождись подтверждения.", firstSetup:"Первое подключение", openClient:"Открыть {a}", imported:"Клиент получил настройки. Теперь нажми «Подключить» в VPN-приложении.", needHelp:"Не получилось", diagTitle:"Проверка подключения", diagPending:"Оплата получена, доступ ещё готовится.", diagBlocked:"Доступ ограничен. Обратись в поддержку.", diagExpired:"Срок подписки закончился.", diagTraffic:"Трафик по подписке закончился.", diagFull:"Все места заняты. Для нового устройства освободи место в разделе «Устройства».", diagOkay:"По подписке ограничений не видно.", report:"Устройство: {os}. Клиент: {app}. Настройки получены: {seen}.", sendReport:"Передать в поддержку", resumePurchase:"Продолжить покупку", pendingBill:"Открыть начатый заказ", outage:"Временно недоступна", alternate:"Можно выбрать {name}.", importHistory:"Магазин впервые выдал настройки {when}. Для нового устройства повтори шаги ниже.", home:"Главная", locations:"Локации", devices:"Устройства", subscription:"Подписка",
   afterRenewal:"Продлится до", afterPurchase:"При оплате сегодня действует до", bonusIncluded:"Учтены бонусные дни (+{n})",
@@ -4964,6 +5051,30 @@ ru: {
 },
 en: {
   refresh:"Refresh", profile:"Profile", close:"Close",
+  findDevice:"Name, operating system or app", deviceNotFound:"No matching device",
+  appSessions:"Android sessions", sessionHint:"Check sign-ins and sign out a lost phone",
+  sessionIntro:"These are sign-ins to your account. Signing in alone does not use a VPN device slot.",
+  activeSessions:"Active sessions", sessionStarted:"Signed in", sessionLast:"Last active", sessionUntil:"Expires",
+  sessionLinked:"In your devices", sessionRemoved:"Device removed", sessionUnlinked:"No matching device",
+  noSessions:"No active sessions", noSessionsNote:"Sign in on Android to see the phone name and last activity here.",
+  sessionPending:"Pending sign-in requests — {n}.", sessionPendingCancel:"Cancel sign-in requests",
+  sessionEnd:"Sign out", sessionEndAll:"Sign out all sessions", sessionOneQ:"Sign out this device?",
+  sessionAllQ:"Sign out all Android sessions?", sessionPendingQ:"Cancel all sign-in requests?",
+  sessionOneEffect:"The device will need to sign in again through Telegram to access your account.",
+  sessionAllEffect:"All Android apps will lose access to your account. Pending sign-in requests will be cancelled.",
+  sessionPendingEffect:"All Android sessions will end, including any just approved. You will need to start a new sign-in request.",
+  sessionKeys:"Signing out does not free a device slot. If your phone is lost, reset your subscription link to replace previously issued keys.",
+  sessionDone:"Session signed out", sessionsDone:"All sessions ended and pending requests cancelled",
+  sessionLoadFail:"Could not load sessions. Try again or send /mobile_sessions to the bot.",
+  sessionEndFail:"Sign-out could not be confirmed. Refresh to see if the session is still active.",
+  sessionBack:"Back", sessionCancel:"Cancel", sessionPreview:"Preview shows example sessions.",
+  lastImport:"Settings last issued on {when}.", importAgain:"No new requests yet. Open your VPN app and refresh the subscription.",
+  importDevice:"Settings delivered to “{name}”.", importRecent:"The shop supplied settings on {when}.",
+  importNext:"Open your VPN app and tap Connect.", importSecret:"The link and QR code grant access to your subscription. Keep them private.",
+  showLink:"Show link for manual entry", diagNoSub:"You do not have a subscription yet.", diagGrace:"Extended access lasts until {when}.",
+  diagTgOnly:"Only Telegram is available until {when}. Renew to restore full VPN access.",
+  diagNotImported:"No settings have been requested yet. Add the subscription to your VPN app.",
+  diagRecheck:"Check again", diagDraft:"Prepare a message", draftFull:"Shorten your draft to add diagnostics.",
   doneTitle:"Access is on", previewOnly:"This is a preview — nothing is sent from here",
   dismissBill:"Dismiss old invoice", dismissQ:"Hide this invoice? If you already paid, wait for confirmation.", firstSetup:"First connection", openClient:"Open {a}", imported:"Your client received the settings. Tap Connect in the VPN app.", needHelp:"Having trouble?", diagTitle:"Connection check", diagPending:"Payment received. Access is being prepared.", diagBlocked:"Access is restricted. Contact support.", diagExpired:"Your subscription has expired.", diagTraffic:"Your traffic allowance is used up.", diagFull:"All slots are occupied. To add a new device, free a slot under Devices.", diagOkay:"No subscription limits appear to be blocking access.", report:"Platform: {os}. Client: {app}. Settings received: {seen}.", sendReport:"Contact support with report", resumePurchase:"Continue purchase", pendingBill:"Open existing order", outage:"Temporarily unavailable", alternate:"Try {name}.", importHistory:"Settings were first delivered on {when}. Follow the steps below for a new device.", home:"Home", locations:"Locations", devices:"Devices", subscription:"Plans",
   afterRenewal:"Renewed until", afterPurchase:"If paid today, until", bonusIncluded:"Bonus days included (+{n})",
@@ -5351,11 +5462,7 @@ async function loadAll(){
     ready = true;
     $("btnSync").classList.remove("spin");
     drawAll();
-    const status = $("importState");
-    if (status?.dataset.waiting === "1" && ME?.first_import_at){
-      status.dataset.waiting = "0";
-      status.textContent = t("imported");
-    }
+    if (API.live && sheetOpen()) updateImportState();
     if (fromShapes){                       // the content takes the place of its shapes
       document.body.classList.add("resolve");
       setTimeout(() => document.body.classList.remove("resolve"), 900);
@@ -5389,8 +5496,15 @@ async function syncNow(){
    with the code filled in; the person still confirms. */
 function openStartParam(){
   const url = new URLSearchParams(location.search);
-  // From a warm-up message ("Get the discount"): straight to the plans.
-  if (url.get("go") === "sub" && ME) setTimeout(() => go("sub"), 50);
+  // A bot button can navigate, never submit a purchase, send a message or issue keys.
+  if (ME && !ME.gate && !PREVIEW && !url.has("gift")){
+    switch (url.get("go")){
+      case "sub": go("sub"); break;
+      case "devs": go("devs"); break;
+      case "connect": go("devs"); sheetConnect(); break;
+      case "support": sheetSupport(); break;
+    }
+  }
   const raw = (url.get("gift") || (START.startsWith("gift") ? START.slice(4) : ""))
     .toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (raw.length !== 8 || !ME) return;
@@ -5795,6 +5909,7 @@ function paidPlans(gift=false){
 }
 function onBack(){
   if ($("windScreen").open){closeWind();return;}
+  if (sheetOpen() && onSheetBack){ onSheetBack(); return; }
   if (sheetOpen()){ closeSheet(); return; }
   if (tab !== "home") go("home");
 }
@@ -5814,7 +5929,7 @@ function applySafeArea(){
 }
 
 /* ============================ sheet ============================ */
-let lastFocus = null, onSheetClose = null;
+let lastFocus = null, onSheetClose = null, onSheetBack = null;
 let freshTimer = null;
 function openSheet(html, conversation = false){
   if ($("windScreen").open)closeWind();
@@ -5827,12 +5942,19 @@ function openSheet(html, conversation = false){
   }
   if (onSheetClose) onSheetClose();
   onSheetClose = null;
+  onSheetBack = null;
+  sh.inert = false;
   sh.classList.toggle("conversation", conversation);
   sh.classList.remove("compact");
   if (conversation) sh.setAttribute("aria-labelledby","chatTitle");
   else sh.removeAttribute("aria-labelledby");
   sh.innerHTML = '<div class="grab"></div>' +
     `<button class="sheet-x" onclick="closeSheet()" aria-label="${t("close")}">${svg("i-close", 17)}</button>` + html;
+  const title = sh.querySelector("h3");
+  if (title){
+    if (!title.id) title.id = "sheetTitle";
+    sh.setAttribute("aria-labelledby", title.id);
+  }
   sh.classList.add("on");
   $("veil").classList.add("on");
   document.body.style.overflow = "hidden";
@@ -5843,6 +5965,8 @@ function openSheet(html, conversation = false){
   (first || sh).focus({ preventScroll:true });
 }
 function closeSheet(){
+  onSheetBack = null;
+  $("sheet").inert = true;
   $("sheet").classList.remove("on");
   $("veil").classList.remove("on");
   document.body.style.overflow = "";
@@ -5855,7 +5979,7 @@ function closeSheet(){
 document.addEventListener("keydown", e => {
   const sh = $("sheet");
   if (!sh.classList.contains("on")) return;
-  if (e.key === "Escape"){ e.preventDefault(); closeSheet(); return; }
+  if (e.key === "Escape"){ e.preventDefault(); onBack(); return; }
   if (e.key !== "Tab") return;
   const f = [...sh.querySelectorAll('a[href],button,input,textarea,select,[tabindex]:not([tabindex="-1"])')]
     .filter(el => !el.disabled && el.offsetParent !== null);
@@ -6998,6 +7122,14 @@ function loadHtml(l){
 
 /* ============================ devices ============================ */
 function deviceName(d){ return d.nickname || d.model || d.app || t("deviceX"); }
+function filterDevices(){
+  const q = $("devQ").value.trim().toLowerCase();
+  $("devClear").hidden = !$("devQ").value;
+  const matches = new Set((ME?.devices || []).filter(d =>
+    [d.nickname,d.model,d.os,d.os_version,d.app].join(" ").toLowerCase().includes(q)).map(d => String(d.id)));
+  $("devList").querySelectorAll("[data-dev]").forEach(el => { el.hidden = !matches.has(el.dataset.dev); });
+  $("devNoMatch").hidden = !q || matches.size > 0;
+}
 function editDevice(id){
   const device = [...ME.devices, ...(ME.removed_devices || [])].find(d => d.id === id);
   if (!device) return;
@@ -7026,6 +7158,8 @@ function editDevice(id){
 function drawDevs(){
   const has = ME && ME.has_subscription;
   const devs = ME ? ME.devices : [];
+  $("deviceSessions").hidden = !ME;
+  $("deviceSessions").innerHTML = ME ? sessionEntry(false) : "";
   $("devUsed").textContent = has ? devs.length : "—";
   if (has) showNum("devUsed", $("devUsed"), devs.length, v => String(v));
   const known = SEEN.devIds, now = new Set(devs.map(d => d.id));
@@ -7047,6 +7181,10 @@ function drawDevs(){
     : `<div class="empty">${svg("i-dev", 26)}
         <b>${esc(has ? t("nothingYet") : t("subNone"))}</b>
         <span>${esc(has ? t("nothingYetNote") : t("subNoneNote"))}</span></div>`;
+  $("devFilter").hidden = devs.length < 4;
+  $("devQ").placeholder = t("findDevice");
+  if ($("devFilter").hidden) $("devQ").value = "";
+  filterDevices();
   const gone = (ME && ME.removed_devices) || [];
   $("devRemovedSec").hidden = !(has && gone.length);
   $("devRemoved").innerHTML = gone.map(d => `<div class="row" data-dev="${Number(d.id)}">
@@ -7934,6 +8072,140 @@ async function sendReview(){
 }
 
 /* ============================ profile ============================ */
+function sessionEntry(fromProfile){
+  return `<button class="row session-entry" onclick="sheetSessions(${fromProfile})">
+    <span class="ic">${svg("i-shield",19)}</span>
+    <span class="t"><b>${esc(t("appSessions"))}</b><span>${esc(t("sessionHint"))}</span></span>
+    ${svg("i-chev",15,'class="ch"')}</button>`;
+}
+
+function sheetSessions(fromProfile){
+  if (!ME) return;
+  const owner = ME.tg_id, path = "/api/app/mobile/sessions";
+  openSheet(`${fromProfile ? `<button class="session-back" id="sessionBack">${svg("i-chev",15)}${esc(t("profile"))}</button>` : ""}
+    <h3>${esc(t("appSessions"))}</h3><p class="lead">${esc(t("sessionIntro"))}</p>
+    <div id="sessionPanel">
+      <div class="session-bar"><b id="sessionCount"></b>
+        <button id="sessionRefresh">${svg("i-ref",16)}${esc(t("refresh"))}</button></div>
+      <p id="sessionStatus" role="status"></p>
+      <div id="sessionList"></div>
+      <p class="session-foot">${svg("i-shield",16)}<span>${esc(t("sessionKeys"))}</span></p>
+    </div>`);
+  const panel = $("sessionPanel"), list = $("sessionList"), refresh = $("sessionRefresh");
+  const status = $("sessionStatus"), count = $("sessionCount");
+  let closed = false, busy = false, entries = [], pending = 0;
+  const active = () => !closed && panel.isConnected && sheetOpen() && owner === ME?.tg_id;
+  const back = () => fromProfile ? sheetProfile() : closeSheet();
+  if (fromProfile) $("sessionBack").onclick = back;
+  onSheetClose = () => { closed = true; panel.replaceChildren(); };
+  onSheetBack = back;
+  function message(text, failed = false){
+    status.textContent = text;
+    status.classList.toggle("problem", failed);
+  }
+  function loading(value){
+    busy = value;
+    refresh.disabled = value;
+    list.setAttribute("aria-busy",String(value));
+    list.querySelectorAll("button").forEach(btn => btn.disabled = value || PREVIEW);
+  }
+  function cardHeader(entry){
+    const device = [...ME.devices,...(ME.removed_devices || [])].find(d => d.id === entry.device_id);
+    return `<div class="session-line"><span class="session-icon">${svg("i-phone",22)}</span>
+      <div><b>${esc(device?.nickname || entry.device_name)}</b>
+      ${device?.nickname ? `<small>${esc(entry.device_name)}</small>` : ""}</div></div>`;
+  }
+  function render(){
+    onSheetBack = back;
+    message(PREVIEW ? t("sessionPreview") : pending ? t("sessionPending",{n:pending}) : "");
+    list.innerHTML = entries.map((entry,i) => {
+      const linked = ME.devices.some(d => d.id === entry.device_id);
+      const removed = ME.removed_devices?.some(d => d.id === entry.device_id);
+      return `<article class="session-card">
+        ${cardHeader(entry)}
+        <dl>${[["sessionStarted",entry.created_at],["sessionLast",entry.last_used_at],["sessionUntil",entry.expires_at]]
+          .map(([key,ts]) => `<dt>${esc(t(key))}</dt><dd>${ts ? esc(fmtTime(ts)) : "—"}</dd>`).join("")}</dl>
+        <div class="session-menu"><span>${esc(t(linked ? "sessionLinked" : removed ? "sessionRemoved" : "sessionUnlinked"))}</span>
+          <button class="session-revoke" data-entry="${i}" aria-label="${esc(t("sessionEnd")+" · "+entry.device_name)}">${esc(t("sessionEnd"))}</button></div>
+      </article>`;
+    }).join("") || `<div class="empty">${svg("i-shield",28)}<b>${esc(t("noSessions"))}</b><span>${esc(t("noSessionsNote"))}</span></div>`;
+    if (entries.length > 1 || pending){
+      list.insertAdjacentHTML("beforeend", `<button class="btn wide session-danger" id="sessionRevokeAll">${esc(t(entries.length ? "sessionEndAll" : "sessionPendingCancel"))}</button>`);
+      $("sessionRevokeAll").onclick = () => ask(null);
+    }
+    list.querySelectorAll("[data-entry]").forEach(btn => btn.onclick = () => ask(entries[Number(btn.dataset.entry)]));
+  }
+  function ask(entry){
+    if (!active() || busy || PREVIEW) return;
+    const index = entries.indexOf(entry);
+    const cancel = () => {
+      if (busy) return;
+      render();
+      (index < 0 ? $("sessionRevokeAll") : list.querySelector(`[data-entry="${index}"]`))?.focus();
+    };
+    onSheetBack = cancel;
+    message("");
+    list.innerHTML = `<div class="session-card">
+      ${entry ? cardHeader(entry) : ""}
+      <b>${esc(t(entry ? "sessionOneQ" : entries.length ? "sessionAllQ" : "sessionPendingQ"))}</b>
+      <p class="session-note">${esc(t(entry ? "sessionOneEffect" : entries.length ? "sessionAllEffect" : "sessionPendingEffect"))}</p>
+      <button class="btn wide gho" id="sessionCancel">${esc(t("sessionCancel"))}</button>
+      <button class="btn wide session-danger" id="sessionConfirm">${esc(t(entry ? "sessionEnd" : entries.length ? "sessionEndAll" : "sessionPendingCancel"))}</button>
+    </div>`;
+    $("sessionCancel").onclick = cancel;
+    $("sessionConfirm").onclick = async () => {
+      if (!active() || busy || PREVIEW) return;
+      loading(true);
+      message(t("sec"));
+      try {
+        const result = await API.call(path + (entry ? "/" + entry.id : ""), {method:"DELETE"});
+        if (result.ok !== true) throw new Error();
+        if (!active()) return;
+        toast(t(entry ? "sessionDone" : "sessionsDone"));
+        busy = false;
+        await load();
+      } catch {
+        if (!active()) return;
+        // A lost response may already have revoked the session. Re-read before retrying.
+        unavailable("sessionEndFail");
+      }
+    };
+    $("sessionCancel").focus();
+  }
+  function unavailable(key){
+    list.replaceChildren();
+    count.textContent = "";
+    onSheetBack = back;
+    message(t(key),true);
+    loading(false);
+    refresh.focus();
+  }
+  async function load(){
+    if (!active() || busy) return;
+    onSheetBack = back;
+    loading(true);
+    count.textContent = "";
+    message(t("sec"));
+    list.replaceChildren();
+    try {
+      const now = Math.floor(Date.now()/1000);
+      const result = PREVIEW ? {sessions:[{id:"0".repeat(32),device_name:"FURAI Android · Pixel",
+        created_at:now-86400,last_used_at:now-60,expires_at:now+29*86400}]} : await API.call(path);
+      if (!active()) return;
+      if (!Array.isArray(result.sessions) || result.sessions.some(s => !/^[0-9a-f]{32}$/.test(s?.id))) throw new Error();
+      entries = result.sessions;
+      pending = Number(result.pending_count) || 0;
+      count.textContent = t("activeSessions") + " · " + entries.length + (result.max_sessions ? " / " + result.max_sessions : "");
+      render();
+      loading(false);
+    } catch {
+      if (active()) unavailable("sessionLoadFail");
+    }
+  }
+  refresh.onclick = load;
+  load();
+}
+
 function sheetProfile(){
   const u = (!PREVIEW && tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = (ME && ME.first_name) || u.first_name || t("yourProfile");
@@ -7953,6 +8225,7 @@ function sheetProfile(){
         <span class="ic">${svg("i-copy")}</span>
         <span class="t"><b>${esc(t("yourId"))}</b><span>${esc(t("forSupport"))}</span></span>
         <span class="v">${esc(String(id || "—"))}</span></button>
+      ${ME ? sessionEntry(true) : ""}
       <button class="row" onclick="sheetHistory()">
         <span class="ic">${svg("i-list")}</span>
         <span class="t"><b>${esc(t("history"))}</b><span>${esc(historyCount
@@ -8351,7 +8624,15 @@ function sheetSupport(report = ""){
       </div>`, true);
     const field = $("chatIn"), viewport = window.visualViewport || window;
     field.dataset.key = key;
-    field.value = report || readDraft(key);
+    const draft = readDraft(key);
+    field.value = draft;
+    if (report && !draft.includes(report)){
+      const combined = draft ? draft + "\n\n" + report : report;
+      if (combined.length <= field.maxLength){
+        field.value = combined;
+        rememberDraft(key, combined);
+      } else toast(t("draftFull"), "bad");
+    }
     field.oninput = () => { rememberDraft(key, field.value); sizeChat(); };
     field.onkeydown = e => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); sendSupport(); }
@@ -8549,27 +8830,64 @@ function detectOs(){
 }
 let setupOs = null;
 function connectionHelp(){
+  if (!ME) return;
   const checks = [], actions = [];
-  const add = (message, label, action) => {
-    checks.push(t(message));
+  const add = (message, label, action, vars) => {
+    checks.push(t(message,vars));
     if (label) actions.push(`<button class="btn gho wide" onclick="${action}">${esc(t(label))}</button>`);
   };
-  if (ME.subscription_preparing) add(ME.gift_preparing ? "giftPreparing" : "diagPending");
-  else if (ME.blocked) add("diagBlocked");
-  else if (!ME.has_subscription && !ME.grace_until && !ME.tg_only_until) add("diagExpired","renew","closeSheet();go('sub')");
+  const plans = "closeSheet();go('sub')", canBuy = !CFG?.emergency?.stop_sales && !ME.vip;
+  if (ME.blocked) add("diagBlocked");
+  else if (ME.subscription_preparing) add(ME.gift_preparing ? "giftPreparing" : "diagPending");
+  else if (ME.tg_only_until) add("diagTgOnly",canBuy && "renew",plans,{when:fmtTime(ME.tg_only_until)});
+  else if (!ME.has_subscription && !ME.grace_until)
+    add(ME.expires_at ? "diagExpired" : "diagNoSub",canBuy && (ME.expires_at ? "renew" : "chooseSub"),plans);
   else {
+    if (ME.grace_until) add("diagGrace",canBuy && "renew",plans,{when:fmtTime(ME.grace_until)});
     if (ME.traffic_blocked || (ME.traffic_limit > 0 && ME.traffic_used >= ME.traffic_limit))
-      add("diagTraffic", CFG.traffic_packs?.length ? "traffic" : null, "sheetTraffic()");
+      add("diagTraffic", canBuy && ME.has_subscription && CFG?.traffic_packs?.length ? "traffic" : null, "sheetTraffic()");
+    else if (!ME.first_import_at && ME.sub_url) add("diagNotImported","connectDevice","sheetConnect()");
     if (ME.device_limit > 0 && ME.devices.length >= ME.device_limit)
       add("diagFull","devices","closeSheet();go('devs')");
   }
   if (!checks.length) add("diagOkay");
   const os = setupOs || detectOs();
-  const report = t("diagTitle") + "\n" + checks.join("\n") + "\n" + t("report", {
-    os:OS_NAME[os], app:pickedApp(os).name, seen:ME.first_import_at ? fmtTime(ME.first_import_at) : "—"});
-  openSheet(`<h3>${esc(t("diagTitle"))}</h3><div class="lead">${checks.map(c => `<p>${esc(c)}</p>`).join("")}</div>
-    ${actions.join("")}<button class="btn pri wide" id="sendConnectionReport">${esc(t("sendReport"))}</button>`);
+  const seen = lastImport();
+  const details = t("report", {os:OS_NAME[os], app:pickedApp(os).name, seen:seen ? fmtTime(seen) : "—"});
+  const report = [t("diagTitle"),...checks,details].join("\n");
+  openSheet(`<h3>${esc(t("diagTitle"))}</h3>
+    <div class="setup-state">${svg("i-shield",20)}<div>${checks.map(c => `<p>${esc(c)}</p>`).join("")}</div></div>
+    <p class="lead">${esc(details)}</p>
+    ${actions.join("")}
+    <button class="btn pri wide" id="sendConnectionReport">${esc(t(CFG?.support_chat ? "diagDraft" : "writeSupport"))}</button>
+    <button class="btn gho wide" id="diagRecheck">${svg("i-ref",16)} ${esc(t("diagRecheck"))}</button>`);
   $("sendConnectionReport").onclick = () => sheetSupport(report);
+  $("diagRecheck").onclick = async function(){
+    this.disabled = true;
+    if (!PREVIEW) await reload();
+    if (!this.isConnected || !sheetOpen()) return;
+    this.disabled = false;
+    if (API.live || PREVIEW) connectionHelp();
+    else toast(t("checkFailed"),"bad");
+  };
+}
+
+// A previous import is history, not proof that this setup attempt worked.
+// Compare server timestamps only. A client without HWID has no matching row.
+const lastImport = () => ME?.last_settings_at || ME?.first_import_at || 0;
+function updateImportState(checked=false){
+  const state = $("importState");
+  if (!state || !ME || !sheetOpen()) return;
+  const stamp = lastImport();
+  if (stamp > Number(state.dataset.since)){
+    const matches = ME.devices.filter(d => d.last_import_at === stamp);
+    const received = matches.length === 1 ? t("importDevice",{name:deviceName(matches[0])})
+      : t("importRecent",{when:fmtTime(stamp)});
+    state.dataset.waiting = "0";
+    state.innerHTML = `<b class="setup-result">${esc(received)}</b><span>${esc(t("importNext"))}</span>`;
+  } else if (checked){
+    state.textContent = t(stamp ? "importAgain" : "importNotYet");
+  }
 }
 async function checkImport(button){
   if (button.disabled) return;
@@ -8578,16 +8896,19 @@ async function checkImport(button){
   button.textContent = t("sec");
   try {
     if (!PREVIEW) await reload();
-    if (!button.isConnected || !sheetOpen() || ME?.first_import_at) return;
-    const waiting = PREVIEW || API.live;
-    $("importState").textContent = t(waiting ? "importNotYet" : "checkFailed");
-    toast(t(waiting ? "importNotYet" : "checkFailed"),waiting ? "" : "bad");
+    if (!button.isConnected || !sheetOpen()) return;
+    if (!PREVIEW && !API.live){ toast(t("checkFailed"),"bad"); return; }
+    updateImportState(true);
   } finally {
     button.disabled = false;
     button.innerHTML = label;
   }
 }
 function sheetConnect(){
+  if (ME?.blocked || ME?.traffic_blocked || (ME?.subscription_preparing && !ME.has_subscription)){
+    connectionHelp();
+    return;
+  }
   if (!ME || !ME.sub_url || !(ME.has_subscription || ME.grace_until || ME.tg_only_until)){
     openSheet(`<h3>${esc(t("connT"))}<i>.</i></h3>
       <p class="lead">${esc(t("noLinkYet"))}</p>
@@ -8595,20 +8916,25 @@ function sheetConnect(){
       <button class="btn pri wide" onclick="closeSheet();go('sub')">${esc(t("chooseSub"))}</button>`);
     return;
   }
-  openSheet(`<h3>${esc(t(ME.first_import_at ? "connT" : "firstSetup"))}<i>.</i></h3>
-    <div class="setup-state">${svg("i-down",19)}<div><p id="importState" role="status" data-waiting="${ME.first_import_at ? "0" : "1"}">${ME.first_import_at ? esc(t("importHistory", {when:fmtTime(ME.first_import_at)})) : esc(t("importNotYet"))}</p>
+  const stamp = lastImport();
+  openSheet(`<h3>${esc(t(stamp ? "connT" : "firstSetup"))}<i>.</i></h3>
+    <div class="setup-state">${svg("i-down",19)}<div><p id="importState" role="status" data-since="${Number(stamp)}" data-waiting="1">${stamp ? esc(t("lastImport", {when:fmtTime(stamp)})) : esc(t("importNotYet"))}</p>
       <button id="checkImport" onclick="checkImport(this)">${svg("i-ref",15)} ${esc(t("checkSettings"))}</button></div></div>
     <div class="chips seg" style="margin-bottom:16px">
       <button class="chip on" id="cnPhone" onclick="connTab('phone')">${esc(t("phonePc"))}</button>
       <button class="chip" id="cnTv" onclick="connTab('tv')">${esc(t("tv"))}</button>
     </div>
     <div id="connBody"></div>
+    <p class="import-privacy">${esc(t("importSecret"))}</p>
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
-    <button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>`);
+    ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
+  onSheetClose = () => $("connBody")?.replaceChildren();
   connTab("phone");
 }
 function connTab(which){
   const ph = $("cnPhone"), tv = $("cnTv");
+  if (ph) ph.setAttribute("aria-pressed",String(which==="phone"));
+  if (tv) tv.setAttribute("aria-pressed",String(which==="tv"));
   if (ph) ph.classList.toggle("on", which === "phone");
   if (tv) tv.classList.toggle("on", which === "tv");
   tap("select");
@@ -8628,7 +8954,7 @@ function connTab(which){
     }
     box.innerHTML = systems + `
       ${list.length > 1 ? `<div class="app-pick"><span>${esc(t("appPick"))}</span><div class="chips">
-        ${list.map(x => `<button class="chip ${x.id === a.id ? "on" : ""}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
+        ${list.map(x => `<button class="chip ${x.id === a.id ? "on" : ""}" aria-pressed="${x.id === a.id}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
       </div></div>` : ""}
       <ol class="steps">
         <li><b>${esc(t("step1", { a:a.name }))}</b><span>${esc(t("step1n"))}</span>
@@ -8642,7 +8968,7 @@ function connTab(which){
     box.innerHTML = `
       <p class="lead">${esc(t("tvLead"))}</p>
       <div id="qrBox" style="display:grid;place-items:center;padding:14px 0"></div>
-      <div class="code">${esc(ME.sub_url)}</div>
+      <details><summary>${esc(t("showLink"))}</summary><div class="code">${esc(ME.sub_url)}</div></details>
       <button class="btn pri wide" style="margin-top:12px" onclick="copyText(ME.sub_url,'${jsq(t("linkCopied"))}')">${esc(t("copyLink"))}</button>
       <p style="color:var(--txt-3);font-size:12.5px;margin-top:10px">${esc(t("tvNote"))}</p>`;
     renderQr();
@@ -8672,11 +8998,13 @@ function pickApp(id){
 }
 function importSub(){
   if (!ME || !ME.sub_url) return;
-  const link = appLink(pickedApp(setupOs || detectOs()), ME.sub_url);
-  // Telegram opens only http(s) links: the app link goes through the shop's
-  // /open page, which hands it to the phone. Outside Telegram — directly.
-  if (tg && tg.openLink && tg.initData) tg.openLink(location.origin + "/open?to=" + encodeURIComponent(link), { try_instant_view:false });
-  else window.location.href = link;
+  const client = pickedApp(setupOs || detectOs());
+  if (tg && tg.openLink && tg.initData){
+    // Keep the subscription token out of HTTP requests to the handoff page.
+    const token = ME.sub_url.split("/").pop();
+    tg.openLink(location.origin + "/open?client=" + encodeURIComponent(client.id) + "#" + encodeURIComponent(token),
+      { try_instant_view:false });
+  } else window.location.href = appLink(client, ME.sub_url);
   toast(t("opening"));
 }
 function resetLink(){
@@ -8800,7 +9128,7 @@ window.addEventListener("focus", backAgain);
 setInterval(() => {
   if (document.visibilityState !== "visible" || loading || PREVIEW || !ME) return;
   if (sheetOpen()){
-    if ($("importState") && !ME.first_import_at) loadAll();
+    if ($("importState")?.dataset.waiting === "1") loadAll();
     return;
   }
   if (ME.active && !ME.subscription_preparing) return;

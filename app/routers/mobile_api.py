@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from .. import access, mobile_auth, notify
 from ..auth import client_ip, tg_user
 from ..db import get_db
-from .app_api import current_user, profile_out
+from ..models import Device, now
+from .app_api import current_user, location_cards, profile_out
 
 
 class PrivateRoute(APIRoute):
@@ -120,6 +121,17 @@ def me(who: mobile_auth.Principal = Depends(principal), db: Session = Depends(ge
     # Never export the permanent /sub/<token> capability from a revocable session.
     result.pop("sub_url", None)
     result["subscription_path"] = "/api/mobile/subscription"
+    result["bot_username"] = notify.cached_username()
+    # Use the same pool and availability rules as the shop. Never send the
+    # panel addresses, endpoints, HWID or another pool's suggested location.
+    ids = result["location_ids"]
+    visible = set(ids) if ids is not None else None
+    rows = [s for s in access.servers(db) if (visible is None or s.id in visible)
+            and (not s.bypass or access.bypass_left(who.user))]
+    result["locations"] = location_cards(db, rows)
+    result["server_time"] = now()
+    result["current_device_id"] = db.query(Device.id).filter_by(
+        user_id=who.user.id, hwid=who.session.device_hwid).scalar()
     return result
 
 
@@ -158,7 +170,7 @@ def revoke_all(who: mobile_auth.Principal = Depends(principal), db: Session = De
 # MOBILE_AUTH_ENABLED is switched off. It cannot issue or approve a native login.
 @recovery_router.get("/sessions")
 def recovery_sessions(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
-    return mobile_auth.sessions(db, current_user(db, tg).id)
+    return mobile_auth.recovery_sessions(db, current_user(db, tg).id)
 
 
 @recovery_router.delete("/sessions/{session_id}")

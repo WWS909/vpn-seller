@@ -136,6 +136,8 @@ VPN Seller поддерживает вход FURAI Android через подтв
 
 [Протокол, настройка, сроки сессий и Kotlin-пример](docs/android-telegram-auth.md)
 
+[Android-кабинет](examples/android-telegram-auth/README.md) показывает подписку, трафик, доступные локации и устройства. Управлять сеансами можно также в профиле Mini App. Для VPN-подключения нужен отдельный клиент.
+
 ## Панель владельца
 
 <p align="center">

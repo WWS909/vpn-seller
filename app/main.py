@@ -266,25 +266,53 @@ font:16px/1.45 system-ui,-apple-system,sans-serif;text-align:center;padding:24px
 a.b{{display:inline-block;margin-top:18px;padding:15px 26px;border-radius:14px;background:#3b82f6;color:#fff;
 text-decoration:none;font-weight:600}}p{{color:#9aa0ab;max-width:320px;margin:10px auto 0}}
 h1{{font-size:20px;margin:0}}</style></head><body><div><h1>{title}</h1><p>{note}</p>
-<a class="b" id="go" href="{href}">{button}</a></div>
-<script>setTimeout(function(){{location.href={js};}},150);</script></body></html>"""
+<a class="b" id="go" {attrs}>{button}</a></div>
+<script>{script}</script></body></html>"""
+
+
+# A fragment stays in the browser. Build only a configured scheme and the
+# shop's own subscription URL, and remove the token from browser history.
+_OPEN_FRAGMENT = r"""
+const go = document.getElementById("go"), token = location.hash.slice(1);
+history.replaceState(null, "", location.pathname + location.search);
+if (/^[a-zA-Z0-9_-]{1,64}$/.test(token)) {
+    const url = go.dataset.base + token;
+    const parts = {url, enc:encodeURIComponent(url), name:encodeURIComponent(go.dataset.brand)};
+    go.href = go.dataset.template.replace(/\{(enc|url|name)\}/g, (_, key) => parts[key]);
+    setTimeout(() => { location.href = go.href; }, 150);
+} else {
+    document.querySelector("h1").textContent = go.dataset.error;
+    document.querySelector("p").remove();
+    go.remove();
+}
+"""
 
 
 @app.get("/open", include_in_schema=False)
-def open_app(request: Request, to: str = ""):
-    scheme = to.split("://", 1)[0].lower() if "://" in to else ""
-    if scheme not in clients.SCHEMES or len(to) > 2048 or any(c in to for c in "\r\n<>\"'"):
-        return Response("not found", status_code=404, media_type="text/plain")
+def open_app(request: Request, to: str = "", client: str = "", db: Session = Depends(get_db)):
     ru = request.headers.get("accept-language", "").lower().startswith(("ru", "uk", "be", "kk"))
+    scheme = to.split("://", 1)[0].lower() if "://" in to else ""
+    if client in clients.APPS and not to:
+        data = {"template": clients.APPS[client]["link"], "base": env.public_url + "/sub/",
+                "brand": theme.app_name(db),
+                "error": "Повторите подключение из магазина" if ru else "Retry setup from the shop"}
+        attrs = " ".join(f'data-{k}="{html.escape(v, quote=True)}"' for k, v in data.items())
+        script = _OPEN_FRAGMENT
+    elif not client and scheme in clients.SCHEMES and len(to) <= 2048 and not any(c in to for c in "\r\n<>\"'"):
+        # Compatibility with previously loaded Mini Apps.
+        attrs = f'href="{html.escape(to, quote=True)}"'
+        script = "setTimeout(function(){location.href=" + json.dumps(to) + ";},150);"
+    else:
+        return Response("not found", status_code=404, media_type="text/plain")
     body = _OPEN_PAGE.format(
         lang="ru" if ru else "en",
         title="Открываем приложение…" if ru else "Opening the app…",
         note=("Если ничего не произошло — нажмите кнопку. Приложение должно быть установлено."
               if ru else "If nothing happened, tap the button. The app has to be installed."),
         button="Открыть" if ru else "Open",
-        href=html.escape(to, quote=True), js=json.dumps(to))
+        attrs=attrs, script=script)
     return Response(body, media_type="text/html; charset=utf-8", headers={
-        "Cache-Control": "no-store",
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"})
 
 

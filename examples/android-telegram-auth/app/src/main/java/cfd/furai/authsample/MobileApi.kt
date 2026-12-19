@@ -22,7 +22,10 @@ interface MobileApi {
 }
 
 /** No logging interceptor, HTTP cache, redirect, retry, custom CA or permissive verifier. */
-class HttpsMobileApi(private val policy: EndpointPolicy) : MobileApi {
+class HttpsMobileApi(
+    private val policy: EndpointPolicy,
+    private val hasNetwork: () -> Boolean = { true },
+) : MobileApi {
     private val client = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
@@ -35,6 +38,8 @@ class HttpsMobileApi(private val policy: EndpointPolicy) : MobileApi {
 
     override suspend fun request(method: String, path: String, json: JSONObject?, access: String?): ApiReply =
         withContext(Dispatchers.IO) {
+            // Distinguish a known-offline device from an ambiguous lost reply.
+            if (!hasNetwork()) throw Offline()
             val bytes = json?.toString()?.toByteArray(Charsets.UTF_8)
             // isOneShot also forbids OkHttp's HTTP 408/503 follow-up of consuming requests.
             val body = bytes?.let { data -> object : RequestBody() {
@@ -46,7 +51,7 @@ class HttpsMobileApi(private val policy: EndpointPolicy) : MobileApi {
             val builder = Request.Builder().url(policy.api(path))
                 .header("Accept", if (path.endsWith("/subscription")) "text/plain" else "application/json")
                 .header("Cache-Control", "no-store")
-                .header("User-Agent", "FURAI-Android-AuthPrototype/0.1")
+                .header("User-Agent", "FURAI-Android/${BuildConfig.VERSION_NAME}")
                 .method(method, body)
             if (access != null) builder.header("Authorization", "Bearer $access")
             try {

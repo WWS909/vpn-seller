@@ -522,16 +522,19 @@ def run_app(browser, base, http, adm, uid, shots):
     import base64
     links = base64.b64decode(r.text).decode().splitlines()
     check("one link carries both servers", len(links) == 2, str(len(links)))
-    from urllib.parse import parse_qs as _pq, urlsplit as _us
+    from urllib.parse import urlsplit as _us
 
     def via_open(u):
         """Inside Telegram the app link goes through the shop's /open page."""
         parts = _us(u)
-        assert parts.path == "/open", u
-        target = _pq(parts.query)["to"][0]
-        page_html = httpx.get(u, trust_env=False).text      # the page itself hands it on
-        assert target in page_html.replace("&amp;", "&"), page_html[:300]
-        return target
+        assert parts.path == "/open" and parts.query.startswith("client=")
+        assert parts.fragment == sub_url.split("/")[-1] and parts.fragment not in parts.query
+        bridge = page.context.new_page()
+        try:
+            bridge.goto(u)
+            return bridge.locator("#go").get_attribute("href")
+        finally:
+            bridge.close()
     page.click("#connBody .btn.pri")
     opened = via_open(page.evaluate("window.__opened[window.__opened.length - 1]"))
     check("“Add subscription” opens Happ with the link", opened.startswith("happ://add/" + sub_url), opened)

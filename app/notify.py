@@ -54,6 +54,11 @@ def username() -> str:
         return _me.get("username", "")
 
 
+def cached_username() -> str:
+    """Optional handoff to this bot. Never block a profile read on Telegram."""
+    return str(_me.get("username") or "")
+
+
 def display_name() -> str:
     """Read the cached bot name without making a Telegram request on page load."""
     return str(_me.get("first_name") or "").strip()[:64]

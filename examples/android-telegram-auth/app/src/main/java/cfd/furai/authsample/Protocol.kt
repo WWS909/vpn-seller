@@ -78,7 +78,10 @@ internal class TokenPair(json: JSONObject) {
 }
 
 /** Safe to display. The verifier is not exposed to Activity, Intent, logs or saved state. */
-class LoginPrompt(val telegramUrl: String, val verificationCode: String, val expiresIn: Int) {
+class LoginPrompt(
+    val telegramUrl: String, val verificationCode: String, val expiresIn: Int,
+    val nextCheckIn: Int = 0,
+) {
     override fun toString() = "LoginPrompt([redacted])"
 }
 
@@ -91,7 +94,8 @@ class ReauthenticationRequired : Exception("Требуется новый вхо
 class LoginExpired : Exception("Запрос входа закрыт. Начните новый вход")
 class LoginOutcomeUnknown : Exception("Ответ входа потерян. Начните новый вход через Telegram")
 class SessionLimitReached : Exception("Достигнут лимит активных сессий")
+class Offline : Exception("No network connection")
 enum class LogoutResult { REVOKED, ALREADY_SIGNED_OUT }
 class RateLimited(val retryInSeconds: Int) : Exception("Слишком частые запросы")
-class ApiFailure(val status: Int) : Exception("API вернул HTTP $status")
+class ApiFailure(val status: Int, val retryInSeconds: Int = 0) : Exception("API вернул HTTP $status")
 class ProtocolFailure : Exception("Некорректный ответ сервера")

@@ -393,7 +393,92 @@ def test_profile_uses_the_existing_user_subscription_and_loyalty(mobile, db):
     assert native["tg_id"] == 7301
     assert "sub_url" not in native and user.sub_token not in r.text
     assert native["subscription_path"] == PREFIX + "/subscription"
+    assert native["bot_username"] == "shop_test_bot"
     assert "no-store" in r.headers.get("cache-control", "")
+
+
+@pytest.mark.parametrize("target", ["sub", "devs", "connect", "support", "unknown", "connect&gift=ABCDEFGH"])
+def test_native_navigation_only_opens_known_shop_sections(mobile, target):
+    response = mobile.webhook({"message": {
+        "message_id": 2, "text": "/start mobile_" + target,
+        "from": {"id": 7311, "language_code": "ru"}, "chat": {"id": 7311, "type": "private"},
+    }})
+    assert response.is_success
+    button = Fake.sent("sendMessage")[-1]["reply_markup"]["inline_keyboard"][0][0]
+    url = urlsplit(button["web_app"]["url"])
+    assert url.path == "/app"
+    assert url.query == ("go=" + target if target in ("sub", "devs", "connect", "support") else "")
+
+
+def test_recovery_separates_pending_requests_and_linked_devices(mobile, db, env, monkeypatch):
+    from app import access, mobile_auth
+    from app.models import Device
+
+    pair, attempt = mobile.login()
+    user = _active_user(db)
+    other, _ = mobile.login(7302, installation_id=attempt.installation_id)
+    monkeypatch.setattr(access, "collect_links", lambda *args, **kw: ["vless://example"])
+    path = "/api/app/mobile/sessions"
+    requests = [mobile.start(), mobile.start()]
+    mobile.open(requests[0])
+    mobile.open(requests[1], 7302)
+    mobile.press(requests[1], 7302)
+    initial = mobile.client.get(path, headers=tg(7301)).json()
+    assert initial["max_sessions"] == mobile_auth.MAX_SESSIONS
+    assert initial["pending_count"] == 1
+    assert initial["sessions"][0]["device_id"] is None
+    assert mobile.client.get(PREFIX + "/subscription", headers=_bearer(pair)).is_success
+    db.expire_all()
+    device = db.query(Device).filter_by(user_id=user.id).one()
+    snapshot = mobile.client.get("/api/app/me", headers=tg(7301)).json()
+    assert snapshot["last_settings_at"] == device.last_import_at > 0
+    assert mobile.client.get(PREFIX + "/me", headers=_bearer(pair)).json()["current_device_id"] == device.id
+    assert mobile.client.get(PREFIX + "/me", headers=_bearer(other)).json()["current_device_id"] is None
+    # Another account on the same installation must not see this device.
+    foreign = mobile.client.get(PREFIX + "/sessions", headers=_bearer(other)).json()
+    assert foreign["sessions"][0]["device_id"] is None
+    assert "pending_count" not in foreign
+    monkeypatch.setattr(env, "mobile_auth_enabled", False)
+    result = mobile.client.get(path, headers=tg(7301))
+    assert result.json()["sessions"][0]["device_id"] == device.id
+    assert all(s not in result.text for s in [device.hwid, attempt.installation_id, requests[0].data["login_id"]])
+    assert mobile.client.delete(path, headers=tg(7301)).is_success
+    after = mobile.client.get(path, headers=tg(7301)).json()
+    assert after["pending_count"] == 0 and not after["sessions"]
+    assert mobile.client.get(path, headers=tg(7302)).json()["pending_count"] == 1
+    mobile.advance(mobile_auth.LOGIN_TTL + 1)
+    assert mobile.client.get(path, headers=tg(7302)).json()["pending_count"] == 0
+
+
+def test_mobile_location_cards_are_pool_scoped_without_connection_details(mobile, db):
+    from app.models import AccessPool, PoolLocation, Server, now
+
+    pair, _ = mobile.login()
+    user = _active_user(db)
+    pool = AccessPool(name="Small", code="small")
+    user.pool_code = pool.code
+    origin = "https://panel.invalid"
+    first = Server(name="Helsinki", country="fi", url=origin, incident=True, api_token="panel-only")
+    second = Server(name="Amsterdam", url=origin, vpn_ok_at=now(), endpoints="hidden.test:443")
+    other = Server(name="Other pool", url=origin)
+    disabled = Server(name="Disabled", url=origin, enabled=False)
+    extra = Server(name="Extra", url=origin, bypass=True)
+    db.add_all([pool, first, second, other, disabled, extra])
+    db.flush()
+    first.alternate_id = other.id
+    db.add_all(PoolLocation(pool_id=pool.id, server_id=s.id) for s in (first, second, disabled))
+    db.commit()
+    url = PREFIX + "/me"
+    result = mobile.client.get(url, headers=_bearer(pair))
+    assert result.is_success and all(x not in result.text for x in (origin, "panel-only", "hidden.test", "Other pool"))
+    fi, nl = result.json()["locations"]
+    assert fi["country"] == "FI" and fi["incident"] and not fi["alternate"]
+    assert nl["vpn_verified_until"] > result.json()["server_time"]
+    first.alternate_id = second.id
+    user.bypass_limit = 12345
+    db.commit()
+    fi, nl, extra = mobile.client.get(url, headers=_bearer(pair)).json()["locations"]
+    assert fi["alternate"] == nl["name"] and extra["bypass"]
 
 
 def test_refresh_rotates_both_tokens_and_replay_revokes_the_whole_session(mobile):

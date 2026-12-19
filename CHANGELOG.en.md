@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- Review Android sign-ins in the Mini App profile and devices pages. Revoke one session or sign out everywhere and cancel pending requests.
+- Search devices, check for a new settings download and add diagnostics to an existing support draft without sharing a subscription URL.
+- Telegram setup now passes the subscription token in the URL fragment to keep it out of HTTP requests to `/open`.
+- The Android account app checks sign-in on return from Telegram and shows plan, traffic, devices and location status.
+
 ## 1.2.0 — 2026-12-18
 
 - Added native Android sign-in with a single-use Telegram confirmation, matching code, explicit account-owner consent and an S256-bound app request.

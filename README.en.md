@@ -135,6 +135,8 @@ remains available.
 
 [Protocol, configuration, session lifetimes and Kotlin example](docs/android-telegram-auth.md)
 
+The [Android account app](examples/android-telegram-auth/README.md) shows subscription details, traffic, locations and devices. Sessions can also be managed in the Mini App profile. A separate VPN client is required to connect.
+
 ## Owner dashboard
 
 <p align="center">

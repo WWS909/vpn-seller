@@ -14,7 +14,7 @@ from .. import access, billing, channel, clients, core, emergency, fleet, legal,
 from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
-from ..models import Device, Gift, Payout, Plan, Receipt, Review, Transaction, User, now
+from ..models import Device, Gift, Payout, Plan, Receipt, Review, Server, Transaction, User, now
 
 router = APIRouter(prefix="/api/app", tags=["mini app"])
 
@@ -90,16 +90,32 @@ def plan_out(p: Plan) -> dict:
 # ---------------------------------------------------------------------------
 #  Public: what the shop sells. Shown before sign-in too.
 # ---------------------------------------------------------------------------
+def location_cards(db: Session, servers: list[Server]) -> list[dict]:
+    """Customer-facing fields only. An alternative must also be in this list."""
+    stamp = now()
+    show_load = core.get(db, "servers_load") == "1"
+    alternatives = {s.id: s.name for s in servers
+                    if not s.incident and not s.vpn_down_at and not fleet.maintenance(s, stamp)}
+    return [{
+        "id": s.id, "name": s.name, "country": (s.country or "").upper(), "bypass": bool(s.bypass),
+        "maintenance_from": s.maintenance_from or 0, "maintenance_until": s.maintenance_until or 0,
+        "down": bool(s.vpn_down_at), "incident": bool(s.incident),
+        "alternate": alternatives.get(s.alternate_id, "") if s.incident else "",
+        # Only a recent successful VPN check is evidence of availability.
+        "vpn_verified_until": (s.vpn_ok_at + fleet.VPN_FRESH if s.endpoints and s.vpn_ok_at
+                               and 0 <= stamp - s.vpn_ok_at < fleet.VPN_FRESH and not s.vpn_fails
+                               and not s.incident and not s.vpn_down_at else 0),
+        "load_until": (s.online_at + access.LOAD_FRESH if show_load and s.online_at else 0),
+        "load": access.load_of(s) if show_load else None,
+    } for s in servers]
+
+
 @router.get("/config")
 def config(db: Session = Depends(get_db), source: str = ""):
     from .. import sources
     plans = (db.query(Plan).filter(Plan.enabled.is_(True))
              .order_by(Plan.is_trial, Plan.sort, Plan.id).all())
     faq = core.get_json(db, "faq_json", [])
-    stamp = now()
-    show_load = core.get(db, "servers_load") == "1"
-    servers = access.servers(db)
-    alternatives = {s.id: s.name for s in servers if not s.incident and not s.vpn_down_at and not fleet.maintenance(s, now())}
     return {
         "source_offer": sources.offer(db, source) if source else None,
         "brand": theme.app_name(db),
@@ -110,16 +126,7 @@ def config(db: Session = Depends(get_db), source: str = ""):
         "methods": payments.methods(),
         "pay_labels": payments.labels(db),
         "plans": [plan_out(p) for p in plans],
-        "servers": [{"id": s.id, "name": s.name, "country": (s.country or "").upper(), "bypass": bool(s.bypass),
-                     "maintenance_from": s.maintenance_from or 0, "maintenance_until": s.maintenance_until or 0,
-                     "down": bool(s.vpn_down_at), "incident": bool(s.incident), "alternate": alternatives.get(s.alternate_id, "") if s.incident else "",
-                     # Only a recent successful VPN check is evidence of availability.
-                     "vpn_verified_until": (s.vpn_ok_at + fleet.VPN_FRESH if s.endpoints and s.vpn_ok_at
-                                            and 0 <= stamp - s.vpn_ok_at < fleet.VPN_FRESH and not s.vpn_fails
-                                            and not s.incident and not s.vpn_down_at else 0),
-                     "load_until": (s.online_at + access.LOAD_FRESH if show_load and s.online_at else 0),
-                     "load": access.load_of(s) if show_load else None}
-                    for s in servers],
+        "servers": location_cards(db, access.servers(db)),
         "traffic_packs": billing.traffic_packs(db),
         # The whitelist-bypass servers: their gigabytes are sold apart.
         "bypass": bool(access.bypass_servers(db)),
@@ -224,6 +231,7 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
         "lang": user.lang or core.lang_of(tg.get("language_code")),
         "active": user.is_active,
         "first_import_at": user.first_import_at or 0,
+        "last_settings_at": user.last_settings_at or 0,
         "connected_before": bool(user.connected_at),
         "pending_checkout": {"id": pending.id, "plan_id": pending.plan_id, "devices": pending.devices,
                              "amount": pending.amount, "currency": pending.currency,
