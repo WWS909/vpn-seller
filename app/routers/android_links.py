@@ -88,7 +88,7 @@ def open_page(page: str, request: Request):
         )
     note = ("Другие приложения доступны в разделе «Подключить» в Telegram."
             if ru else "For other VPN apps, return to Connect in Telegram.")
-    help_title = "Не открылось или у вас 0.8.0?" if ru else "Didn’t open or using 0.8.0?"
+    help_title = "У вас 0.8.0 или ссылка не сработала?" if ru else "Using 0.8.0 or the link didn’t work?"
     manual = MANUAL[page][0 if ru else 1]
     button = "Открыть FURAI" if ru else "Open FURAI"
     body = f"""<!doctype html><html lang="{'ru' if ru else 'en'}"><meta charset="utf-8">
@@ -96,15 +96,29 @@ def open_page(page: str, request: Request):
 <style>
 *{{box-sizing:border-box}}body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;
 color:#f7f8fa;background:radial-gradient(ellipse at 50% 10%,#40111a,transparent 56%),#09090b;
-font:16px/1.5 system-ui,sans-serif}}main{{width:min(100%,400px)}}strong{{font:bold italic 22px system-ui}}
-i{{color:#ff3549}}h1{{font-size:32px;margin:40px 0 8px}}p{{color:#e1dce0;margin:0 0 26px}}
-a{{display:block;color:white;background:linear-gradient(110deg,#e21d36,#bf081c);text-decoration:none;
+font:16px/1.5 system-ui,sans-serif}}main{{width:min(100%,400px);min-width:0;overflow-wrap:anywhere}}
+header{{display:flex;align-items:center;justify-content:space-between;gap:12px}}
+header svg{{width:46%;max-width:163px}}strong{{font:bold italic 22px system-ui;letter-spacing:.04em}}
+i{{color:#ff3549;letter-spacing:-.09em}}h1{{font-size:32px;line-height:1.2;margin:24px 0 12px}}p{{color:#e1dce0;margin:0 0 26px}}
+a{{display:flex;align-items:center;justify-content:center;gap:8px;color:white;
+background:linear-gradient(110deg,#d91831,#bf081c);text-decoration:none;
 text-align:center;font-weight:700;border-radius:18px;padding:17px}}small{{display:block;margin-top:22px;color:#bebdc6}}
 a:focus-visible{{outline:3px solid #fff;outline-offset:4px}}
 aside{{margin:22px 0 0;background:#15161b;border:1px solid #2b2d35;color:#d4d5de;
 padding:17px;border-radius:18px;font-size:15px}}h2{{font-size:16px;line-height:1.3;color:#fff;margin:0 0 9px}}
-</style><main><strong>FURAI <i>//</i></strong><h1>{title}</h1><p>{instruction}</p>
-<a href="{html.escape(intent, quote=True)}">{button} ↗</a>
+</style><main><header><strong>FURAI <i>//</i></strong>
+<svg viewBox="0 0 164 92" aria-hidden="true">
+<defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ff4053"/><stop offset="1" stop-color="#b40024"/></linearGradient></defs>
+<g stroke="#ff6275" fill="none" opacity=".23"><circle cx="105" cy="46" r="44"/><circle cx="105" cy="46" r="37"/></g>
+<circle cx="105" cy="46" r="30" fill="url(#sun)"/>
+<path d="M9 66L36 57L52 61L75 45L81 45L101 61L121 54L134 57L155 49V77H9Z" fill="#6f1929"/>
+<path d="M3 65L29 62L59 68L77 61L92 65L112 57L144 66L163 59V77H3Z" fill="#280e18"/>
+<path d="M3 77H161M67 82H118M81 87H105" stroke="#f14259" stroke-linecap="round" opacity=".55"/>
+<path d="M24 35Q31 34 35 39Q39 33 49 32M46 22Q51 22 54 25Q57 21 62 21" fill="none" stroke="#ffc1c9" stroke-width="1.6"/>
+</svg></header><h1>{title}</h1><p>{instruction}</p>
+<a href="{html.escape(intent, quote=True)}">{button}
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none"
+stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8 6h10v10"/></svg></a>
 <aside><h2>{help_title}</h2>{manual}</aside><small>{note}</small></main></html>"""
     return HTMLResponse(body, headers={
         "Cache-Control": "no-store", "Vary": "Accept-Language",

@@ -45,6 +45,9 @@ def test_browser_fallback_is_package_bound(client, furai, path):
     assert f'href="intent://open/{path}#Intent;scheme=furai;package=cfd.furai.vpn;end"' in r.text
     assert "<script" not in r.text and "/sub/" not in r.text
     assert "0.8.0" in r.text and r.text.count("href=") == 1 and "furai://login" not in r.text
+    # The action must keep its arrow in Android WebViews without a symbol font.
+    action = r.text.split("<a href=", 1)[1].split("</a>", 1)[0]
+    assert '<svg aria-hidden="true"' in action and "↗" not in action
     english = client.get("https://furai.cfd/android/open/" + path, headers={"Accept-Language": "en-US"}).text
     instructions = {
         "home": ("Сверьте код в @Furai_app", "Match the code in @Furai_app"),
