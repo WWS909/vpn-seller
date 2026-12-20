@@ -49,8 +49,8 @@ class AccountScreenTest {
             "current_device_id":7,
             "loyalty":{"current":{"name":"Pro","percent":7},"next":{"name":"Gold","threshold":2000},"spent":1800,"currency":"RUB"},
             "locations":[{"name":"Helsinki","country":"FI","vpn_verified_until":${epoch+300}},
-                         {"name":"Amsterdam","country":"NL","incident":true,"alternate":"Berlin"},
-                         {"name":"Berlin","country":"DE"}]}""")
+                         {"name":"Amsterdam","country":"NL","incident":true,"alternate":"Berlin","alternate_id":3},
+                         {"name":"Berlin","country":"DE","id":3,"vpn_verified_until":${epoch + 120}}]}""")
 
         override fun read() = saved
         override fun write(value: RefreshCredential) { saved = value }
@@ -190,9 +190,55 @@ class AccountScreenTest {
                 back()
                 tap("Локации · 3")
                 await("Недавно проверена")
-                assertTrue(shows("Нет свежей проверки"))
                 assertTrue(shows("Можно выбрать «Berlin»"))
                 capture("android-locations")
+                main.idleFor(121, TimeUnit.SECONDS)
+                assertFalse(shows("Можно выбрать «Berlin»"))
+                assertTrue(shows("Нет свежей проверки"))
+            }
+        }
+    }
+
+    @Test fun diagnosticsRecheckTimeAndNavigateWithoutFetchingSettings() {
+        val server = Fixture().also { it.install() }
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            with(controller.get()) {
+                await("Семейный")
+                tap("Проверка связи")
+                await("Недавно проверено · 2 из 3")
+                assertTrue(shows("Карта в Telegram"))
+                assertTrue(shows("64 ГБ"))
+                assertTrue(shows("2,67 ГБ в день"))
+                capture("android-diagnostics")
+                main.idleFor(121, TimeUnit.SECONDS)
+                await("Недавно проверено · 1 из 3")
+                main.idleFor(181, TimeUnit.SECONDS)
+                await("Свежих проверок нет")
+                assertFalse(shows("Карта в Telegram"))
+                assertFalse(shows(server.id))
+                assertEquals(0, server.subscriptions)
+                tap("Проверить в Mini App")
+                assertEquals("https://t.me/shop_test_bot?start=mobile_diagnostics",
+                    shadowOf(this).nextStartedActivity.dataString)
+                assertEquals(0, server.subscriptions)
+            }
+        }
+    }
+
+    @Test fun accessIsRecheckedWhenAnOldConfirmationIsAccepted() {
+        val server = Fixture().apply {
+            profile.put("expires_at", profile.getLong("server_time") + 4)
+            install()
+        }
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            with(controller.get()) {
+                await("Семейный")
+                tap("Устройства")
+                tap("Проверить выдачу настроек")
+                main.idleFor(6, TimeUnit.SECONDS)
+                answer(true)
+                await("Выберите или продлите")
+                assertEquals(0, server.subscriptions)
             }
         }
     }

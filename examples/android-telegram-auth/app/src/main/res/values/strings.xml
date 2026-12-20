@@ -109,4 +109,22 @@
     <string name="session_empty">No active sessions.</string>
     <string name="locations_count">Locations · %1$d</string>
     <string name="device_session">Manage sign-ins</string>
+    <string name="bytes">%1$d B</string>
+    <string name="kb">%1$s KB</string>
+    <string name="daily_balance">About %1$s a day if shared evenly</string>
+    <string name="diagnostics">Connection check</string>
+    <string name="diagnostic_hint">Plan, settings and locations</string>
+    <string name="check_plan">Choose or renew a plan for full VPN access.</string>
+    <string name="no_phone_import">Add the subscription to your VPN app. This phone has no confirmed download yet.</string>
+    <string name="no_verification">No recent checks. Refresh the location list or check your VPN app.</string>
+    <string name="some_unavailable">Some locations are unavailable. Look for a recently checked server on the map.</string>
+    <string name="settings_ready">This phone received settings. Check the connection in your VPN app.</string>
+    <string name="next_action">Next step</string>
+    <string name="phone_pending">No confirmed download</string>
+    <string name="slots_used">Devices · %1$s</string>
+    <string name="balance">Remaining data · %1$s</string>
+    <string name="checked_count">Recently checked · %1$d of %2$d</string>
+    <string name="diagnostics_note">Opening this screen uses no device slot. It cannot confirm a VPN connection.</string>
+    <string name="location_map">Map in Telegram</string>
+    <string name="check_in_shop">Check in Mini App</string>
 </resources>

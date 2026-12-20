@@ -6,7 +6,8 @@ import org.json.JSONObject
 
 /** Fixed *navigation* requests. No API credentials, identifiers or actions in a bot URL. */
 internal enum class ShopSection(val route: String) {
-    PLANS("sub"), DEVICES("devs"), SETUP("connect"), SUPPORT("support");
+    PLANS("sub"), DEVICES("devs"), SETUP("connect"), SUPPORT("support"),
+    DIAGNOSTICS("diagnostics"), LOCATIONS("locs");
 
     fun link(username: String): String? {
         if (!Regex("[A-Za-z0-9_]{5,32}").matches(username)) return null
@@ -19,6 +20,7 @@ internal enum class AccessState {
 }
 
 internal enum class LocationState { MAINTENANCE, UNAVAILABLE, VERIFIED, UNKNOWN }
+internal enum class SetupStatus { BLOCKED, PLAN, WAIT, TRAFFIC, RESTORE, FULL, IMPORT, NO_CHECK, OUTAGE, READY }
 
 private fun JSONObject.label(key: String): String =
     if (isNull(key)) "" else optString(key).trim().take(160)
@@ -57,6 +59,8 @@ internal class SessionInfo(it: JSONObject) {
 }
 
 internal class LocationInfo(it: JSONObject) {
+    val id = it.count("id")
+    val alternateId = it.count("alternate_id")
     val name = it.label("name")
     val country = it.label("country").uppercase().takeIf { code -> Regex("[A-Z]{2}").matches(code) }.orEmpty()
     val alternate = it.label("alternate")
@@ -65,6 +69,9 @@ internal class LocationInfo(it: JSONObject) {
     private val unavailable = it.optBoolean("down") || it.optBoolean("incident")
     private val verifiedUntil = it.count("vpn_verified_until")
     val metered = it.optBoolean("bypass")
+
+    fun nextChange(now: Long) = listOf(maintenanceStart, maintenanceEnd, verifiedUntil)
+        .filter { it > now }.minOrNull()
 
     fun state(now: Long): LocationState = when {
         maintenanceStart > 0 && now in maintenanceStart until maintenanceEnd -> LocationState.MAINTENANCE
@@ -128,8 +135,58 @@ internal class Account(json: JSONObject) {
     }
 
     fun isCurrent(device: DeviceInfo) = currentDevice > 0 && device.id == currentDevice
+    val removedHere get() = removed.any(::isCurrent)
+    val fullForThisPhone get() = deviceLimit > 0 && devices.size >= deviceLimit && devices.none(::isCurrent)
+    val receivedHere get() = devices.singleOrNull(::isCurrent)?.importedAt ?: 0
+    val remaining get() = (limit - traffic).coerceAtLeast(0)
     fun canImport(now: Long) = state(now) in setOf(AccessState.ACTIVE, AccessState.GRACE, AccessState.VIP)
-    fun daysRemaining(now: Long) = ((expiresAt - now).coerceAtLeast(0) + 86_399) / 86_400
+    fun daysRemaining(now: Long) = if (expiresAt > now) 1 + (expiresAt - now - 1) / 86_400 else 0L
+
+    fun dailyBalance(now: Long): Long? {
+        val days = daysRemaining(now)
+        if (state(now) != AccessState.ACTIVE || preparing || days < 2 || remaining < days * 2) return null
+        return remaining / days
+    }
+
+    fun availableLocations() = locations.filter { !it.metered || extraLimit > extra }
+
+    // Never recommend an out-of-pool, metered, ambiguous or stale alternative.
+    fun alternative(location: LocationInfo, now: Long): LocationInfo? {
+        if (location.state(now) != LocationState.UNAVAILABLE || location !in locations) return null
+        val found = locations.singleOrNull {
+            if (location.alternateId > 0) it.id == location.alternateId
+            else location.alternate.isNotBlank() && it.name == location.alternate
+        } ?: return null
+        return found.takeIf { !it.metered && it.name.isNotBlank() && it.state(now) == LocationState.VERIFIED }
+    }
+
+    fun setupStatus(now: Long): SetupStatus {
+        when (state(now)) {
+            AccessState.BLOCKED -> return SetupStatus.BLOCKED
+            AccessState.TRAFFIC_LIMIT -> return SetupStatus.TRAFFIC
+            AccessState.NEW, AccessState.EXPIRED, AccessState.TELEGRAM_ONLY -> return SetupStatus.PLAN
+            AccessState.PREPARING -> return SetupStatus.WAIT
+            else -> Unit
+        }
+        if (limit > 0 && remaining == 0L) return SetupStatus.TRAFFIC
+        if (removedHere) return SetupStatus.RESTORE
+        if (fullForThisPhone) return SetupStatus.FULL
+        if (receivedHere == 0L) return SetupStatus.IMPORT
+        val statuses = availableLocations().map { it.state(now) }
+        return when {
+            LocationState.VERIFIED !in statuses -> SetupStatus.NO_CHECK
+            LocationState.MAINTENANCE in statuses || LocationState.UNAVAILABLE in statuses -> SetupStatus.OUTAGE
+            else -> SetupStatus.READY
+        }
+    }
+
+    /** Use the next visible expiry boundary. No polling or network request is needed. */
+    fun nextChange(now: Long, includeLocations: Boolean): Long? {
+        val nextDay = if (!vip && expiresAt > now) now + 1 + (expiresAt - now - 1) % 86_400 else 0
+        val plan = listOf(nextDay, graceUntil, telegramUntil).filter { it > now }.minOrNull()
+        return if (includeLocations) listOfNotNull(plan, locations.mapNotNull { it.nextChange(now) }.minOrNull()).minOrNull()
+        else plan
+    }
 }
 
 /** Count delivered records without exposing keys or interpreting them as a running tunnel.

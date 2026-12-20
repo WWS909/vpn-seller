@@ -7,7 +7,7 @@ from conftest import tg
 from test_android_links import furai  # noqa: F401
 from test_delivery_browser import mobile  # noqa: F401
 from test_mobile_account_browser import open_shop, shot
-from test_mobile_auth import _active_user
+from test_mobile_auth import _active_user, _bearer, mobile as android  # noqa: F401
 
 pytestmark = pytest.mark.skipif(not os.getenv("CHROME_PATH"), reason="set CHROME_PATH for Mini App tests")
 
@@ -591,3 +591,341 @@ def test_location_search_accepts_mixed_keyboard_layouts_without_changing_filters
     search.fill("njrbj")
     expect(rows).to_have_count(1)
     expect(p.locator("#locFilters [data-filter=fav]")).to_have_attribute("aria-pressed", "true")
+
+
+def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile, furai, db, monkeypatch, android):
+    from playwright.sync_api import expect
+    from app import access
+    from app.models import now
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    user = _active_user(db)
+    user.first_import_at = user.last_settings_at = now() - 3600
+    db.commit()
+    monkeypatch.setattr(access, "collect_links", lambda *args, **kw: ["vless://example"])
+    p = mobile
+    open_shop(p, client, admin, section="connect", scheme="dark")
+    current = p.locator("#setupTrack [aria-current=step]")
+    expect(current).to_have_text("Приложение")
+    expect(p.locator("#importFollowup")).to_be_hidden()
+    p.locator("#furaiOpen").click()
+    expect(current).to_have_text("Настройки")
+    p.evaluate("""() => {
+        window.loads=0;
+        const call=API.call.bind(API);
+        API.call=(path,opts)=>{if(path==='/api/app/me')loads++;return call(path,opts)};
+        window.dispatchEvent(new Event('blur'));
+    }""")
+    # The clock on the phone is irrelevant. An actual response with keys advances the server stamp.
+    pair, _ = android.login(device_name="FURAI Android · Pixel 9")
+    assert client.get("/api/mobile/subscription", headers=_bearer(pair)).is_success
+    p.evaluate("""() => {
+        lastSync=Date.now();
+        window.dispatchEvent(new Event('focus'));
+        backAgain("telegram");
+        window.dispatchEvent(new Event('focus'));
+    }""")
+    expect(current).to_have_text("Проверка")
+    expect(p.locator("#importState")).to_contain_text("Pixel 9")
+    expect(p.locator("#importState")).to_contain_text("нажмите «Подключить»")
+    assert p.evaluate("loads") == 1
+    assert user.sub_token not in p.locator("#sheet").inner_html()
+    for secret in [pair["access_token"], pair["refresh_token"], pair["session_id"]]:
+        assert secret not in p.content()
+    assert p.evaluate("importHandoff===null")
+    p.locator("#sheet").evaluate("el=>el.scrollTop=0")
+    shot(p, "mini-imported")
+    p.locator("#importFollowup .native-check").click()
+    assert p.evaluate("__opened") == ["https://furai.cfd/android/open/home", "https://furai.cfd/android/open/diagnostics"]
+    p.locator("#furaiOpen").click()
+    expect(current).to_have_text("Настройки")
+    expect(p.locator("#importFollowup")).to_be_hidden()
+    p.evaluate("backAgain('telegram')")
+    expect(p.locator("#importState")).to_contain_text("Новых запросов пока нет")
+    assert p.evaluate("loads") == 2
+    p.locator("#cnTv").click()
+    assert p.evaluate("importHandoff===null")
+    expect(p.locator("#importFollowup")).to_be_hidden()
+    p.keyboard.press("Escape")
+    assert user.sub_token not in p.locator("#sheet").inner_html()
+
+
+def test_setup_cancels_pending_return_and_ignores_ambiguous_device(client, admin, mobile, furai):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin, lang="en")
+    p.evaluate("sheetConnect()")
+    p.locator("#furaiOpen").click()
+    p.locator("#connBody .app-pick").get_by_text("Happ", exact=True).click()
+    assert p.evaluate("importHandoff===null")
+    expect(p.locator("#setupTrack [aria-current=step]")).to_have_text("App")
+    p.evaluate("""() => {
+        const stamp=ME.last_settings_at=observationTime()+100;
+        ME.devices=[{model:"First phone",last_import_at:stamp},{model:"Other phone",last_import_at:stamp}];
+        updateImportState(true)
+    }""")
+    expect(p.locator("#importState")).to_contain_text("The shop supplied settings")
+    expect(p.locator("#importState")).not_to_contain_text("phone")
+    expect(p.locator("#importFollowup .native-check")).to_have_count(0)
+    p.locator("#importFollowup button").click()
+    expect(p.locator("#diagnosticContent")).to_be_visible()
+    expect(p.locator(".native-check")).to_have_count(0)
+    p.evaluate("""() => {
+        setupApp='furai';
+        sheetConnect();
+        tg.openLink=()=>{throw Error("cannot launch")};
+        importSub();
+    }""")
+    assert p.evaluate("importHandoff===null")
+    expect(p.locator("#setupTrack [aria-current=step]")).to_have_text("App")
+    p.evaluate("""() => {
+        tg.openLink=u=>__opened.push(u);
+        importSub();
+        closeSheet();
+        lastSync=Date.now();
+        backAgain("telegram");
+    }""")
+    assert p.evaluate("importHandoff===null && !sheetOpen() && !loading")
+
+
+@pytest.mark.parametrize("mode", ["ready", "denied", "missing"])
+def test_connection_report_is_reviewable_and_copied_only_on_request(client, admin, mobile, furai, mode):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin, lang="en")
+    p.evaluate("""mode=>{
+        window.copied=[];
+        Object.defineProperty(navigator,'clipboard',{value:mode==='missing'?undefined:{
+            writeText:async str=>{if(mode==='denied')throw Error();copied.push(str)}
+        }});
+        Object.assign(ME,{first_import_at:1734259200,last_settings_at:1734262800,
+            sub_url:'https://shop.test/sub/never-share',devices:[{model:'private-device'}]});
+        CFG.support_chat=false; CFG.support='';
+        connectionHelp();
+    }""", mode)
+    p.locator("#diagnosticContent .native-check").click()
+    assert p.evaluate("__opened") == ["https://furai.cfd/android/open/diagnostics"]
+    p.evaluate("openFurai('diagnostics','JP');openFurai('diagnostics?mode=test')")
+    assert p.evaluate("__opened.length") == 1
+    p.locator("#reportHeader").click()
+    text = p.locator("#connectionReport").text_content()
+    assert "FURAI VPN" in text and "Verified 3 / 5" in text
+    assert all(x not in text for x in ["private-device", "7301", "never-share", "Tokyo", "Hidden", "https://"])
+    assert p.evaluate("copied") == []
+    p.locator("#copyReport").click()
+    if mode == "ready":
+        assert p.evaluate("copied") == [text]
+    else:
+        assert p.evaluate("copied") == []
+        assert p.evaluate("getSelection().toString()") == text
+    expect(p.locator("#copyReport")).to_be_enabled()
+    expect(p.locator("#sendConnectionReport")).to_have_count(0)
+    p.evaluate("""() => {
+        CFG.furai_android=false;
+        CFG.apps=[{id:'unknown',name:ME.sub_url}];
+        renderDiagnostics();
+    }""")
+    expect(p.locator("#diagnosticContent .native-check")).to_have_count(0)
+    expect(p.locator("#connectionReport")).not_to_contain_text("never-share")
+    for w in (320, 360, 430):
+        p.set_viewport_size({"width": w, "height": 640})
+        assert p.locator("#sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_daily_data_scenarios_follow_the_plan_and_never_create_a_purchase(client, admin, mobile, furai, lang):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin, lang=lang)
+    p.evaluate("""() => {
+        const now=Date.now();
+        serverClock={epoch:now/1000,mark:performance.now()};
+        Date.now=()=>now+90*86400000;
+        Object.assign(ME,{expires_at:observationTime()+24*86400-1000,traffic_limit:100*GB,traffic_used:36*GB});
+        CFG.traffic_packs=[{gb:25,price:19}];drawAll();
+    }""")
+    writes = []
+    p.on("request", lambda r: writes.append(r.url) if r.method == "POST" else None)
+    p.locator("#flowStats button").last.click()
+    expect(p.locator("#dailySummary")).to_contain_text("2,67 ГБ" if lang == "ru" else "2.67 GB")
+    p.locator("#dailySummary").click()
+    expect(p.locator("#dailyResult")).to_contain_text("Хватит" if lang == "ru" else "Enough")
+    expect(p.locator("#dailyRate")).to_have_value("100")
+    p.locator("[data-rate='50']").click()
+    expect(p.locator("#dailyResult")).to_contain_text("Останется около 32 ГБ" if lang == "ru" else "About 32 GB left")
+    p.locator("[data-rate='150']").click()
+    expect(p.locator("#dailyRate")).to_have_attribute("aria-valuetext", "4 ГБ в день" if lang == "ru" else "4 GB a day")
+    expect(p.locator("#dailyResult")).to_contain_text("16 из 24" if lang == "ru" else "16 of 24")
+    expect(p.locator("#dailyResult")).to_contain_text("32 ГБ" if lang == "ru" else "32 GB")
+    if lang == "ru":
+        p.locator("#sheet").evaluate("el=>el.scrollTop=0")
+        shot(p, "mini-budget")
+    slider = p.locator("#dailyRate")
+    slider.focus()
+    p.keyboard.press("ArrowRight")
+    expect(slider).to_have_value("155")
+    expect(p.locator(".usage-plan [aria-pressed=true]")).to_have_count(0)
+    p.evaluate("ME.traffic_used=52*GB;renderUsage()")
+    expect(slider).to_be_focused()
+    expect(slider).to_have_value("155")
+    expect(p.locator("#dailyVolume")).to_have_text("≈ 3,1 ГБ" if lang == "ru" else "≈ 3.1 GB")
+    p.keyboard.press("End")
+    expect(p.locator("#dailyResult")).to_contain_text("12 из 24" if lang == "ru" else "12 of 24")
+    p.locator("[data-rate='100']").click()
+    expect(p.locator("#dailyResult")).to_have_attribute("data-short", "false")
+    for width in (320, 360, 430):
+        p.set_viewport_size({"width": width, "height": 568})
+        assert p.locator("#sheet").evaluate("el=>el.scrollWidth<=el.clientWidth")
+    assert p.evaluate("ME.traffic_used/GB") == 52
+    assert not writes and not p.evaluate("__opened.length")
+    p.evaluate("ME.has_subscription=false;renderUsage()")
+    assert not p.evaluate("sheetOpen()")
+
+
+def test_daily_data_calculator_requires_a_finite_current_plan(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin)
+    assert p.evaluate("""() => {
+        const valid={traffic_limit:1048576,traffic_used:524288,has_subscription:true,expires_at:2000000000};
+        const now=valid.expires_at-86401;
+        return [{expires_at:now+86400},{expires_at:0},{expires_at:now-1},{expires_at:undefined},
+          {vip:true},{blocked:true},{subscription_preparing:true},{tg_only_until:1},{grace_until:1},{traffic_limit:0},
+          {traffic_blocked:true},{traffic_used:-1},{traffic_used:1048575},{traffic_used:1048576},{traffic_used:2345678}
+        ].every(fields=>trafficBudget({...valid,...fields},now)===null) && trafficBudget(valid,now).days===2;
+    }""")
+    p.evaluate("ME.traffic_used=ME.traffic_limit-512*1024;flowUsage()")
+    expect(p.locator("#dailySummary")).to_contain_text("КБ")
+    p.evaluate("ME.traffic_blocked=true;renderUsage()")
+    expect(p.locator("#dailySummary")).to_have_count(0)
+    p.evaluate("ME.traffic_blocked=false;ME.traffic_limit=0;renderUsage()")
+    expect(p.locator("#dailyPlan")).to_have_count(0)
+
+
+def test_spelling_help_is_opt_in_scoped_and_keeps_the_other_search_terms(client, admin, mobile, furai):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin)
+    p.locator("#flowNetwork").click()
+    search = p.locator("#locQ")
+    corrections = p.locator(".search-fixes button")
+    rows = p.locator("#locList .loc")
+    for query, expected in (("Jpaan", "Japan"), ("Япноия", "Япония"), ("Токиоо", "Токио"),
+                            ("Ткио", "Токио"), ("Токко", "Токио"), ("njrbk", "Токио")):
+        search.fill(query)
+        expect(rows).to_have_count(0)
+        expect(corrections).to_have_text(expected)
+        expect(search).to_have_value(query)
+    search.fill("JP Ткоио")
+    expect(corrections).to_have_text("Токио")
+    shot(p, "mini-suggestion")
+    corrections.click()
+    expect(search).to_have_value("JP Токио")
+    expect(search).to_be_focused()
+    expect(rows).to_have_count(1)
+    p.locator("#locList [data-server='1']").click()
+    p.locator("#locFilters [data-filter=fav]").click()
+    search.fill("Берилн")
+    expect(rows).to_have_count(0)
+    expect(corrections).to_have_count(0)
+    search.fill("Ткоио JP")
+    corrections.click()
+    expect(p.locator("#locFilters [data-filter=fav]")).to_have_attribute("aria-pressed", "true")
+    expect(search).to_have_value("Токио JP")
+    search.fill("Берлин")
+    expect(rows).to_have_count(0)
+    expect(corrections).to_have_text("Искать во всех локациях")
+    shot(p, "mini-search-scope")
+    corrections.click()
+    expect(search).to_have_value("Берлин")
+    expect(rows).to_have_count(1)
+    expect(p.locator("#locFilters [data-filter=all]")).to_have_attribute("aria-pressed", "true")
+    assert not p.evaluate("__opened.length")
+    assert p.evaluate("[...favourites]") == [1]
+
+
+def test_location_suggestions_exclude_private_values_and_disallowed_countries(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    p = mobile
+    island(p, client, admin, lang="en")
+    p.evaluate("""() => {
+        CFG.servers[4].name='https://private.example.invalid/sub/test';
+        go('locs');
+    }""")
+    search = p.locator("#locQ")
+    for query in ["Germnay Ткоио", "JP", "privaet", "hiddne", "Frnace", "Токио", "JPN", "Ткоио:", "a" * 256]:
+        search.fill(query)
+        expect(p.locator(".search-fixes")).to_have_count(0)
+    assert p.evaluate("""() => {
+        const jp={name:"Hidden",country:"JP"},ru={name:"Moscow",country:"RU"};
+        return locationMatches(jp,locationTerms("JP")) && !locationMatches(jp,locationTerms("de")) &&
+          !locationMatches(ru,locationTerms("US")) && locationMatches(ru,locationTerms("Russia"));
+    }""")
+    for w in (320, 390):
+        p.set_viewport_size({"width": w, "height": 568})
+        search.fill("Jpaan")
+        expect(p.locator("#locList .empty")).to_contain_text("Did you mean")
+        expect(p.locator(".search-fixes button")).to_have_text("Japan")
+        assert p.locator("#locList").evaluate("el => el.scrollWidth <= el.clientWidth")
+    assert p.evaluate("""() => {
+        const nodes=['Токио','токио','Токиа','Токис','Токие','Токиу'].map(name=>({name,country:'JP'}));
+        return locationCorrections(nodes,'Токим',locationTerms('Токим')).map(c=>c.label);
+    }""") == ["Токио", "Токиа", "Токис"]
+
+
+def test_return_to_changed_account_or_failed_network_cannot_report_success(client, admin, mobile, furai, db):
+    from playwright.sync_api import expect
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    user = _active_user(db)
+    db.commit()
+    p = mobile
+    open_shop(p, client, admin, section="connect", scheme="dark")
+    p.locator("#furaiOpen").click()
+    p.evaluate("""async () => {
+        const call=API.call.bind(API);
+        window.fakeOffline=true;
+        API.call=async (path, opts)=>{
+          if(path!=='/api/app/me')return call(path,opts);
+          if(fakeOffline)throw Error('offline');
+          return {...await call(path,opts),tg_id:7302,last_settings_at:Date.now()/1000};
+        };
+        await backAgain('telegram');
+    }""")
+    expect(p.locator("#importState .setup-retry")).to_be_visible()
+    expect(p.locator("#importState")).to_have_attribute("data-waiting", "1")
+    expect(p.locator("#importFollowup")).to_be_hidden()
+    expect(p.locator("#checkImport")).to_be_enabled()
+    p.evaluate("fakeOffline=false")
+    p.locator("#checkImport").click()
+    p.wait_for_function("!loading && !sheetOpen()")
+    assert p.evaluate("ME.tg_id===7302 && importHandoff===null")
+    assert user.sub_token not in p.locator("#sheet").inner_html()
+    expect(p.locator("#importState")).to_have_count(0)
+
+
+def test_generic_client_return_preserves_privacy_and_does_not_need_furai(client, admin, mobile, db):
+    from playwright.sync_api import expect
+    from urllib.parse import urlsplit
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    user = _active_user(db)
+    db.commit()
+    p = mobile
+    open_shop(p, client, admin, section="connect", lang="en")
+    p.locator("#connBody .steps .btn.pri").click()
+    opened = urlsplit(p.evaluate("__opened.at(-1)"))
+    assert opened.path == "/open" and opened.fragment == user.sub_token
+    assert user.sub_token not in opened.query and user.sub_token not in p.locator("#sheet").inner_html()
+    p.evaluate("backAgain('telegram')")
+    expect(p.locator("#setupTrack [aria-current=step]")).to_have_text("Import")
+    expect(p.locator("#importState")).to_contain_text("No new requests")
+    p.evaluate("closeSheet()")
+    assert p.evaluate("importHandoff===null")
+    expect(p.locator("#importState")).to_be_empty()

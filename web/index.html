@@ -3347,6 +3347,10 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .loc-star[aria-pressed=true]{color:var(--sig-txt)}
 .loc-star[aria-pressed=true] svg{fill:currentColor}
 #locList .empty .btn{margin-top:12px}
+#locList .search-fixes{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:10px;max-width:100%}
+#locList .search-fixes button{min-height:45px;max-width:100%;border-radius:14px;padding:10px 14px;
+  font-size:14px;font-weight:640;color:var(--sig-txt);background:var(--card-2);overflow-wrap:anywhere;
+  border:1px solid var(--line-soft)}
 @media(max-width:419px){#locList .load .lw{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(max-width:360px){.loc-filters button{font-size:12px;padding:4px}.loc-info{gap:7px}}
 [data-icons="pulse"] .row .ic{border-radius:12px;width:36px;height:36px;flex:none;color:var(--sig-txt);background:color-mix(in srgb,currentColor 12%,transparent)}
@@ -3430,6 +3434,17 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .setup-state .setup-result{font-weight:600}
 .setup-state .setup-result+span{display:block;color:var(--txt-2);margin-top:4px}
 .setup-state .setup-retry{color:var(--bad)}
+.setup-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none;
+  margin:17px 0 10px;padding:0;font:600 12px/1.25 var(--font,system-ui);color:var(--txt-2)}
+.setup-track li{overflow-wrap:anywhere;text-align:center}
+.setup-track li:before{content:"";display:block;height:4px;border-radius:8px;margin-bottom:7px;background:var(--line)}
+.setup-track li[aria-current]{color:var(--sig-txt)}
+.setup-track li[aria-current]:before{background:var(--sig-txt)}
+.setup-track .complete:before{background:var(--ok)}
+.setup-track+.setup-state{margin-top:10px}
+.setup-state [hidden],#importFollowup[hidden]{display:none!important}
+#importFollowup{margin-bottom:14px}
+#importFollowup button{margin:0}
 .diag-list{padding:2px 13px;margin:13px 0;border-radius:var(--r-m);border:1px solid var(--line-soft);background:var(--card)}
 .diag-list>div{display:flex;align-items:center;gap:11px;padding:12px 0;text-align:left}
 .diag-list>div+div{border-top:1px solid var(--line-soft)}
@@ -3445,7 +3460,16 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .diag-action{margin:0 0 10px}
 .diag-report{margin:14px 0;font-size:13px;line-height:1.45;color:var(--txt-2)}
 .diag-report summary{cursor:pointer;padding:10px 0;color:var(--txt);font-weight:550}
-.diag-report p{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card-2);border-radius:13px;padding:12px}
+.diag-report p{overflow-wrap:anywhere;white-space:pre-wrap;background:var(--card-2);border-radius:13px;padding:12px;
+  user-select:text;-webkit-user-select:text}
+.diag-report small{display:block;margin:9px 0 12px;font-size:12.5px}
+.native-check{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;padding:13px 14px;
+  margin:0 0 10px;background:linear-gradient(115deg,#101116 18%,#31151e 75%,#551323);border-radius:var(--r-m);color:#fff}
+.native-check strong{font-size:15px;line-height:1.35}
+.native-check>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.native-check small{display:block;margin-top:4px;color:#eee0e5;font-size:12px;line-height:1.35}
+.native-check i{width:35px;height:35px;flex:none;display:grid;place-items:center;border-radius:12px;color:#fff;background:#cf112e}
+.native-check>svg{flex:none}
 .import-privacy{font-size:12.5px;color:var(--txt-2);margin:10px 0 14px;line-height:1.45}
 #connBody .app-pick .chip{min-height:42px}
 #connBody .steps .btn{min-height:44px;white-space:normal}
@@ -4361,6 +4385,30 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .usage-total>div+div small{line-height:1.4;font-size:12px}
 .usage-total strong{letter-spacing:-.035em;font-size:clamp(22px,6.6vw,32px);color:var(--txt)}
 .usage-warn{color:var(--bad);font-size:14px;font-weight:550;margin-top:12px}
+.usage-plan{margin:13px 0 0;border-radius:18px;background:var(--card);border:1px solid var(--line-soft);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.usage-plan summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:14px;font-size:14px;line-height:1.35}
+.usage-plan summary::-webkit-details-marker{display:none}
+.usage-plan summary>svg:first-child{color:var(--sig-txt);flex:none}
+.usage-plan summary span{flex:1;min-width:0;font-weight:650}
+.usage-plan summary small{display:block;color:var(--txt-2);font-size:12.5px;margin-top:3px;font-weight:450}
+.usage-plan summary>svg:last-child{color:var(--txt-2);flex:none;transform:rotate(90deg)}
+.usage-plan[open] summary>svg:last-child{transform:rotate(-90deg)}
+.usage-plan>div{margin:0 14px 14px;border-top:1px solid var(--line-soft);padding-top:13px}
+.usage-plan label,.usage-plan .scenario{font-size:13px;line-height:1.45;color:var(--txt-2)}
+.usage-plan #dailyVolume{display:block;color:var(--txt);font-weight:680;font-size:24px;margin:4px 0;letter-spacing:-.03em}
+.usage-plan input[type=range]{display:block;width:100%;padding:0;margin:0;min-height:42px;accent-color:var(--sig-txt);
+  cursor:pointer;touch-action:pan-y;background:transparent;border:0}
+.usage-plan .presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.usage-plan .presets button{min-height:44px;border-radius:12px;color:var(--txt-2);background:var(--card-2);
+  font-weight:600;font-size:13.5px}
+.usage-plan .presets button[aria-pressed=true]{color:var(--sig-txt);box-shadow:inset 0 0 0 1px currentColor}
+.usage-plan .scenario{display:block;margin:12px 0 9px;padding:11px 12px;background:color-mix(in srgb,var(--ok) 9%,transparent);
+  border-radius:12px}
+.usage-plan .scenario b{display:block;color:var(--ok);font-size:14px}
+.usage-plan .scenario[data-short=true]{background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.usage-plan .scenario[data-short=true] b{color:var(--bad)}
+.usage-plan p{margin:0;font-size:12px;line-height:1.45;color:var(--txt-2)}
 .furai-card{position:relative;isolation:isolate;overflow:hidden;
   color:#fff;background:radial-gradient(ellipse at 99% 0,#6a1a25,transparent 58%),#101116;
   text-align:left;border-radius:20px;padding:17px;margin-block:12px;box-shadow:var(--soft)}
@@ -4374,6 +4422,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
   color:white;background:linear-gradient(115deg,#df1830,#bf0b22);font-weight:700;border-radius:14px;padding:10px}
 .furai-card small{display:block;color:#c6c6ce;line-height:1.45;font-size:12px;margin-top:11px}
 .furai-card button:focus-visible{outline:2px solid white;outline-offset:3px}
+.furai-card+.app-pick{margin-top:16px}
 :root[data-layout="flow"] #homeShortcuts #quickRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   background:none;overflow:visible;padding:0;border:0;border-radius:0}
 :root[data-layout="flow"] #quickRows .row{background:var(--card);border-radius:var(--r);display:grid;
@@ -5686,7 +5735,7 @@ function loadAll(){
 }
 async function fetchShop(){
   loading = true;
-  const previousUrl=ME?.sub_url;
+  const previousUrl=ME?.sub_url,previousOwner=ME?.tg_id;
   $("btnSync").classList.add("spin");
   try {
     // the shop's settings and the person's data are asked for at once, not one after the other
@@ -5707,6 +5756,10 @@ async function fetchShop(){
       ME = demoMe();
       banner("");
     } else if (tg && tg.initData){
+      if(previousOwner!=null && previousOwner!==profile.tg_id && sheetOpen()){
+        closeSheet();
+        $("sheet").replaceChildren();
+      }
       ME = profile;
       lastAccountTime=Date.now()/1000;
       if (ME.lang && ME.lang !== LANG && !langChosenHere){ LANG = ME.lang; applyStaticTexts(); }
@@ -5734,6 +5787,7 @@ async function fetchShop(){
     drawAll();
     scheduleNetworkExpiry();
     renderDiagnostics();
+    if(sheetOpen() && $("usageContent"))renderUsage();
     if (API.live && sheetOpen()){
       if($("connBody") && (ME?.sub_url!==previousUrl || !ME?.sub_url || ME.blocked || ME.traffic_blocked ||
         !(ME.has_subscription || ME.grace_until || ME.tg_only_until)))sheetConnect();
@@ -6837,8 +6891,70 @@ function usageGauge(used,limit){
        stroke="currentColor" stroke-linecap="round" stroke-dasharray="${limit?ratio+" 100":"3 5"}" opacity="${limit&&ratio===0?0:1}"/>
     </svg><b>${esc(badge)}</b><small>${limit?uiText("расход","used"):uiText("безлимит","unlimited")}</small></div>`;
 }
+// The provider's remaining allowance covers the whole plan. A scenario is local,
+// not a forecast from the phone's session history. Count a partial last day in full.
+function trafficBudget(account,now){
+  if(!account?.has_subscription || account.vip || account.blocked || account.traffic_blocked ||
+    account.tg_only_until || account.grace_until || account.subscription_preparing)return null;
+  const days=Math.ceil((account.expires_at-now)/86400),left=account.traffic_limit-account.traffic_used;
+  if(!Number.isSafeInteger(left) || !Number.isSafeInteger(days) || days<2 ||
+    account.traffic_used<0 || account.traffic_limit<=0 || left<days*2)return null;
+  return {days,left,daily:left/days};
+}
+function dailyPlanner(budget){
+  if(!budget)return "";
+  const perDay=accountVolume(budget.daily)+uiText(" в день"," a day");
+  const even=uiText("Поровну на ","Split over ")+budget.days+" "+pl(budget.days,"dN");
+  return `<details class="usage-plan" id="dailyPlan">
+    <summary id="dailySummary">${svg("flow-traffic",21)}
+      <span>≈ ${esc(perDay)}<small>${uiText("Рассчитать расход","Explore data use")} · ${budget.days} ${esc(pl(budget.days,"dN"))}</small></span>
+      ${svg("i-chev",17)}</summary>
+    <div><label for="dailyRate">${uiText("Если тратить в день","If you use this much per day")}</label>
+      <b id="dailyVolume"></b>
+      <input type="range" id="dailyRate" min="50" max="200" step="5" value="100" aria-describedby="dailyNote">
+      <div class="presets">${[50,100,150,200].map(n=>`<button type="button" data-rate="${n}" aria-label="${esc(n===100?even:numIn(n/100)+"×")}">${esc(numIn(n/100))}×</button>`).join("")}</div>
+      <output for="dailyRate" class="scenario" id="dailyResult" aria-live="polite" aria-atomic="true"></output>
+      <p id="dailyNote">${uiText("1× делит остаток поровну между оставшимися днями. Считаем неполный день целым, без пополнений и сброса лимита.",
+        "1× splits what’s left evenly. A partial day counts as a full day. This assumes no top-ups or allowance resets.")}</p>
+    </div></details>`;
+}
+function bindDailyPlanner(budget,rate=100){
+  if(!budget)return;
+  const slider=$("dailyRate"),result=$("dailyResult"),presets=$("dailyPlan").querySelectorAll("[data-rate]");
+  const update=()=>{
+    const percent=Number(slider.value);
+    const amount=accountVolume(budget.daily*percent/100);
+    $("dailyVolume").textContent="≈ "+amount;
+    slider.setAttribute("aria-valuetext",amount+uiText(" в день"," a day"));
+    presets.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.rate)===percent)));
+    const short=percent>100;
+    const gap=accountVolume(budget.left*Math.abs(100-percent)/100);
+    const covered=Math.floor(budget.days*100/percent);
+    const caption=short?(covered===0?uiText("Меньше чем на день","Less than one full day"):
+      uiText("Полных дней · ","Full days covered · ")+covered+uiText(" из "," of ")+budget.days):
+      uiText("Хватит до конца срока","Enough until expiry");
+    const detail=short?uiText("Не хватит примерно ","Short by about ")+gap:
+      percent===100?uiText("Весь остаток распределён поровну","The full balance is split evenly"):
+      uiText("Останется около ","About ")+gap+uiText(""," left");
+    result.dataset.short=String(short);
+    result.innerHTML=`<b>${esc(caption)}</b>${esc(detail)}`;
+  };
+  slider.value=String(rate);
+  slider.oninput=update;
+  presets.forEach(b=>b.onclick=()=>{slider.value=b.dataset.rate;update();});
+  update();
+}
 function flowUsage(){
   if(!ME || !ME.has_subscription || ME.blocked)return;
+  openSheet(`<h3>${esc(t("traffic"))}</h3><div id="usageContent"></div>`);
+  onSheetClose=()=>$("usageContent")?.replaceChildren();
+  renderUsage();
+}
+function renderUsage(){
+  const panel=$("usageContent");
+  if(!panel || !sheetOpen())return;
+  if(!ME?.has_subscription || ME.blocked){closeSheet();return;}
+  const budget=trafficBudget(ME,observationTime());
   const used=Math.max(0,ME.traffic_used||0),limit=Math.max(0,ME.traffic_limit||0);
   const left=Math.max(0,limit-used), topUp=limit>0 && !salesPaused() && CFG?.traffic_packs?.length;
   const rows=[[uiText("Использовано","Used"),accountVolume(used)],
@@ -6849,19 +6965,32 @@ function flowUsage(){
   const label=limit?uiText("Доступно","Available"):uiText("Использовано","Used");
   const warn=limit>0 && left<=limit/10;
   const main=topUp?`<button id="usagePacks" class="btn pri wide" onclick="sheetTraffic()">${svg("i-plus",17)} ${esc(t("topUp"))}</button>`:"";
-  openSheet(`<h3>${esc(t("traffic"))}</h3>
-    <p class="lead">${uiText("По всем устройствам подписки","Across all devices on this plan")}</p>
+  const html=`<p class="lead">${uiText("По всем устройствам подписки","Across all devices on this plan")}</p>
+    ${!API.live && !PREVIEW?`<p class="usage-warn">${uiText("Не удалось обновить данные.","Could not refresh your account.")}</p>`:""}
     <div class="usage-total">
       ${usageGauge(used,limit)}
       <div><span>${label}</span><strong>${esc(accountVolume(limit?left:used))}</strong>
       <small>${esc([ME.plan?planName(ME.plan):"",end].filter(Boolean).join(" · "))}</small></div>
     </div>
     ${warn?`<p class="usage-warn">${left===0?uiText("Лимит трафика исчерпан.","Your data allowance has run out."):uiText("Осталось 10% трафика или меньше.","10% or less of your data remains.")}</p>`:""}
+    ${dailyPlanner(budget)}
     <div class="flow-report">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
     ${main}
     <button class="btn ${topUp?"gho":"pri"} wide" onclick="closeSheet();go('devs')">${esc(t("devices"))} · ${ME.devices.length} ${svg("i-chev",17)}</button>
     ${CFG?.furai_android && detectOs()==="android"?`<button id="usageAndroid" class="btn gho wide" onclick="openFurai('traffic')">${uiText("На этом телефоне в FURAI","This phone in FURAI")} ${svg("i-arr",17)}</button>`:""}
-    <button class="btn gho wide" onclick="connectionHelp()">${esc(t("diagTitle"))}</button>`);
+    <button class="btn gho wide" onclick="connectionHelp()">${esc(t("diagTitle"))}</button>`;
+  if(html===panel._html && budget?.left===panel._balance)return;
+  const expanded=$("dailyPlan")?.open,rate=$("dailyRate")?.value;
+  const focus=panel.contains(document.activeElement)?document.activeElement:null;
+  panel._html=html;
+  panel._balance=budget?.left;
+  panel.innerHTML=html;
+  bindDailyPlanner(budget,rate);
+  if(expanded && $("dailyPlan"))$("dailyPlan").open=true;
+  if(focus){
+    const target=focus.dataset.rate?panel.querySelector(`[data-rate="${Number(focus.dataset.rate)}"]`):$(focus.id);
+    (target||$("sheet")).focus({preventScroll:true});
+  }
 }
 function flowToggle(){
   flowData=!flowData;
@@ -7524,30 +7653,107 @@ function cleanLocation(s){
 }
 const locWords=value=>String(value??"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е");
 const locNames=new Map();
+const locCodes=new Map();
+function countryToken(word){
+  if(!/^[a-z]{2}$/.test(word))return "";
+  const code=word.toUpperCase();
+  if(!locCodes.has(code)){
+    let valid=false;
+    try{valid=new Intl.DisplayNames(["en"],{type:"region",fallback:"none"}).of(code)!=null;}catch{}
+    locCodes.set(code,valid);
+  }
+  return locCodes.get(code)?code:"";
+}
 // Keep the literal query. Also accept whole words typed with the other keyboard layout.
 function locationTerms(query){
   const latin="qwertyuiop[]asdfghjkl;'zxcvbnm,.";
   const russian="йцукенгшщзхъфывапролджэячсмитьбю";
   return query.toLowerCase().split(/\s+/).filter(Boolean).map(word=>{
     const terms=[locWords(word)];
-    if(word.length<4 || word.length>48)return terms;
+    if(word.length<4 || word.length>48)return {terms,country:countryToken(word)};
     const [from,to]=/^[а-я]+$/.test(word)?[russian,latin]:[latin,russian];
     if([...word].every(c=>from.includes(c)))terms.push(locWords([...word].map(c=>to[from.indexOf(c)]).join("")));
-    return terms;
+    return {terms,country:""};
   });
 }
-function locationMatches(s,terms){
-  if(!terms.length)return true;
+function locationLabels(s){
   const code=String(s.country||"").toUpperCase();
   if(!locNames.has(code)){
     const names=[code,flag(code)];
     for(const lang of ["ru","en"]){
       try{ names.push(new Intl.DisplayNames([lang],{type:"region"}).of(code)); }catch{}
     }
-    locNames.set(code,locWords(names.join(" ")));
+    locNames.set(code,{words:names.slice(2).filter(Boolean),fields:locWords(names.join(" "))});
   }
-  const fields=locWords(s.name)+" "+locNames.get(code);
-  return terms.every(words=>words.some(word=>fields.includes(word)));
+  return locNames.get(code);
+}
+function matchesLocationWord(s,fields,group){
+  if(group.country)return String(s.country||"").toUpperCase()===group.country;
+  return group.terms.some(word=>fields.includes(word));
+}
+function locationMatches(s,terms){
+  if(!terms.length)return true;
+  const fields=locWords(s.name)+" "+locationLabels(s).fields;
+  return terms.every(group=>matchesLocationWord(s,fields,group));
+}
+// One insertion, omission, substitution or transposition. Short codes and multi-error
+// queries stay literal. Nothing is applied until a person selects a suggestion.
+function nearbyWord(a,b){
+  if(a.length>b.length)return nearbyWord(b,a);
+  if(b.length-a.length>1 || a===b)return false;
+  let i=0;
+  while(i<a.length && a[i]===b[i])i++;
+  if(a.length<b.length)return a.slice(i)===b.slice(i+1);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
+function locationCorrections(nodes,query,terms){
+  if(query.length<4 || query.length>128 || terms.length>5)return [];
+  const input=query.trim().split(/\s+/),word=/^[a-zа-яё]{4,28}$/i;
+  if(input.some(w=>!/^[a-zа-яё0-9-]{1,32}$/i.test(w)))return [];
+  const matches=new Map();
+  for(const s of nodes){
+    const labels=locationLabels(s);
+    const fields=locWords(s.name)+" "+labels.fields;
+    const missing=terms.map((group,i)=>matchesLocationWord(s,fields,group)?-1:i).filter(i=>i>=0);
+    const idx=missing[0];
+    if(missing.length!==1 || !word.test(input[idx]))continue;
+    const title=String(s.name||"").split("·",1)[0];
+    const names=/[.:/@?=#]/.test(title)?labels.words:[title,...labels.words];
+    for(const candidate of names.join(" ").split(/\s+/)){
+      if(!word.test(candidate))continue;
+      const key=locWords(candidate);
+      if(matches.has(key) || !terms[idx].terms.some(term=>nearbyWord(term,key)))continue;
+      const updated=input.slice();
+      updated[idx]=candidate;
+      matches.set(key,{label:candidate,value:updated.join(" ")});
+      if(matches.size===3)return [...matches.values()];
+    }
+  }
+  return [...matches.values()];
+}
+function offerLocationSearch(all,scope,terms){
+  const input=$("locQ"),box=$("locList").querySelector(".empty"),text=box.querySelector("span");
+  const outside=locFilter==="all"?0:all.filter(s=>locationMatches(s,terms)).length;
+  const fixes=outside?[]:locationCorrections(scope,input.value,terms);
+  if(!outside && !fixes.length)return;
+  text.textContent=outside?uiText("Совпадения скрыты фильтром · ","Matches outside this filter · ")+outside:
+    uiText("Возможно, вы имели в виду","Did you mean");
+  const buttons=document.createElement("div");
+  buttons.className="search-fixes";
+  function offer(label,choose){
+    const btn=document.createElement("button");
+    btn.type="button";btn.textContent=label;
+    btn.onclick=()=>{
+      choose();geoSelection="";geoZoom=false;
+      drawLocs();
+      input.focus({preventScroll:true});
+    };
+    buttons.appendChild(btn);
+  }
+  if(outside)offer(uiText("Искать во всех локациях","Search all locations"),()=>{locFilter="all";});
+  for(const fix of fixes)offer(fix.label,()=>{input.value=fix.value;});
+  text.after(buttons);
 }
 let visibleLocations=[];
 const loadPercent=s=>Number.isFinite(s.load?.share)?Math.round(Math.max(0,Math.min(1,s.load.share))*100):null;
@@ -7747,12 +7953,13 @@ function drawLocs(){
   $("locFilters").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.filter === locFilter));
   const q = ($("locQ").value || "").trim().toLowerCase();
   const terms=locationTerms(q);
-  const list = regionMap(all.filter(s => {
+  const scope = all.filter(s => {
     if (locFilter === "fav" && !favourites.has(s.id)) return false;
     if (locFilter === "verified" && gardenStatus(s)!=="up") return false;
     if (locFilter === "low" && (s.incident || s.down || maintenance(s) || s.load?.level !== "low")) return false;
-    return locationMatches(s,terms);
-  }));
+    return true;
+  });
+  const list=regionMap(scope.filter(s=>locationMatches(s,terms)));
   visibleLocations=list.filter(s=>Number.isSafeInteger(s.id));
   $("locCompare").hidden=!first || visibleLocations.length<2;
   $("locCompare").textContent=uiText("Сравнить","Compare");
@@ -7771,6 +7978,7 @@ function drawLocs(){
     $("locList").innerHTML = `<div class="empty">${svg(fav ? "i-star" : "i-search", 26)}
       <b>${esc(t(fav ? "locEmpty" : "nothingFound"))}</b><span>${esc(t(fav ? "locSave" : "tryOther"))}</span>
       <button class="btn gho" type="button" onclick="resetLocations()">${esc(t("locReset"))}</button></div>`;
+    if(q)offerLocationSearch(all,scope,terms);
     return;
   }
   const focus=document.activeElement?.closest("#locList button");
@@ -9562,7 +9770,7 @@ function appsFor(os){
   return os==="android" && CFG?.furai_android ? [{id:"furai",name:"FURAI VPN"},...clients] : clients;
 }
 function openFurai(page,country=""){
-  if(!CFG?.furai_android || !["home","servers","traffic"].includes(page))return;
+  if(!CFG?.furai_android || !["home","servers","traffic","diagnostics"].includes(page))return;
   if(country && (page!=="servers" || !/^[A-Z]{2}$/.test(country) || !myLocations().some(s=>s.country===country)))return;
   // Only a section and optionally a country code. The user signs in inside FURAI.
   const url="https://furai.cfd/android/open/"+page+(country?"?country="+country:"");
@@ -9570,16 +9778,24 @@ function openFurai(page,country=""){
   try{
     if(tg?.openLink && tg.initData)tg.openLink(url,{try_instant_view:false});
     else window.location.assign(url);
-  }catch{ toast(uiText("Запустите FURAI на телефоне","Open FURAI on your phone"),"bad"); }
+    return true;
+  }catch{ toast(uiText("Запустите FURAI на телефоне","Open FURAI on your phone"),"bad"); return false; }
+}
+function nativeCheck(){
+  if(!CFG?.furai_android || detectOs()!=="android")return "";
+  return `<button type="button" class="native-check" onclick="openFurai('diagnostics')">
+    <i>${svg("i-shield",20)}</i><span><strong>${uiText("Проверить в FURAI","Check in FURAI")}</strong>
+    <small>${uiText("Связь на этом телефоне · версия 0.9.0+","Test this phone · app version 0.9.0+")}</small></span>
+    ${svg("i-arr",18)}</button>`;
 }
 function nativeSetup(){
   return `<div class="furai-card">
     <strong>FURAI <i>//</i></strong>
-    <p>${uiText("Уже установили FURAI 0.9.0? Войдите через Telegram и сверьте код в боте. Подписка загрузится автоматически.",
-     "Already have FURAI 0.9.0? Sign in with Telegram and match the code in the bot. Your subscription will load automatically.")}</p>
-    <button id="furaiOpen" onclick="openFurai('home')">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
-    <small>${uiText("В приложении выберите сервер и нажмите «Подключить». Если FURAI ещё нет, выберите другое приложение выше.",
-     "Pick a server and tap Connect in the app. If you don’t have FURAI, choose another app above.")}</small>
+    <p>${uiText("Войдите через Telegram в FURAI 0.9.0 и сверьте код в боте. Подписка загрузится автоматически.",
+     "Sign in with Telegram in FURAI 0.9.0. Match the code in the bot to load your plan.")}</p>
+    <button id="furaiOpen" onclick="importSub()">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
+    <small>${uiText("После входа вернитесь сюда, чтобы проверить получение настроек.",
+     "After signing in, return here to check the settings download.")}</small>
     </div>`;
 }
 function pickedApp(os){
@@ -9608,6 +9824,7 @@ function connectionHelp(){
   if(!ME)return;
   openSheet(`<h3>${esc(t("diagTitle"))}</h3><div id="diagnosticContent"></div>
     <button class="btn gho wide" id="diagRecheck">${svg("i-ref",16)} ${esc(t("diagRecheck"))}</button>`);
+  onSheetClose=()=>$("diagnosticContent")?.replaceChildren();
   renderDiagnostics();
   $("diagRecheck").onclick=async function(){
     if(this.disabled)return;
@@ -9631,6 +9848,25 @@ function showVerifiedLocations(){
   $("locQ").value="";
   go("locs");
   $("locFilters").querySelector("[data-filter=verified]").focus();
+}
+// Report text always comes from the visible preview. A denied clipboard permission
+// leaves only the reviewed text selected for manual copying in Telegram WebViews.
+async function copyConnectionReport(button){
+  const preview=$("connectionReport");
+  if(!preview || !sheetOpen() || button.disabled)return;
+  button.disabled=true;
+  try{
+    await navigator.clipboard.writeText(preview.textContent);
+    if(preview.isConnected && sheetOpen())toast(uiText("Отчёт скопирован","Report copied"));
+  }catch{
+    if(!preview.isConnected || !sheetOpen())return;
+    const range=document.createRange();
+    range.selectNodeContents(preview);
+    const sel=window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    toast(t("copyManual"),"bad");
+  }finally{button.disabled=false;}
 }
 function renderDiagnostics(){
   const panel=$("diagnosticContent");
@@ -9660,7 +9896,8 @@ function renderDiagnostics(){
   line("i-shield",t("subscription"),checks.join(" ")||t("diagOkay"),stale?"unknown":valid?"up":"down");
   const os=setupOs||detectOs();
   const client=pickedApp(os);
-  const details=t("report",{os:OS_NAME[os],app:client.name,seen:seen?fmtTime(seen):"—"});
+  const safeName=["FURAI VPN","Happ","v2RayTun","Incy","OneXray","Karing","Hiddify"].includes(client.name)?client.name:"VPN";
+  const details=t("report",{os:OS_NAME[os],app:safeName,seen:seen?fmtTime(seen):"—"});
   if(valid){
     if(spent)add("diagTraffic",canBuy && ME.has_subscription && CFG?.traffic_packs?.length?"traffic":null,"sheetTraffic()");
     else if(!seen && ME.sub_url)add("diagNotImported","connectDevice","sheetConnect()");
@@ -9683,6 +9920,7 @@ function renderDiagnostics(){
       actions.unshift(`<button class="btn gho wide diag-action" id="diagRecovery" type="button" onclick="showVerifiedLocations()">
         ${svg("i-globe",17)} ${uiText("К проверенным локациям","View verified locations")}</button>`);
     }
+    if(!checks.length)checks.push(t("diagOkay"));
     checks.push(network);
   }
   const report=[t("diagTitle"),...checks,details].join("\n");
@@ -9690,8 +9928,13 @@ function renderDiagnostics(){
   const note=uiText("Mini App видит запросы настроек и состояние серверов. Проверьте подключение на самом устройстве.",
     "The Mini App sees settings requests and server status. Check the VPN connection on your device.");
   const html=`<div class="diag-list">${rows.join("")}</div>
-    <p class="diag-note">${esc(note)}</p>${actions.join("")}
-    ${CFG?.support_chat?`<details class="diag-report"><summary>${uiText("Что попадёт в сообщение","Preview the message")}</summary><p>${esc(report)}</p></details>`:""}
+    <p class="diag-note">${esc(note)}</p>${valid && os==="android" && client.id==="furai"?nativeCheck():""}${actions.join("")}
+    <details class="diag-report"><summary id="reportHeader">${uiText("Отчёт для поддержки","Support report")}</summary>
+      <p id="connectionReport">${esc(report)}</p>
+      <small>${uiText("Без ссылок, имён устройств и идентификаторов. Вы сами решаете, отправлять ли отчёт.",
+        "No links, device names or IDs. You choose whether to send it.")}</small>
+      <button type="button" class="btn gho wide" id="copyReport" onclick="copyConnectionReport(this)">
+        ${svg("i-copy",17)} ${uiText("Скопировать отчёт","Copy report")}</button></details>
     ${support?`<button class="btn pri wide diag-action" id="sendConnectionReport">${esc(t(CFG.support_chat?"diagDraft":"writeSupport"))}</button>`:""}`;
   if(html===panel._html)return;
   const expanded=panel.querySelector("details")?.open;
@@ -9705,29 +9948,85 @@ function renderDiagnostics(){
 // A previous import is history, not proof that this setup attempt worked.
 // Compare server timestamps only. A client without HWID has no matching row.
 const lastImport = () => ME?.last_settings_at || ME?.first_import_at || 0;
+// Only a reference to the current sheet lives in memory. Never persist a link, an
+// account id or an import receipt. A new client/tab cancels a pending return check.
+let importHandoff=null;
+function resetHandoff(){
+  clearTimeout(importHandoff?.retry);
+  importHandoff=null;
+}
+function setupProgress(step){
+  const bar=$("setupTrack"),follow=$("importFollowup");
+  if(!bar || !follow)return;
+  [...bar.children].forEach((item,i)=>{
+    item.classList.toggle("complete",i<step);
+    if(i===step)item.setAttribute("aria-current","step");
+    else item.removeAttribute("aria-current");
+  });
+  follow.hidden=step!==2;
+  if(follow.hidden){follow.replaceChildren();return;}
+  const android=$("furaiOpen") && nativeCheck();
+  follow.innerHTML=android || `<button class="btn gho wide" onclick="connectionHelp()">${svg("i-shield",17)} ${esc(t("diagTitle"))}</button>`;
+}
+function beginHandoff(){
+  const state=$("importState");
+  if(!state || !sheetOpen())return;
+  resetHandoff();
+  importHandoff={state,away:false,checked:false};
+  state.dataset.since=String(lastImport());
+  state.dataset.waiting="1";
+  state.dataset.receipt="";
+  state._started=performance.now();
+  state.textContent=uiText("При возврате проверим, выдал ли магазин новые настройки.",
+    "We’ll check for a new settings download when you return.");
+  setupProgress(1);
+}
+function markImportAway(){
+  if(importHandoff)importHandoff.away=true;
+}
+async function checkReturnedImport(attempt){
+  attempt.checked=true;
+  lastSync=Date.now();
+  await checkImport($("checkImport"));
+  const waiting=()=>attempt===importHandoff && sheetOpen() && attempt.state.isConnected &&
+    attempt.state.dataset.waiting==="1" && !document.hidden;
+  if(!waiting() || PREVIEW)return;
+  // A WebView can regain focus just before the client finishes fetching settings.
+  attempt.retry=setTimeout(()=>{if(waiting() && !loading)loadAll();},3500);
+}
 function updateImportState(checked=false){
   const state = $("importState");
   if (!state || !ME || !sheetOpen()) return;
   const stamp = lastImport();
   if (stamp > Number(state.dataset.since)){
+    if(state.dataset.receipt===String(stamp))return;
+    state.dataset.receipt=String(stamp);
     const matches = ME.devices.filter(d => d.last_import_at === stamp);
     const received = matches.length === 1 ? t("importDevice",{name:deviceName(matches[0])})
       : t("importRecent",{when:fmtTime(stamp)});
     state.dataset.waiting = "0";
     state.innerHTML = `<b class="setup-result">${esc(received)}</b><span>${esc(t("importNext"))}</span>`;
+    setupProgress(2);
+    resetHandoff();
   } else if (checked){
-    state.textContent = t(stamp ? "importAgain" : "importNotYet");
+    state.textContent = t(stamp || importHandoff ? "importAgain" : "importNotYet");
+    if(importHandoff || $("qrBox"))setupProgress(1);
   }
 }
 async function checkImport(button){
-  if (button.disabled) return;
+  if (!button || button.disabled || !button.isConnected || !sheetOpen()) return;
   button.disabled = true;
   const label = button.innerHTML;
   button.textContent = t("sec");
   try {
     if (!PREVIEW) await reload();
     if (!button.isConnected || !sheetOpen()) return;
-    if (!PREVIEW && !API.live){ toast(t("checkFailed"),"bad"); return; }
+    if (!PREVIEW && !API.live){
+      const state=$("importState");
+      if(state?.dataset.waiting==="1")state.innerHTML=`<span class="setup-retry">${esc(t("checkFailed"))}</span>`;
+      toast(t("checkFailed"),"bad");
+      return;
+    }
     updateImportState(true);
   } finally {
     button.disabled = false;
@@ -9748,8 +10047,11 @@ function sheetConnect(){
   }
   const stamp = lastImport();
   openSheet(`<h3>${esc(t(stamp ? "connT" : "firstSetup"))}<i>.</i></h3>
+    <ol class="setup-track" id="setupTrack" aria-label="${uiText("Этапы настройки","Setup steps")}">
+      <li>${uiText("Приложение","App")}</li><li>${uiText("Настройки","Import")}</li><li>${uiText("Проверка","Check")}</li></ol>
     <div class="setup-state">${svg("i-down",19)}<div><p id="importState" role="status" data-since="${Number(stamp)}" data-waiting="1">${stamp ? esc(t("lastImport", {when:fmtTime(stamp)})) : esc(t("importNotYet"))}</p>
       <button id="checkImport" onclick="checkImport(this)">${svg("i-ref",15)} ${esc(t("checkSettings"))}</button></div></div>
+    <div id="importFollowup" hidden></div>
     <div class="chips seg" style="margin-bottom:16px">
       <button class="chip on" id="cnPhone" onclick="connTab('phone')">${esc(t("phonePc"))}</button>
       <button class="chip" id="cnTv" onclick="connTab('tv')">${esc(t("tv"))}</button>
@@ -9758,7 +10060,11 @@ function sheetConnect(){
     <p class="import-privacy" id="importPrivacy">${esc(t("importSecret"))}</p>
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
     ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
-  onSheetClose = () => $("connBody")?.replaceChildren();
+  $("importState")._started=performance.now();
+  onSheetClose = () => {
+    resetHandoff();
+    for(const id of ["connBody","importFollowup","importState"])$(id)?.replaceChildren();
+  };
   connTab("phone");
 }
 function connTab(which){
@@ -9770,6 +10076,17 @@ function connTab(which){
   tap("select");
   const box = $("connBody");
   if (!box) return;
+  const state=$("importState");
+  if(importHandoff || state.dataset.waiting==="0"){
+    const stamp=lastImport();
+    state.dataset.since=String(stamp);
+    state.dataset.waiting="1";
+    state.dataset.receipt="";
+    state.textContent=stamp?t("lastImport",{when:fmtTime(stamp)}):t("importNotYet");
+    state._started=performance.now();
+  }
+  resetHandoff();
+  setupProgress(which==="phone"?0:1);
   $("importPrivacy").hidden=false;
   if (which === "phone"){
     setupOs = setupOs || detectOs();
@@ -9784,7 +10101,7 @@ function connTab(which){
       </div></div>` : "";
     if(a.id==="furai"){
       $("importPrivacy").hidden=true;
-      box.innerHTML = systems + picker + nativeSetup();
+      box.innerHTML = systems + nativeSetup() + picker;
       return;
     }
     if (!a?.get?.[setupOs]){
@@ -9831,18 +10148,27 @@ function pickApp(id){
   setupApp = id;
   try { localStorage.setItem("kv_app", id); } catch (e) {}
   connTab("phone");
-  $("connBody").querySelector(".app-pick .on")?.focus({preventScroll:true});
+  const native=$("furaiOpen");
+  const choice=native || $("connBody").querySelector(".app-pick .on");
+  choice?.focus({preventScroll:true});
+  choice?.scrollIntoView({block:"nearest"});
 }
 function importSub(){
   if (!ME || !ME.sub_url) return;
   const client = pickedApp(setupOs || detectOs());
-  if(client.id==="furai"){openFurai("home");return;}
-  if (tg && tg.openLink && tg.initData){
-    // Keep the subscription token out of HTTP requests to the handoff page.
-    const token = ME.sub_url.split("/").pop();
-    tg.openLink(location.origin + "/open?client=" + encodeURIComponent(client.id) + "#" + encodeURIComponent(token),
-      { try_instant_view:false });
-  } else window.location.href = appLink(client, ME.sub_url);
+  if(client.id==="furai"){if(openFurai("home"))beginHandoff();return;}
+  try{
+    if (tg && tg.openLink && tg.initData){
+      // Keep the subscription token out of HTTP requests to the handoff page.
+      const token = ME.sub_url.split("/").pop();
+      tg.openLink(location.origin + "/open?client=" + encodeURIComponent(client.id) + "#" + encodeURIComponent(token),
+        { try_instant_view:false });
+    } else window.location.href = appLink(client, ME.sub_url);
+  }catch{
+    toast(uiText("Откройте приложение и добавьте подписку вручную","Open your VPN app and add the link manually"),"bad");
+    return;
+  }
+  beginHandoff();
   toast(t("opening"));
 }
 function resetLink(){
@@ -9931,7 +10257,8 @@ if (window.Telegram && window.Telegram.WebApp){
     tg.onEvent("contentSafeAreaChanged", applySafeArea);
     tg.onEvent("viewportChanged", applySafeArea);
     tg.onEvent("themeChanged", applyTheme);
-    tg.onEvent("activated", backAgain);
+    tg.onEvent("deactivated", markImportAway);
+    tg.onEvent("activated", () => backAgain("telegram"));
   }
   const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (u && u.language_code) LANG = /^(ru|uk|be|kk)/.test(u.language_code) ? "ru" : "en";
@@ -9947,8 +10274,13 @@ if (urlLang === "ru" || urlLang === "en"){ LANG = urlLang; langChosenHere = true
 
 /* Back from a payment page, the bot or a channel: re-read the state. */
 let lastSync = Date.now();
-async function backAgain(){
-  if (document.visibilityState === "hidden" || loading) return;
+async function backAgain(event){
+  if (document.visibilityState === "hidden"){markImportAway();return;}
+  if(importHandoff && !importHandoff.checked && (importHandoff.away || event==="telegram") &&
+      importHandoff.state.isConnected && sheetOpen()){
+    return checkReturnedImport(importHandoff);
+  }
+  if (loading) return;
   if (Date.now() - lastSync < 4000) return;
   lastSync = Date.now();
   const was = ME && ME.active;
@@ -9959,6 +10291,7 @@ async function backAgain(){
   }
 }
 document.addEventListener("visibilitychange", backAgain);
+window.addEventListener("blur", markImportAway);
 window.addEventListener("focus", backAgain);
 window.addEventListener("online",()=>{
   if(!PREVIEW && !API.live && tg?.initData && !document.hidden)loadAll();
@@ -9969,7 +10302,8 @@ window.addEventListener("online",()=>{
 setInterval(() => {
   if (document.visibilityState !== "visible" || loading || PREVIEW || !ME) return;
   if (sheetOpen()){
-    if ($("importState")?.dataset.waiting === "1") loadAll();
+    const state=$("importState");
+    if (state?.dataset.waiting === "1" && performance.now()-state._started<120000) loadAll();
     return;
   }
   if (ME.active && !ME.subscription_preparing) return;

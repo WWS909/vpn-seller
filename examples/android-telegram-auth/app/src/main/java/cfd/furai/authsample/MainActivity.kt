@@ -38,6 +38,8 @@ class MainActivity : Activity() {
     private var autoChecks = 0
     private var resumed = false
     private var pendingTimer: Job? = null
+    private var displayTimer: Job? = null
+    private var updateAt: Long? = null
     private var busy = false
     private var dialog: AlertDialog? = null
     private var backCallback: OnBackInvokedCallback? = null
@@ -86,6 +88,7 @@ class MainActivity : Activity() {
         }
         resumed = true
         watchLogin()
+        scheduleDisplay()
     }
 
     private fun watchLogin() {
@@ -111,12 +114,15 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         resumed = false
+        displayTimer?.cancel()
         pendingTimer?.cancel()
         autoChecks = 0
         super.onPause()
     }
 
     private fun welcome(note: Int? = null, error: Boolean = true) {
+        displayTimer?.cancel()
+        updateAt = null
         account = null
         hasSession = false
         sessions = null
@@ -214,14 +220,37 @@ class MainActivity : Activity() {
 
     private fun render() {
         val user = account ?: return
+        val now = serverTime(user)
         syncBack()
         when (current) {
-            Page.OVERVIEW -> ui.overview(user, serverTime(user), user.serverTime.takeIf { it > 0 }
+            Page.OVERVIEW -> ui.overview(user, now, user.serverTime.takeIf { it > 0 }
                 ?: System.currentTimeMillis() / 1000)
-            Page.DEVICES -> ui.devices(user, serverTime(user))
-            Page.LOCATIONS -> ui.locations(user, serverTime(user))
+            Page.DEVICES -> ui.devices(user, now)
+            Page.LOCATIONS -> ui.locations(user, now)
             Page.SESSIONS -> ui.sessions(user, sessions)
+            Page.DIAGNOSTICS -> ui.diagnostics(user, now)
         }
+        updateAt = if (current == Page.SESSIONS) null
+            else user.nextChange(now, current == Page.LOCATIONS || current == Page.DIAGNOSTICS)
+        scheduleDisplay()
+    }
+
+    private fun scheduleDisplay() {
+        displayTimer?.cancel()
+        if (!resumed) return
+        val next = updateAt ?: return
+        val profile = account ?: return
+        displayTimer = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            while (isActive && resumed && profile === account) {
+                val wait = next - serverTime(profile)
+                if (wait <= 0) {
+                    ui.keepPosition { render() }
+                    return@launch
+                }
+                delay(wait.coerceAtMost(86_400L) * 1000)
+            }
+        }
+        displayTimer?.start()
     }
 
     internal fun navigate(page: Page) {
@@ -288,6 +317,14 @@ class MainActivity : Activity() {
     internal fun verify() {
         confirm(getString(R.string.verify_delivery), R.string.verify_note, R.string.verify) {
             perform {
+                // The confirmation can remain on screen past the subscription deadline.
+                val profile = account ?: return@perform
+                if (!profile.canImport(serverTime(profile)) || profile.removedHere || profile.fullForThisPhone ||
+                    (profile.limit > 0 && profile.remaining == 0L)) {
+                    current = Page.DIAGNOSTICS
+                    render()
+                    return@perform
+                }
                 val count = try {
                     withContext(Dispatchers.Default) { subscriptionRecords(auth.subscription()) }
                 } catch (error: ApiFailure) {

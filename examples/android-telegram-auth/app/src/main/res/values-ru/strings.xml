@@ -109,4 +109,22 @@
     <string name="session_empty">Нет активных сеансов.</string>
     <string name="locations_count">Локации · %1$d</string>
     <string name="device_session">Управление входами</string>
+    <string name="bytes">%1$d Б</string>
+    <string name="kb">%1$s КБ</string>
+    <string name="daily_balance">Примерно %1$s в день при равном расходе</string>
+    <string name="diagnostics">Проверка связи</string>
+    <string name="diagnostic_hint">Тариф, настройки и локации</string>
+    <string name="check_plan">Выберите или продлите подписку для доступа к VPN.</string>
+    <string name="no_phone_import">Добавьте подписку в VPN-приложение. Выдача настроек для этого телефона ещё не подтверждена.</string>
+    <string name="no_verification">Свежих проверок нет. Обновите список локаций или проверьте связь в VPN-приложении.</string>
+    <string name="some_unavailable">Часть локаций недоступна. Откройте карту и выберите недавно проверенный сервер.</string>
+    <string name="settings_ready">Телефон получил настройки. Проверьте подключение в VPN-приложении.</string>
+    <string name="next_action">Следующий шаг</string>
+    <string name="phone_pending">Нет подтверждённой выдачи</string>
+    <string name="slots_used">Устройства · %1$s</string>
+    <string name="balance">Осталось трафика · %1$s</string>
+    <string name="checked_count">Недавно проверено · %1$d из %2$d</string>
+    <string name="diagnostics_note">Просмотр не занимает место в тарифе. Состояние VPN проверяется в VPN-приложении.</string>
+    <string name="location_map">Карта в Telegram</string>
+    <string name="check_in_shop">Проверить в Mini App</string>
 </resources>

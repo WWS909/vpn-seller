@@ -28,7 +28,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal enum class Page { OVERVIEW, DEVICES, LOCATIONS, SESSIONS }
+internal enum class Page { OVERVIEW, DEVICES, LOCATIONS, SESSIONS, DIAGNOSTICS }
 
 /** Plain Android views, including on Android 8. No browser, hosted fonts or third-party analytics. */
 internal class AccountViews(private val host: MainActivity) {
@@ -107,6 +107,14 @@ internal class AccountViews(private val host: MainActivity) {
         check = null
         timer = null
         scroll.scrollTo(0, 0)
+    }
+
+    fun keepPosition(redraw: () -> Unit) {
+        val y = scroll.scrollY
+        val message = banner.visibility
+        redraw()
+        banner.visibility = message
+        scroll.scrollTo(0, y)
     }
 
     fun loading(loading: Boolean) {
@@ -360,8 +368,12 @@ internal class AccountViews(private val host: MainActivity) {
 
     private fun bytes(value: Long): String {
         val gb = 1024.0 * 1024 * 1024
-        return if (value in 1 until gb.toLong()) str(R.string.mb, number(value / (1024.0 * 1024)))
-        else str(R.string.gb, number(value / gb))
+        return when {
+            value in 1L..1023L -> str(R.string.bytes, value)
+            value in 1024L..1048575L -> str(R.string.kb, number(value / 1024.0))
+            value in 1048576L until gb.toLong() -> str(R.string.mb, number(value / (1024.0 * 1024)))
+            else -> str(R.string.gb, number(value / gb))
+        }
     }
 
     private fun LinearLayout.meter(title: Int, text: String, used: Long, limit: Long, top: Int = 0) {
@@ -446,6 +458,7 @@ internal class AccountViews(private val host: MainActivity) {
                         str(R.string.usage, bytes(account.traffic), bytes(account.limit))
                         else bytes(account.traffic) + " · " + str(R.string.unlimited),
                         account.traffic, account.limit)
+                    account.dailyBalance(now)?.let { label(str(R.string.daily_balance, bytes(it)), 14, accent, top = 9) }
                     if (account.extraLimit > 0) meter(R.string.extra, str(R.string.usage, bytes(account.extra),
                         bytes(account.extraLimit)), account.extra, account.extraLimit, 16)
                 }
@@ -453,6 +466,7 @@ internal class AccountViews(private val host: MainActivity) {
             link(R.drawable.ic_device, str(R.string.devices), capacity(account)) { host.navigate(Page.DEVICES) }
             link(R.drawable.ic_globe, str(R.string.locations_count, account.locations.size)) { host.navigate(Page.LOCATIONS) }
             link(R.drawable.ic_shield, str(R.string.sessions), str(R.string.device_session)) { host.navigate(Page.SESSIONS) }
+            link(R.drawable.ic_key, str(R.string.diagnostics), str(R.string.diagnostic_hint)) { host.navigate(Page.DIAGNOSTICS) }
             account.loyalty?.let { tier ->
                 card {
                     label(str(R.string.tier), 14, muted)
@@ -494,16 +508,16 @@ internal class AccountViews(private val host: MainActivity) {
         reset()
         with(page) {
             header(str(R.string.devices), back = true, refresh = true)
-            val removedHere = account.removed.any(account::isCurrent)
-            val full = account.deviceLimit > 0 && account.devices.size >= account.deviceLimit &&
-                account.devices.none(account::isCurrent)
+            val removedHere = account.removedHere
+            val full = account.fullForThisPhone
             card(18) {
                 if (account.canImport(now)) {
                     meter(R.string.devices, capacity(account), account.devices.size.toLong(), account.deviceLimit)
                 }
                 label(str(R.string.members_note), 14, muted, top = 12)
                 if (account.canImport(now)) {
-                    if (removedHere || full) label(str(if (removedHere) R.string.restore_first else R.string.slot_full),
+                    if (account.limit > 0 && account.remaining == 0L) label(str(R.string.traffic_over), 14, danger, top = 10)
+                    else if (removedHere || full) label(str(if (removedHere) R.string.restore_first else R.string.slot_full),
                         14, danger, top = 10)
                     else button(R.string.verify_delivery, R.drawable.ic_key, primary = true) { host.verify() }
                 }
@@ -513,6 +527,60 @@ internal class AccountViews(private val host: MainActivity) {
             account.devices.forEach { deviceRow(it, account) }
             if (account.removed.isNotEmpty()) label(str(R.string.removed_devices), 17, bold = true, top = 22)
             account.removed.forEach { deviceRow(it, account) }
+        }
+    }
+
+    fun diagnostics(account: Account, now: Long) {
+        reset()
+        val status = account.setupStatus(now)
+        val advice = when (status) {
+            SetupStatus.BLOCKED -> R.string.blocked
+            SetupStatus.PLAN -> R.string.check_plan
+            SetupStatus.WAIT -> R.string.pending_note
+            SetupStatus.TRAFFIC -> R.string.traffic_over
+            SetupStatus.RESTORE -> R.string.restore_first
+            SetupStatus.FULL -> R.string.slot_full
+            SetupStatus.IMPORT -> R.string.no_phone_import
+            SetupStatus.NO_CHECK -> R.string.no_verification
+            SetupStatus.OUTAGE -> R.string.some_unavailable
+            SetupStatus.READY -> R.string.settings_ready
+        }
+        with(page) {
+            header(str(R.string.diagnostics), back = true, refresh = true)
+            card(18) {
+                label(str(R.string.next_action), 14, if (status == SetupStatus.READY) accent else muted, true)
+                label(str(advice), 17, bold = true, top = 6)
+            }
+            if (account.canImport(now)) {
+                card {
+                    label(str(R.string.this_phone), 14, muted)
+                    val receipt = account.receivedHere
+                    label(if (receipt > 0) str(R.string.device_import, date(receipt)) else str(R.string.phone_pending),
+                        16, bold = true, top = 4)
+                    label(str(R.string.slots_used, capacity(account)), 14, muted, top = 9)
+                    if (account.limit > 0) label(str(R.string.balance, bytes(account.remaining)), 14, muted, top = 6)
+                    account.dailyBalance(now)?.let { label(str(R.string.daily_balance, bytes(it)), 14, accent, top = 6) }
+                }
+                val locations = account.availableLocations()
+                val verified = locations.count { it.state(now) == LocationState.VERIFIED }
+                link(R.drawable.ic_globe, str(R.string.locations), str(R.string.checked_count, verified, locations.size)) {
+                    host.navigate(Page.LOCATIONS)
+                }
+            }
+            label(str(R.string.diagnostics_note), 14, muted, top = 13)
+            when (status) {
+                SetupStatus.BLOCKED -> shop(account, ShopSection.SUPPORT, R.string.support, true)
+                SetupStatus.PLAN, SetupStatus.TRAFFIC -> shop(account, ShopSection.PLANS, R.string.manage, true)
+                SetupStatus.RESTORE, SetupStatus.FULL -> shop(account, ShopSection.DEVICES, R.string.manage_devices, true)
+                SetupStatus.IMPORT -> shop(account, ShopSection.SETUP, R.string.connect_device, true)
+                SetupStatus.WAIT -> button(R.string.refresh, R.drawable.ic_refresh, primary = true) { host.refresh() }
+                SetupStatus.OUTAGE -> shop(account, ShopSection.LOCATIONS, R.string.location_map, true)
+                else -> Unit
+            }
+            if (account.bot.isBlank() || ShopSection.DIAGNOSTICS.link(account.bot) == null)
+                label(str(R.string.open_bot_hint), 15, muted, top = 16)
+            else shop(account, ShopSection.DIAGNOSTICS, R.string.check_in_shop,
+                status == SetupStatus.READY || status == SetupStatus.NO_CHECK)
         }
     }
 
@@ -536,10 +604,11 @@ internal class AccountViews(private val host: MainActivity) {
                     label(listOf(country, location.name).filter(String::isNotBlank).distinct().joinToString(" · "),
                         17, bold = true)
                     label(info, 14, tint, top = 5)
-                    if (location.alternate.isNotEmpty()) label(str(R.string.alternate, location.alternate), 14, top = 4)
+                    account.alternative(location, now)?.let { label(str(R.string.alternate, it.name), 14, top = 4) }
                     if (location.metered) label(str(R.string.metered), 13, muted, top = 4)
                 }
             }
+            shop(account, ShopSection.LOCATIONS, R.string.location_map)
         }
     }
 

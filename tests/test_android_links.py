@@ -38,7 +38,7 @@ def test_app_link_is_bound_to_domain_and_release_cert(client, furai, monkeypatch
     assert client.get("/api/app/config").json()["furai_android"] is False
 
 
-@pytest.mark.parametrize("path", ["home", "servers", "servers?country=JP", "traffic"])
+@pytest.mark.parametrize("path", ["home", "servers", "servers?country=JP", "traffic", "diagnostics"])
 def test_browser_fallback_is_package_bound(client, furai, path):
     r = client.get("https://furai.cfd/android/open/" + path, headers={"Accept-language": "ru"})
     assert r.status_code == 200 and "Открыть FURAI" in r.text
@@ -46,9 +46,13 @@ def test_browser_fallback_is_package_bound(client, furai, path):
     assert "<script" not in r.text and "/sub/" not in r.text
     assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "no-referrer"
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    if path == "diagnostics":
+        assert "Проверка связи" in r.text and "только по нажатию" in r.text
+        assert "Connection check" in client.get("https://furai.cfd/android/open/diagnostics").text
 
 
 @pytest.mark.parametrize("path", ["logout", "login", "connect", "home?country=US", "servers?country=AA&country=NL",
+                                  "diagnostics?country=JP", "diagnostics?token=TEST", "diagnostics?run=true",
                                   "servers?country=US%22", "servers?country=ab", "servers?country=ABCD", "home?secret=TEST"])
 def test_browser_fallback_rejects_unknown_commands_and_query_data(client, furai, path):
     r = client.get("https://furai.cfd/android/open/" + path)

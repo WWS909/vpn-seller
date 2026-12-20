@@ -19,6 +19,7 @@ PAGES = {
     "home": ("Главная", "Home"),
     "servers": ("Серверы", "Servers"),
     "traffic": ("Трафик", "Traffic"),
+    "diagnostics": ("Проверка связи", "Connection check"),
 }
 
 
@@ -55,6 +56,11 @@ def open_page(page: str, request: Request):
     title = PAGES[page][0 if ru else 1] + (" · " + query[-2:] if query else "")
     instruction = ("Откройте FURAI VPN 0.9.0 или новее на этом телефоне. Вы сами выбираете сервер и включаете VPN."
                    if ru else "Open FURAI VPN 0.9.0 or newer on this phone. You choose the server and start the VPN.")
+    if page == "diagnostics":
+        instruction = (
+            "Откройте проверку связи в FURAI VPN 0.9.0 или новее. Проверка сети начнётся только по нажатию кнопки."
+            if ru else "Open the connection check in FURAI VPN 0.9.0 or newer. Tap the test button in the app to run it."
+        )
     note = ("Если приложение не открылось, запустите его вручную. Другие приложения доступны в разделе «Подключить» в Telegram."
             if ru else "If the app does not open, launch it manually. For other VPN apps, return to Connect in Telegram.")
     button = "Открыть FURAI" if ru else "Open FURAI"
