@@ -6,6 +6,7 @@
 - Setup now shows three steps. On return from a VPN app the Mini App checks for a new settings download. The official shop can open the connection check in FURAI. Review and copy a support report even when the in-app chat is disabled.
 - The Island data card can split the balance over the remaining days. Adjust daily usage to see how much data would be left or how much more you would need by expiry. The calculation runs on the device.
 - Location search suggests spelling corrections. Search across filters without clearing the query. Country codes no longer match part of an unrelated name.
+- The Android account example now targets Android 16 and retains support for Android 8. Screen tests cover API levels 26, 35 and 36.
 - The Android account example checks plan access, slots and settings delivery for this phone. Suggested alternatives expire with their last successful check. The app checks the plan deadline again before requesting settings.
 
 - During an outage or maintenance, Island shows up to three alternatives from your plan with recent successful VPN checks. The provider’s recommendation comes first, followed by the same country and favourites. Diagnostics can open all verified locations. Switching remains up to you.

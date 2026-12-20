@@ -47,7 +47,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        // Android 15 and later already enforce edge-to-edge for this target.
+        if (Build.VERSION.SDK_INT in 30..34) {
+            @Suppress("DEPRECATION")
+            window.setDecorFitsSystemWindows(false)
+        }
         ui = AccountViews(this)
         ui.checking()
         current = Page.entries.getOrNull(savedInstanceState?.getInt("page") ?: 0) ?: Page.OVERVIEW

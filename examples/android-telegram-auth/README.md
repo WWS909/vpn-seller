@@ -18,9 +18,12 @@ FURAI сюда не входят. Никакие ключи бота или се
 
 ## Как собрать и попробовать
 
-Требования: JDK 17, Android SDK 35 / Build Tools 35.0.0. Проект фиксирует
-Gradle 8.11.1, Android Gradle Plugin 8.9.2, Kotlin 2.1.20, coroutines 1.10.2,
-OkHttp 4.12.0. Wrapper включён; SHA-256 дистрибутива Gradle закреплён в properties.
+Для сборки нужны JDK 17 или 21, Android SDK 36 и Build Tools 35.0.0.
+С JDK 21 тесты экранов охватывают Android 8, 15 и 16 (API 26, 35 и 36).
+С JDK 17 доступны проверки API 26 и 35. Целевая версия приложения в обоих случаях Android 16.
+
+Проект использует Gradle 8.11.1, Android Gradle Plugin 8.10.1, Kotlin 2.1.20, coroutines 1.10.2
+и OkHttp 4.12.0. Wrapper включён в проект. SHA-256 дистрибутива Gradle закреплён в properties.
 
 1. Откройте эту директорию в Android Studio или укажите путь SDK в локальном
    `local.properties`: `sdk.dir=/absolute/path/to/android-sdk`.
@@ -143,7 +146,7 @@ mutex этого примера работает в пределах одног�
 * [Telegram deep linking](https://core.telegram.org/bots/features#deep-linking)
 * [Android Keystore](https://developer.android.com/privacy-and-security/keystore)
 * [AtomicFile и требование взаимного исключения](https://developer.android.com/reference/android/util/AtomicFile)
-* [Совместимость AGP 8.9 / Gradle 8.11.1 / SDK 35 / JDK 17](https://developer.android.com/build/releases/agp-8-9-0-release-notes)
+* [Совместимость AGP 8.10 / Gradle 8.11.1 / SDK 36 / JDK 17](https://developer.android.com/build/releases/agp-8-10-0-release-notes)
 * [Опубликованные исходники OkHttp 4.12](https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0-sources.jar):
   `okhttp3/internal/http/RetryAndFollowUpInterceptor.kt` и `okhttp3/RequestBody.kt`
 * [Исходники wrapper Gradle 8.11.1](https://github.com/gradle/gradle/tree/v8.11.1/gradle/wrapper)

@@ -5,11 +5,11 @@ plugins {
 
 android {
     namespace = "cfd.furai.authsample"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "cfd.furai.authsample"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 2
         versionName = "0.2.0"
         val origin = providers.gradleProperty("furaiOrigin").orElse("https://furai.cfd/").get()
@@ -25,7 +25,16 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric's Android 16 image needs Java 21. Keep the older images runnable on JDK 17.
+        unitTests.all { task ->
+            if (JavaVersion.current() < JavaVersion.VERSION_21) {
+                task.systemProperty("robolectric.enabledSdks", "26,35")
+                task.doFirst { logger.lifecycle("Android API 26 and 35 only. Run Gradle with JDK 21 to include API 36.") }
+            }
+        }
+    }
 }
 
 dependencies {

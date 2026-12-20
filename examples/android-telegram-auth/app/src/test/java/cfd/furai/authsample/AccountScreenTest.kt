@@ -26,7 +26,7 @@ import org.robolectric.shadows.ShadowAlertDialog
 
 /** Only synthetic data. No request to Telegram, the shop or a VPN panel. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "ru-rRU-w390dp-h844dp-mdpi")
+@Config(sdk = [26, 35, 36], qualifiers = "ru-rRU-w390dp-h844dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AccountScreenTest {
     private class Fixture(signedIn: Boolean = true) : CredentialStore, MobileApi, Clock {
