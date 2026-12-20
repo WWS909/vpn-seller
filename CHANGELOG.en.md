@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Island layout keeps the close button in reach while scrolling setup, traffic, diagnostics, location and device details. A tall heading scrolls with the content so it leaves enough room on compact screens.
 - Setup now shows three steps. On return from a VPN app the Mini App checks for a new settings download. The official shop can open the connection check in FURAI. Review and copy a support report even when the in-app chat is disabled.
 - The Island data card can split the balance over the remaining days. Adjust daily usage to see how much data would be left or how much more you would need by expiry. The calculation runs on the device.
 - Location search suggests spelling corrections. Search across filters without clearing the query. Country codes no longer match part of an unrelated name.

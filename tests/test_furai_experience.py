@@ -633,6 +633,8 @@ def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile,
     expect(current).to_have_text("Проверка")
     expect(p.locator("#importState")).to_contain_text("Pixel 9")
     expect(p.locator("#importState")).to_contain_text("нажмите «Подключить»")
+    expect(p.locator(".furai-card .before-import")).to_be_hidden()
+    expect(p.locator(".furai-card .after-import")).to_be_visible()
     assert p.evaluate("loads") == 1
     assert user.sub_token not in p.locator("#sheet").inner_html()
     for secret in [pair["access_token"], pair["refresh_token"], pair["session_id"]]:
@@ -644,6 +646,7 @@ def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile,
     assert p.evaluate("__opened") == ["https://furai.cfd/android/open/home", "https://furai.cfd/android/open/diagnostics"]
     p.locator("#furaiOpen").click()
     expect(current).to_have_text("Настройки")
+    expect(p.locator(".furai-card .before-import")).to_be_visible()
     expect(p.locator("#importFollowup")).to_be_hidden()
     p.evaluate("__emitTelegram('activated')")
     expect(p.locator("#importState")).to_contain_text("Новых запросов пока нет")
@@ -934,3 +937,47 @@ def test_generic_client_return_preserves_privacy_and_does_not_need_furai(client,
     p.evaluate("closeSheet()")
     assert p.evaluate("importHandoff===null")
     expect(p.locator("#importState")).to_be_empty()
+
+
+@pytest.mark.parametrize("width,height", [(320, 568), (844, 390), (390, 844)])
+def test_island_keeps_long_sheets_closable_but_leaves_room_for_content(client, admin, mobile, furai, width, height):
+    from playwright.sync_api import expect
+
+    p = mobile
+    p.set_viewport_size({"width": width, "height": height})
+    island(p, client, admin)
+    for action in ["sheetConnect()", "flowUsage()", "connectionHelp()", "locationInfo(1)"]:
+        p.evaluate(action)
+        panel = p.locator("#sheet")
+        header = panel.locator(".sheet-heading")
+        expect(header).to_be_visible()
+        close = header.locator(".sheet-x")
+        if action == "flowUsage()":
+            p.locator("#dailySummary").click()
+        if action == "connectionHelp()":
+            p.locator("#reportHeader").click()
+        panel.evaluate("el=>el.scrollTop=el.scrollHeight")
+        assert panel.evaluate("""el=>{
+          const close=el.querySelector('.sheet-x').getBoundingClientRect();
+          const box=el.getBoundingClientRect();
+          const top=el.querySelector('.sheet-heading').getBoundingClientRect();
+          const first=document.elementFromPoint(close.left+22, close.top+22);
+          return close.width>=44 && close.height>=44 && close.bottom<=top.bottom+1 &&
+            top.top>=box.top && top.top<=box.top+2 && !!first?.closest('.sheet-x') &&
+            el.scrollWidth<=el.clientWidth+1;
+        }""")
+        if action == "locationInfo(1)":
+            p.locator("#locPanelTitle").evaluate("title=>title.textContent='Long name '.repeat(80)")
+            p.wait_for_function("document.querySelector('#sheet').classList.contains('long-title')")
+            assert header.evaluate("h=>getComputedStyle(h).position") == "relative"
+            p.locator("#locPanelTitle").evaluate("title=>title.textContent='Токио'")
+            p.wait_for_function("!document.querySelector('#sheet').classList.contains('long-title')")
+        close.click()
+        expect(p.locator("#sheet.on")).to_have_count(0)
+    p.evaluate("purchaseSuccess({order_id:701},true)")
+    expect(p.locator("#sheet .receipt-success")).to_contain_text("701")
+    expect(p.locator("#sheet .sheet-heading .receipt-success")).to_have_count(0)
+    p.keyboard.press("Escape")
+    p.evaluate("openSheet('<h3>Профиль</h3><button>OK</button>')")
+    expect(p.locator("#sheet .sheet-heading")).to_have_count(0)
+    assert p.locator("#sheet").evaluate("s=>!s.classList.contains('has-heading')")

@@ -3776,6 +3776,22 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 :root[data-layout="flow"] .sheet h4{font-weight:650;font-size:15px;letter-spacing:-.02em;text-transform:none;color:var(--txt)}
 :root[data-layout="flow"] .sheet-x{top:16px;width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--txt);box-shadow:var(--soft)}
 :root[data-layout="flow"] .sheet .grab{background:var(--txt-3);opacity:.34;margin-bottom:18px}
+/* Keep the title and exit together while long lists and setup steps scroll. */
+#sheet.has-heading{padding-top:0;overscroll-behavior-y:contain;scroll-padding-block:var(--head-room,82px) 12px}
+#sheet.has-heading .sheet-heading{position:sticky;top:0;z-index:4;isolation:isolate;
+  margin-inline:calc(-1 * var(--pad));padding:10px var(--pad) 14px;
+  background:linear-gradient(160deg,var(--tint),transparent 140px),var(--ground);
+  animation:none}
+#sheet.has-heading .sheet-heading h3{margin:0;overflow-wrap:anywhere;padding-right:51px}
+#sheet.has-heading .sheet-heading .sheet-x{top:16px;right:calc(var(--pad) - 4px);width:44px;height:44px}
+#sheet.has-heading.scrolled .sheet-heading{box-shadow:0 1px 0 var(--line-soft),0 7px 18px #06101a0c}
+#sheet.has-heading.long-title .sheet-heading{position:relative}
+@media(max-height:500px){
+  #sheet.has-heading .sheet-heading{padding-block:13px}
+  #sheet.has-heading .sheet-heading h3{font-size:19px}
+  #sheet.has-heading .sheet-heading .grab{display:none}
+  #sheet.has-heading .sheet-heading .sheet-x{top:3px}
+}
 :root[data-layout="flow"] .sheet .lead{font-size:14px}
 :root[data-layout="flow"] .me .av{background:var(--accent);color:var(--on-sig);border:none}
 :root[data-layout="flow"] .chips.seg{background:var(--card-2);padding:4px;border-radius:15px}
@@ -4423,6 +4439,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .furai-card small{display:block;color:#c6c6ce;line-height:1.45;font-size:12px;margin-top:11px}
 .furai-card button:focus-visible{outline:2px solid white;outline-offset:3px}
 .furai-card+.app-pick{margin-top:16px}
+.furai-card:not(.ready) .after-import,.furai-card.ready .before-import,.furai-card.ready small{display:none}
 :root[data-layout="flow"] #homeShortcuts #quickRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   background:none;overflow:visible;padding:0;border:0;border-radius:0}
 :root[data-layout="flow"] #quickRows .row{background:var(--card);border-radius:var(--r);display:grid;
@@ -6268,6 +6285,21 @@ function applySafeArea(){
 /* ============================ sheet ============================ */
 let lastFocus = null, onSheetClose = null, onSheetBack = null;
 let freshTimer = null;
+const sheetView=$("sheet");
+function measureSheetHeading(){
+  const heading=sheetView.querySelector(".sheet-heading");
+  if(!heading)return;
+  const height=heading.offsetHeight;
+  // A long provider-supplied location name must never obscure the rest of the sheet.
+  const tall=height>window.innerHeight*.35;
+  sheetView.classList.toggle("long-title",tall);
+  sheetView.style.setProperty("--head-room",(tall?8:height+8)+"px");
+}
+const headingObserver=window.ResizeObserver?new ResizeObserver(measureSheetHeading):null;
+sheetView.addEventListener("scroll",()=>{
+  if(sheetView.classList.contains("has-heading"))sheetView.classList.toggle("scrolled",sheetView.scrollTop>1);
+},{passive:true});
+window.addEventListener("resize",measureSheetHeading,{passive:true});
 function openSheet(html, conversation = false){
   if ($("windScreen").open)closeWind();
   const sh = $("sheet");
@@ -6282,7 +6314,9 @@ function openSheet(html, conversation = false){
   onSheetBack = null;
   sh.inert = false;
   sh.classList.toggle("conversation", conversation);
-  sh.classList.remove("compact");
+  headingObserver?.disconnect();
+  sh.classList.remove("compact","has-heading","scrolled","long-title");
+  sh.style.removeProperty("--head-room");
   if (conversation) sh.setAttribute("aria-labelledby","chatTitle");
   else sh.removeAttribute("aria-labelledby");
   sh.innerHTML = '<div class="grab"></div>' +
@@ -6291,6 +6325,17 @@ function openSheet(html, conversation = false){
   if (title){
     if (!title.id) title.id = "sheetTitle";
     sh.setAttribute("aria-labelledby", title.id);
+    if(!conversation && document.documentElement.dataset.layout==="flow" &&
+       title.previousElementSibling?.classList.contains("sheet-x") &&
+       sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm")){
+      const heading=document.createElement("div");
+      heading.className="sheet-heading";
+      heading.append(sh.querySelector(".grab"),sh.querySelector(".sheet-x"),title);
+      sh.prepend(heading);
+      sh.classList.add("has-heading");
+      measureSheetHeading();
+      headingObserver?.observe(heading);
+    }
   }
   sh.classList.add("on");
   $("veil").classList.add("on");
@@ -6302,6 +6347,7 @@ function openSheet(html, conversation = false){
   (first || sh).focus({ preventScroll:true });
 }
 function closeSheet(){
+  headingObserver?.disconnect();
   onSheetBack = null;
   $("sheet").inert = true;
   $("sheet").classList.remove("on");
@@ -6318,7 +6364,7 @@ document.addEventListener("keydown", e => {
   if (!sh.classList.contains("on")) return;
   if (e.key === "Escape"){ e.preventDefault(); onBack(); return; }
   if (e.key !== "Tab") return;
-  const f = [...sh.querySelectorAll('a[href],button,input,textarea,select,[tabindex]:not([tabindex="-1"])')]
+  const f = [...sh.querySelectorAll('a[href],button,input,textarea,select,details>summary,[tabindex]:not([tabindex="-1"])')]
     .filter(el => !el.disabled && el.offsetParent !== null);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1];
@@ -7555,7 +7601,8 @@ function purchaseSuccess(r,first){
   const order=r?.order_id ? t("orderNumber",{id:r.order_id}) : "";
   if (first){
     sheetConnect();
-    $("sheet").querySelector("h3")?.insertAdjacentHTML("beforebegin",`<div class="receipt-success">
+    const heading=$("sheet").querySelector(".sheet-heading");
+    (heading || $("sheet").querySelector("h3"))?.insertAdjacentHTML(heading?"afterend":"beforebegin",`<div class="receipt-success">
       ${svg("i-shield",23)}<div><b>${esc(t("subActive"))}</b><small>${esc([order,text].filter(Boolean).join(" · "))}</small></div></div>`);
     return;
   }
@@ -9791,8 +9838,10 @@ function nativeCheck(){
 function nativeSetup(){
   return `<div class="furai-card">
     <strong>FURAI <i>//</i></strong>
-    <p>${uiText("Войдите через Telegram в FURAI 0.9.0 и сверьте код в боте. Подписка загрузится автоматически.",
+    <p class="before-import">${uiText("Войдите через Telegram в FURAI 0.9.0 и сверьте код в боте. Подписка загрузится автоматически.",
      "Sign in with Telegram in FURAI 0.9.0. Match the code in the bot to load your plan.")}</p>
+    <p class="after-import">${uiText("Если в FURAI уже появился список серверов, повторный вход не нужен.",
+      "If your servers are listed in FURAI, you don’t need to sign in again.")}</p>
     <button id="furaiOpen" onclick="importSub()">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
     <small>${uiText("После входа вернитесь сюда, чтобы проверить получение настроек.",
      "After signing in, return here to check the settings download.")}</small>
@@ -9958,6 +10007,7 @@ function resetHandoff(){
 function setupProgress(step){
   const bar=$("setupTrack"),follow=$("importFollowup");
   if(!bar || !follow)return;
+  $("furaiOpen")?.closest(".furai-card")?.classList.toggle("ready",step===2);
   [...bar.children].forEach((item,i)=>{
     item.classList.toggle("complete",i<step);
     if(i===step)item.setAttribute("aria-current","step");
