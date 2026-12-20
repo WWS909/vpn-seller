@@ -133,12 +133,22 @@ def init_data(uid: int, lang: str, start: str = "") -> str:
 
 STUB = """
 window.__opened = []; window.__invoices = []; window.__mb = {text:"", visible:false};
+window.__tgHandlers = new Map();
+window.__emitTelegram = async (name, ...args) => {
+  for (const fn of [...(window.__tgHandlers.get(name) || [])]) await fn(...args);
+};
 window.Telegram = { WebApp: {
   initData: %(init)s, initDataUnsafe: { user: %(user)s, start_param: "" },
   platform: "android", colorScheme: %(scheme)s, version: "8.0",
   safeAreaInset: {top: 24, bottom: 16}, contentSafeAreaInset: {top: 22, bottom: 0},
   ready(){}, expand(){}, disableVerticalSwipes(){}, setHeaderColor(){}, setBackgroundColor(){},
-  setBottomBarColor(){}, onEvent(){}, showConfirm(t, cb){ cb(true); },
+  setBottomBarColor(){},
+  onEvent(name,fn){
+    if(!window.__tgHandlers.has(name))window.__tgHandlers.set(name,new Set());
+    window.__tgHandlers.get(name).add(fn);
+  },
+  offEvent(name,fn){window.__tgHandlers.get(name)?.delete(fn);},
+  showConfirm(t, cb){ cb(true); },
   enableClosingConfirmation(){ window.__guard = true; }, disableClosingConfirmation(){ window.__guard = false; },
   openLink(u){ window.__opened.push(u); }, openTelegramLink(u){ window.__opened.push(u); },
   openInvoice(link, cb){ window.__invoices.push(link); window.__invoiceCb = cb; },

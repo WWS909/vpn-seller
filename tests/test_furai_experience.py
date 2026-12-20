@@ -614,6 +614,11 @@ def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile,
         window.loads=0;
         const call=API.call.bind(API);
         API.call=(path,opts)=>{if(path==='/api/app/me')loads++;return call(path,opts)};
+        lastSync=Date.now();
+        window.dispatchEvent(new Event('focus'));
+    }""")
+    assert p.evaluate("loads") == 0
+    p.evaluate("""() => {
         window.dispatchEvent(new Event('blur'));
     }""")
     # The clock on the phone is irrelevant. An actual response with keys advances the server stamp.
@@ -622,7 +627,7 @@ def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile,
     p.evaluate("""() => {
         lastSync=Date.now();
         window.dispatchEvent(new Event('focus'));
-        backAgain("telegram");
+        __emitTelegram("activated");
         window.dispatchEvent(new Event('focus'));
     }""")
     expect(current).to_have_text("Проверка")
@@ -640,7 +645,7 @@ def test_returning_from_furai_checks_the_same_import_once(client, admin, mobile,
     p.locator("#furaiOpen").click()
     expect(current).to_have_text("Настройки")
     expect(p.locator("#importFollowup")).to_be_hidden()
-    p.evaluate("backAgain('telegram')")
+    p.evaluate("__emitTelegram('activated')")
     expect(p.locator("#importState")).to_contain_text("Новых запросов пока нет")
     assert p.evaluate("loads") == 2
     p.locator("#cnTv").click()
@@ -684,7 +689,7 @@ def test_setup_cancels_pending_return_and_ignores_ambiguous_device(client, admin
         importSub();
         closeSheet();
         lastSync=Date.now();
-        backAgain("telegram");
+        __emitTelegram("activated");
     }""")
     assert p.evaluate("importHandoff===null && !sheetOpen() && !loading")
 
@@ -896,7 +901,7 @@ def test_return_to_changed_account_or_failed_network_cannot_report_success(clien
           if(fakeOffline)throw Error('offline');
           return {...await call(path,opts),tg_id:7302,last_settings_at:Date.now()/1000};
         };
-        await backAgain('telegram');
+        await __emitTelegram('activated');
     }""")
     expect(p.locator("#importState .setup-retry")).to_be_visible()
     expect(p.locator("#importState")).to_have_attribute("data-waiting", "1")
@@ -923,7 +928,7 @@ def test_generic_client_return_preserves_privacy_and_does_not_need_furai(client,
     opened = urlsplit(p.evaluate("__opened.at(-1)"))
     assert opened.path == "/open" and opened.fragment == user.sub_token
     assert user.sub_token not in opened.query and user.sub_token not in p.locator("#sheet").inner_html()
-    p.evaluate("backAgain('telegram')")
+    p.evaluate("__emitTelegram('activated')")
     expect(p.locator("#setupTrack [aria-current=step]")).to_have_text("Import")
     expect(p.locator("#importState")).to_contain_text("No new requests")
     p.evaluate("closeSheet()")

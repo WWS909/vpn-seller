@@ -10258,7 +10258,7 @@ if (window.Telegram && window.Telegram.WebApp){
     tg.onEvent("viewportChanged", applySafeArea);
     tg.onEvent("themeChanged", applyTheme);
     tg.onEvent("deactivated", markImportAway);
-    tg.onEvent("activated", () => backAgain("telegram"));
+    tg.onEvent("activated", backAgain);
   }
   const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
   if (u && u.language_code) LANG = /^(ru|uk|be|kk)/.test(u.language_code) ? "ru" : "en";
@@ -10276,7 +10276,10 @@ if (urlLang === "ru" || urlLang === "en"){ LANG = urlLang; langChosenHere = true
 let lastSync = Date.now();
 async function backAgain(event){
   if (document.visibilityState === "hidden"){markImportAway();return;}
-  if(importHandoff && !importHandoff.checked && (importHandoff.away || event==="telegram") &&
+  // Telegram's activated callback can arrive without a matching deactivated.
+  // Ordinary DOM focus events count only after the WebView actually lost focus.
+  const activation=!(event instanceof Event);
+  if(importHandoff && !importHandoff.checked && (importHandoff.away || activation) &&
       importHandoff.state.isConnected && sheetOpen()){
     return checkReturnedImport(importHandoff);
   }
