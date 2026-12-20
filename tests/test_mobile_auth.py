@@ -474,12 +474,14 @@ def test_mobile_location_cards_are_pool_scoped_without_connection_details(mobile
     assert result.is_success and all(x not in result.text for x in (origin, "panel-only", "hidden.test", "Other pool"))
     fi, nl = result.json()["locations"]
     assert fi["country"] == "FI" and fi["incident"] and not fi["alternate"]
+    assert fi["alternate_id"] is None
     assert nl["vpn_verified_until"] > result.json()["server_time"]
     first.alternate_id = second.id
     user.bypass_limit = 12345
     db.commit()
     fi, nl, extra = mobile.client.get(url, headers=_bearer(pair)).json()["locations"]
     assert fi["alternate"] == nl["name"] and extra["bypass"]
+    assert fi["alternate_id"] == nl["id"] and nl["alternate_id"] is None
 
 
 def test_refresh_rotates_both_tokens_and_replay_revokes_the_whole_session(mobile):

@@ -3436,9 +3436,10 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .diag-list .marker{display:grid;place-items:center;width:35px;height:35px;border-radius:13px;background:var(--card-2);color:var(--txt-2);flex:none}
 .diag-list [data-state="up"] .marker{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}
 .diag-list [data-state="down"] .marker{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.diag-list [data-state="warn"] .marker{background:color-mix(in srgb,var(--sunset) 13%,transparent);color:var(--sunset)}
 .diag-list .copy{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.35}
 .diag-list .copy b{display:block;font-size:14px}
-.diag-list .copy small{display:block;margin-top:3px;color:var(--txt-2);font-size:12.5px}
+.diag-list .copy small{display:block;margin-top:3px;color:var(--txt-2);font-size:12.5px;text-wrap:pretty}
 .diag-list .diag-link{color:var(--sig-txt);min-height:42px;padding:8px;display:grid;place-items:center}
 .diag-note{font-size:12.5px;line-height:1.5;margin:12px 0;color:var(--txt-2)}
 .diag-action{margin:0 0 10px}
@@ -4305,6 +4306,22 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .place-card #placeStar{width:44px;height:44px;border-radius:15px;background:var(--card-2);color:var(--txt-2);
   display:grid;place-items:center;flex:none}
 #placeStar[aria-pressed=true] svg{fill:currentColor;color:var(--sunset)}
+.replace-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px;
+  color:var(--txt);font-size:15px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+.replace-title small{font-size:12px;font-weight:500;color:var(--txt-2);letter-spacing:0}
+.replacements{background:linear-gradient(125deg,var(--tint),var(--card) 72%);border-radius:18px;
+  border:1px solid var(--line);margin-bottom:12px}
+.replacement{width:100%;display:flex;align-items:center;gap:10px;text-align:left;color:var(--txt);
+  padding:12px;min-height:64px;border-radius:17px;font-size:15px;overflow-wrap:anywhere}
+.replacement+.replacement{border-top:1px solid var(--line);border-top-left-radius:0;border-top-right-radius:0}
+.replacement .flag{width:32px;flex:none;font-size:22px;text-align:center}
+.replacement span+span{flex:1;min-width:0}
+.replacement b,.replacement small{display:block;line-height:1.3}
+.replacement small{margin-top:3px;font-size:12px;color:var(--txt-2)}
+.replacement em{color:var(--ink);font-style:normal}
+.replacement strong{font-variant-numeric:tabular-nums}
+.replacement svg{color:var(--txt-3);flex:none}
+.replacement:active{background:var(--tint)}
 @media(max-width:360px){
   .place-card{padding:12px;gap:8px}
   .place-card .place-icon,.place-card .s-landmark{width:35px}
@@ -4313,6 +4330,9 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #locPanel .region-status{display:block;font-weight:600;margin-top:.5em}
 #locPanel .btn{margin-bottom:10px}
 #locPanel .btn+.btn{margin-top:0}
+#locPanel .place-actions{display:flex;gap:8px}
+#locPanel .place-actions .btn{padding:11px 8px;flex:1;min-width:0;min-height:48px;overflow-wrap:anywhere}
+#diagnosticContent .diag-action+.diag-action{margin-top:0}
 #locPanel+.btn{margin-top:0}
 :root[data-layout="flow"] #regionMap #geoToggle{flex:1;min-width:0;background:transparent;color:var(--txt);font-size:14px;padding:6px 0;text-align:left}
 #geoToggle b{flex:1;overflow-wrap:anywhere}
@@ -5651,7 +5671,7 @@ function scheduleNetworkExpiry(){
   clearTimeout(networkTimer);
   if(!isGarden()||document.hidden||!CFG)return;
   const now=observationTime();
-  let next=Infinity;
+  let next=ME?.expires_at>now?ME.expires_at:Infinity;
   for(const s of myLocations()){
     for(const ts of [s.maintenance_from,s.maintenance_until,s.load_until,s.vpn_verified_until]){
       if(ts>now && ts<next)next=ts;
@@ -7493,7 +7513,10 @@ function countSaved(nodes){
 }
 function myLocations(){
   const all=CFG?.servers || [], ids=ME?.location_ids;
-  return Array.isArray(ids)?all.filter(s=>ids.includes(s.id)):all;
+  if(ids==null)return all;
+  if(!Array.isArray(ids))return [];
+  const allowed=new Set(ids);
+  return all.filter(s=>allowed.has(s.id));
 }
 function cleanLocation(s){
   const unhealthy=s.incident||s.down||maintenance(s);
@@ -7528,6 +7551,64 @@ function locationMatches(s,terms){
 }
 let visibleLocations=[];
 const loadPercent=s=>Number.isFinite(s.load?.share)?Math.round(Math.max(0,Math.min(1,s.load.share))*100):null;
+function canUseLocations(){
+  return (PREVIEW || API.live) && ME?.has_subscription && ME.expires_at>observationTime() &&
+    !ME.blocked && !ME.traffic_blocked && !ME.subscription_preparing && !ME.tg_only_until &&
+    !(ME.traffic_limit>0 && ME.traffic_used>=ME.traffic_limit);
+}
+function verifiedLocations(nodes){
+  const verified=new Map();
+  if(!PREVIEW && ME?.location_ids===undefined)return verified;
+  if(canUseLocations())for(const n of nodes){
+    if(Number.isSafeInteger(n.id) && n.id>0 && !n.bypass && Number.isFinite(n.vpn_verified_until) && gardenStatus(n)==="up")verified.set(n.id,n);
+  }
+  return verified;
+}
+function suggestedLocation(s,verified){
+  if(!s.incident || s.bypass || !verified.size)return;
+  // Older servers sent only the name. Never guess when that name is ambiguous,
+  // including when one of the matches belongs to a different plan.
+  if(Object.hasOwn(s,"alternate_id"))return verified.get(s.alternate_id);
+  if(!s.alternate)return;
+  const same=CFG.servers.filter(n=>n.name===s.alternate);
+  if(same.length===1)return verified.get(same[0].id);
+}
+function replacementsFor(s,nodes){
+  if(!s || s.bypass || !["work","down"].includes(gardenStatus(s)))return [];
+  const verified=verifiedLocations(nodes);
+  const suggested=suggestedLocation(s,verified);
+  const rank=n=>n===suggested?0:s.country && s.country===n.country?1:favourites.has(n.id)?2:3;
+  return [...verified.values()].filter(n=>n.id!==s.id)
+    .sort((a,b)=>rank(a)-rank(b)||(loadPercent(a)??101)-(loadPercent(b)??101)||a.id-b.id)
+    .slice(0,3).map(node=>({node,rank:rank(node)}));
+}
+function replacementRows(s,nodes,fromTable){
+  const options=replacementsFor(s,nodes);
+  if(!options.length)return "";
+  const labels=[uiText("Рекомендован","Recommended"),uiText("Та же страна","Same country"),uiText("В избранном","Favourite")];
+  const list=options.map(({node:n,rank},index)=>{
+    const pct=loadPercent(n),country=n.country?countryName(n.country):"";
+    const reason=labels[rank]||"";
+    const detail=country && country!==n.name?country:"";
+    return `<button class="replacement" id="${index?"altLocation-"+n.id:"altLocation"}" type="button" data-replacement="${n.id}"
+        onclick="inspectReplacement(${s.id},${n.id},${fromTable})">
+        <span aria-hidden="true" class="flag">${flag(n.country)}</span>
+        <span><b>${esc(n.name)}</b><small>${esc(detail)}${detail&&reason?" · ":""}<em>${esc(reason)}</em></small></span>
+        <strong>${pct===null?"—":pct+"%"}</strong>${svg("i-chev",16)}</button>`;
+  });
+  return `<div class="replace-title">${uiText("Проверенные замены","Verified alternatives")}<small>${uiText("Нагрузка","Load")}</small></div>
+    <div class="replacements">${list.join("")}</div>`;
+}
+function inspectReplacement(source,id,fromTable){
+  const nodes=myLocations().map(cleanLocation);
+  const s=nodes.find(n=>n.id===source);
+  if(!replacementsFor(s,nodes).some(({node})=>node.id===id)){
+    updateLocationSheet();
+    toast(uiText("Список изменился. Проверьте варианты ещё раз.","The list changed. Check the options again."));
+    return;
+  }
+  locationInfo(id,fromTable,source);
+}
 const networkLabel=state=>({
   up:uiText("Доступен","Online"),down:uiText("Сбой","Outage"),
   work:uiText("Техработы","Maintenance"),unknown:uiText("Нет данных","Unknown")
@@ -7562,10 +7643,14 @@ function updateLocationSheet(){
   const [title,body]=panel._render();
   $("locPanelTitle").textContent=title;
   if(panel._body===body)return;
-  const focus=panel.contains(document.activeElement)?document.activeElement.id:"";
+  const focus=panel.contains(document.activeElement)?document.activeElement:null;
   panel._body=body;
   panel.innerHTML=body;
-  if(focus && $(focus))$(focus).focus({preventScroll:true});
+  if(focus){
+    const id=focus.dataset.replacement;
+    const target=id?panel.querySelector(`[data-replacement="${id}"]`):$(focus.id);
+    (target || $("sheet")).focus({preventScroll:true});
+  }
 }
 function compareLocations(){
   locationDialog(()=>{
@@ -7587,33 +7672,41 @@ function compareLocations(){
       <div class="net-rows">${rows.join("")}</div>`];
   });
 }
-function locationInfo(id,fromTable=false){
-  const back=fromTable ? ()=>{compareLocations();$("compare-"+id)?.focus({preventScroll:false});}:null;
+function locationInfo(id,fromTable=false,source=0){
+  const back=fromTable?()=>{
+    compareLocations();
+    ($("compare-"+id)||$("compare-"+source))?.focus();
+  }:source?()=>{
+    locationInfo(source);
+    $("locPanel").querySelector(`[data-replacement="${id}"]`)?.focus();
+  }:null;
   locationDialog(()=>{
     const nodes=myLocations().map(cleanLocation);
     const s=nodes.find(n=>n.id===id);
     if(!s)return [t("locations"),`<p class="lead">${esc(t("nothingFound"))}</p>`];
     const state=gardenStatus(s),pct=loadPercent(s),unavailable=state==="work"||state==="down";
-    const alt=s.incident && s.alternate && nodes.find(n=>n.name===s.alternate && n.id!==s.id && gardenStatus(n)==="up" && !n.bypass);
     const code=Object.hasOwn(geoCentres,s.country)&&/^[A-Z]{2}$/.test(s.country)?s.country:"";
-    const canOpen=CFG?.furai_android && detectOs()==="android" && !ME?.blocked && !ME?.traffic_blocked && ME?.has_subscription;
+    const canOpen=CFG?.furai_android && detectOs()==="android" && canUseLocations();
     const note=state==="up"?uiText("Проверка через VPN прошла успешно. Скорость зависит от вашей сети.",
       "A VPN check succeeded. Speed depends on your network."):
       state==="unknown"?uiText("Нет свежей проверки VPN. Состояние можно уточнить в приложении.",
       "No recent VPN check. You can test the connection in the app."):
       uiText("Выберите другой сервер на время работ или сбоя.","Choose another server while this one is unavailable.");
     const button=(action,text,id,primary=false)=>`<button type="button" class="btn ${primary?"pri":"gho"} wide" id="${id}" onclick="${action}">${esc(text)}</button>`;
+    const options=unavailable?replacementRows(s,nodes,fromTable):"";
     let actions="";
-    if(alt)actions+=button("locationInfo("+alt.id+",true)",uiText("Перейти к ","View ")+alt.name,"altLocation",true);
-    else if(unavailable)actions+=button("closeSheet();go('locs');resetLocations()",uiText("Все локации","All locations"),"allLocations",true);
+    if(unavailable){
+      actions=button("closeSheet();go('locs');resetLocations()",uiText("Все локации","All locations"),"allLocations",!options);
+    }
     else if(s.bypass)actions+=button("sheetBypass()",t("bypassT"),"locBypass",true);
     else{
-      if(canOpen)actions+=`<button type="button" class="btn pri wide" id="locationOpen" onclick="openFurai('servers','${code}')">${uiText("Открыть в FURAI","Open in FURAI")} ${svg("i-arr",18)}</button>`;
+      if(canOpen)actions+=`<button type="button" class="btn pri wide" id="locationOpen" onclick="openLocationInFurai(${id},'${code}')">${uiText("Открыть в FURAI","Open in FURAI")} ${svg("i-arr",18)}</button>`;
       actions+=button("sheetConnect()",t("connectDevice"),"locSetup",!canOpen);
     }
-    if(!fromTable && tab==="home" && savedLocationList().length>1)actions+=button("compareLocations()",uiText("Сравнить избранные","Compare favourites"),"locToTable");
-    if(!fromTable && tab!=="home" && visibleLocations.length>1)actions+=button("compareLocations()",uiText("Сравнить локации","Compare locations"),"locToTable");
-    if(fromTable)actions+=button("compareLocations()",uiText("К сравнению","Back to comparison"),"locToTable");
+    if(fromTable)actions+=button("onBack()",uiText("К сравнению","Back to comparison"),"locToTable");
+    else if(source)actions+=button("onBack()",uiText("К вариантам замены","Back to alternatives"),"locToOptions");
+    else if(tab==="home" && savedLocationList().length>1)actions+=button("compareLocations()",uiText("Сравнить избранные","Compare favourites"),"locToTable");
+    else if(tab!=="home" && visibleLocations.length>1)actions+=button("compareLocations()",uiText("Сравнить локации","Compare locations"),"locToTable");
     return [s.name,`<div class="place-card" data-health="${state}" data-load="${esc(s.load?.level||"")}">
       <span class="place-icon" aria-hidden="true">${landmark(code)||flag(code)}</span>
       <div><b>${esc(code?countryName(code):t("locations"))}</b><span>${esc(networkLabel(state))}</span></div>
@@ -7621,8 +7714,16 @@ function locationInfo(id,fromTable=false){
       <button id="placeStar" type="button" aria-pressed="${favourites.has(id)}" aria-label="${esc(t("locToggle",{name:s.name}))}"
         onclick="toggleFavourite(${id},this)">${svg("i-star",21)}</button>
       ${pct===null?"":`<i><i style="width:${pct}%"></i></i>`}</div>
-      <p class="lead">${esc(note)} ${regionStatus(s)}</p>${actions}`];
+      <p class="lead">${esc(note)} ${regionStatus(s)}</p>${options}<div class="${unavailable?"place-actions":""}">${actions}</div>`];
   },back);
+}
+function openLocationInFurai(id,code){
+  const s=myLocations().find(n=>n.id===id);
+  if(!s || s.bypass || !canUseLocations() || (code && s.country!==code) || ["down","work"].includes(gardenStatus(s))){
+    updateLocationSheet();
+    return;
+  }
+  openFurai("servers",code);
 }
 function drawLocs(){
   const search=$("locQ").parentElement, map=$("regionMap");
@@ -7673,6 +7774,7 @@ function drawLocs(){
     return;
   }
   const focus=document.activeElement?.closest("#locList button");
+  const available=verifiedLocations(all);
   const content = list.map(s => {
     const cn = s.country ? countryName(s.country) : "";
     const same = cn && (s.name || "").trim().toLowerCase() === cn.toLowerCase();
@@ -7684,8 +7786,9 @@ function drawLocs(){
     const tag = s.bypass || inspect ? "button" : "div";
     const click=s.bypass?'type="button" onclick="sheetBypass()"':inspect?`type="button" data-info="${s.id}" onclick="locationInfo(${s.id})"`:"";
     const stamp=landmark(s.country);
+    const alternate=suggestedLocation(s,available);
     return `<div class="loc${s.bypass ? " bypass" : ""}"><${tag} class="loc-info" ${click}><span class="fl${stamp?" illustrated":""}">${stamp || flag(s.country)}</span>
-      <span class="t"><b>${esc(s.name)}${by}</b>${regionStatus(s)}<span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span>${s.incident ? `<span role="status">${esc(t("outage"))}. ${s.alternate ? esc(t("alternate", {name:s.alternate})) : ""}</span>` : ""}</span>${serverIndicator(s)}</${tag}>${star}</div>`;
+      <span class="t"><b>${esc(s.name)}${by}</b>${regionStatus(s)}<span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span>${s.incident ? `<span role="status">${esc(t("outage"))}. ${alternate ? esc(t("alternate", {name:alternate.name})) : ""}</span>` : ""}</span>${serverIndicator(s)}</${tag}>${star}</div>`;
   }).join("");
   $("locList").innerHTML=content;
   if(focus){
@@ -9518,6 +9621,17 @@ function connectionHelp(){
     }finally{this.disabled=false;}
   };
 }
+function showVerifiedLocations(){
+  if(!verifiedLocations(myLocations()).size){
+    renderDiagnostics();
+    return;
+  }
+  closeSheet();
+  locFilter="verified";geoSelection="";geoZoom=false;
+  $("locQ").value="";
+  go("locs");
+  $("locFilters").querySelector("[data-filter=verified]").focus();
+}
 function renderDiagnostics(){
   const panel=$("diagnosticContent");
   if(!panel || !sheetOpen() || !ME)return;
@@ -9557,11 +9671,18 @@ function renderDiagnostics(){
     line("i-down",uiText("Получение настроек","Settings download"),
       seen?t("importAt",{when:fmtTime(seen)}):t("diagNotImported"),seen?"up":"unknown");
     const nodes=myLocations().filter(n=>!n.bypass || ME.bypass_limit>ME.bypass_used);
-    const ok=nodes.filter(n=>gardenStatus(n)==="up").length;
-    const bad=nodes.filter(n=>["work","down"].includes(gardenStatus(n))).length;
+    const status=nodes.map(gardenStatus);
+    const ok=status.filter(h=>h==="up").length;
+    const down=status.filter(h=>h==="down").length,work=status.filter(h=>h==="work").length;
     const network=nodes.length?[uiText("Проверено ","Verified ")+ok+" / "+nodes.length,
-      bad?uiText("Сбои или работы · ","Outages or maintenance · ")+bad:""].filter(Boolean).join(" · "):t("noServersYet");
-    line("i-globe",t("locations"),network,ok?"up":bad?"down":"unknown",nodes.length?"locs":"");
+      down?uiText("Сбои ","Outages ")+down:"",work?uiText("Техработы ","Maintenance ")+work:""
+    ].filter(Boolean).join(" · "):t("noServersYet");
+    const signal=down||work?(ok?"warn":"down"):ok?"up":"unknown";
+    line("i-globe",t("locations"),network,signal,nodes.length?"locs":"");
+    if(isGarden() && nodes.some((n,i)=>!n.bypass && ["down","work"].includes(status[i])) && verifiedLocations(nodes).size){
+      actions.unshift(`<button class="btn gho wide diag-action" id="diagRecovery" type="button" onclick="showVerifiedLocations()">
+        ${svg("i-globe",17)} ${uiText("К проверенным локациям","View verified locations")}</button>`);
+    }
     checks.push(network);
   }
   const report=[t("diagTitle"),...checks,details].join("\n");

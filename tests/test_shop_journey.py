@@ -36,12 +36,24 @@ def test_location_alternative_tracks_server_availability(client, db):
         return next(s for s in client.get("/api/app/config").json()["servers"] if s["name"] == "Berlin")
 
     assert public()["alternate"] == "Helsinki"
+    assert public()["alternate_id"] == alternate.id
     alternate.vpn_down_at = now()
     db.commit()
     assert public()["incident"] and not public()["alternate"]
+    assert public()["alternate_id"] is None
+    alternate.vpn_down_at = 0
+    alternate.maintenance_from = now() - 5
+    alternate.maintenance_until = now() + 60
+    db.commit()
+    assert public()["alternate_id"] is None
+    alternate.maintenance_until = 0
+    alternate.incident = True
+    db.commit()
+    assert public()["alternate_id"] is None
+    alternate.incident = False
     primary.incident = False
     db.commit()
-    assert not public()["incident"]
+    assert not public()["incident"] and public()["alternate_id"] is None
 
 
 def test_first_import_requires_real_keys(client, db, monkeypatch):

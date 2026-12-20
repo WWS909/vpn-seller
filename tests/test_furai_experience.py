@@ -84,6 +84,10 @@ def test_live_comparison_ignores_stale_and_hidden_servers(client, admin, mobile,
     expect(p.locator("#locPanel")).not_to_contain_text("Hidden")
     shot(p, "mini-compare")
     p.locator("#compare-3").click()
+    expect(p.locator(".replacement")).to_have_count(3)
+    expect(p.locator("#altLocation")).to_contain_text("Рекомендован")
+    expect(p.locator(".replacements")).not_to_contain_text("Нью-Йорк")
+    shot(p, "mini-recovery")
     p.locator("#altLocation").click()
     expect(p.locator("#locPanelTitle")).to_have_text("Токио")
     expect(p.locator("#placeStar")).to_have_attribute("aria-pressed", "true")
@@ -233,6 +237,114 @@ def test_expired_profile_wins_over_unavailable_config(client, admin, mobile, db,
     assert p.evaluate("!ME && !API.live && !sheetOpen()")
     expect(p.locator("#sheet")).to_be_empty()
     assert user.sub_token not in p.locator("body").inner_html()
+
+
+def test_replacement_picks_the_right_country_when_names_collide(client, admin, mobile, furai):
+    from playwright.sync_api import expect
+    p = mobile
+    island(p, client, admin)
+    p.evaluate("""() => {
+        CFG.servers[1].name="Токио";
+        CFG.servers[2].alternate_id=2;
+        go("locs");
+    }""")
+    p.locator("#locQ").fill("Хельсинки")
+    p.locator("[data-info='3']").click()
+    expect(p.locator("#altLocation")).to_have_attribute("data-replacement", "2")
+    expect(p.locator("#altLocation")).to_contain_text("Нидерланды")
+    p.locator("#altLocation").click()
+    expect(p.locator(".place-card")).to_contain_text("Нидерланды")
+    assert not p.evaluate("__opened.length")
+    p.locator("#locationOpen").click()
+    assert p.evaluate("__opened.at(-1)") == "https://furai.cfd/android/open/servers?country=NL"
+    p.locator("#locToOptions").click()
+    expect(p.locator("#altLocation")).to_be_focused()
+    p.evaluate("delete CFG.servers[2].alternate_id; gardenTick()")
+    expect(p.locator(".replacements")).not_to_contain_text("Рекомендован")
+    expect(p.locator("#altLocation")).to_have_attribute("data-replacement", "1")
+    expect(p.locator("[data-replacement='2']")).to_be_focused()
+    p.evaluate("CFG.servers[2].alternate_id=6; CFG.servers[2].alternate='Hidden'; gardenTick()")
+    expect(p.locator("#locList")).not_to_contain_text("Hidden")
+    expect(p.locator("#locPanel")).not_to_contain_text("Hidden")
+    p.locator("#altLocation").click()
+    p.keyboard.press("Escape")
+    expect(p.locator("#altLocation")).to_be_focused()
+    p.keyboard.press("Escape")
+    expect(p.locator("#locQ")).to_have_value("Хельсинки")
+    expect(p.locator("#locList .loc")).to_have_count(1)
+
+
+def test_alternatives_recheck_the_plan_and_availability_before_navigation(client, admin, mobile, furai):
+    from playwright.sync_api import expect
+    p = mobile
+    island(p, client, admin, lang="en")
+    p.evaluate("""() => {
+      const [jp,nl,fi,de]=CFG.servers;
+      Object.assign(fi,{incident:false,down:false,maintenance_from:1,maintenance_until:observationTime()+300});
+      de.country="FI";
+      nl.name="<img src=x>"+"X".repeat(80);
+      nl.load_until=1;
+      favourites.add(nl.id);
+      go("locs");
+    }""")
+    p.locator("[data-info='3']").click()
+    expect(p.locator("#altLocation")).to_contain_text("Same country")
+    expect(p.locator(".replacement").nth(1)).to_contain_text("Favourite")
+    expect(p.locator(".replacement").nth(1)).to_contain_text("—")
+    expect(p.locator(".replacement img")).to_have_count(0)
+    for width in (320, 390, 540):
+        p.set_viewport_size({"width": width, "height": 740})
+        assert p.locator("#sheet").evaluate("el=>el.scrollWidth<=el.clientWidth")
+    p.evaluate("CFG.servers[3].vpn_verified_until=1; $('altLocation').click()")
+    expect(p.locator("#locPanelTitle")).to_have_text("Хельсинки")
+    expect(p.locator(".replacement")).to_have_count(2)
+    p.evaluate("""() => {
+        CFG.servers[1].bypass=true;
+        ME.location_ids=[2,3,4,5];
+        gardenTick();
+    }""")
+    expect(p.locator("#allLocations")).to_be_visible()
+    expect(p.locator(".replacement")).to_have_count(0)
+    p.evaluate("delete ME.location_ids; gardenTick()")
+    expect(p.locator(".replacement")).to_have_count(0)
+    p.evaluate("ME.location_ids='1,2,3'; gardenTick()")
+    expect(p.locator("#altLocation")).to_have_count(0)
+    p.evaluate("ME.location_ids=null; gardenTick()")
+    expect(p.locator(".replacement")).to_have_count(2)
+    for field in ("blocked", "traffic_blocked", "subscription_preparing", "tg_only_until"):
+        p.evaluate("key=>{ ME[key]=1; gardenTick(); }", field)
+        expect(p.locator(".replacement")).to_have_count(0)
+        p.evaluate("key=>{ delete ME[key]; gardenTick(); }", field)
+    p.evaluate("API.live=false;gardenTick()")
+    expect(p.locator(".replacement")).to_have_count(0)
+    p.evaluate("API.live=true;ME.traffic_used=ME.traffic_limit;gardenTick()")
+    expect(p.locator(".replacement")).to_have_count(0)
+    p.evaluate("ME.traffic_used=0;gardenTick()")
+    p.locator("[data-replacement='1']").click()
+    p.evaluate("ME.expires_at=1;$('locationOpen').click()")
+    expect(p.locator("#locationOpen")).to_have_count(0)
+    assert not p.evaluate("__opened.length")
+    p.keyboard.press("Escape")
+    expect(p.locator(".replacement")).to_have_count(0)
+
+
+def test_diagnostics_can_clear_old_filters_and_find_verified_locations(client, admin, mobile):
+    from playwright.sync_api import expect
+    p = mobile
+    island(p, client, admin)
+    p.evaluate("geoSelection='FI';locFilter='fav';$('locQ').value='Хельсинки';connectionHelp()")
+    expect(p.locator("#diagRecovery")).to_be_visible()
+    expect(p.locator(".diag-list>div").last).to_have_attribute("data-state", "warn")
+    p.evaluate("CFG.servers[2].incident=CFG.servers[2].down=false;gardenTick()")
+    expect(p.locator("#diagRecovery")).to_have_count(0)
+    expect(p.locator(".diag-list>div").last).to_have_attribute("data-state", "up")
+    p.evaluate("CFG.servers[2].down=true;gardenTick()")
+    p.locator("#diagRecovery").click()
+    expect(p.locator("#locFilters [data-filter=verified]")).to_be_focused()
+    expect(p.locator("#locQ")).to_have_value("")
+    expect(p.locator("#locList .loc")).to_have_count(3)
+    expect(p.locator("#locList")).not_to_contain_text("Hidden")
+    assert not p.evaluate("__opened.length")
 
 
 def test_diagnostics_report_can_be_reviewed_before_opening_support(client, admin, mobile, furai):

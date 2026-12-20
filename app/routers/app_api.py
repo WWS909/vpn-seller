@@ -102,6 +102,7 @@ def location_cards(db: Session, servers: list[Server]) -> list[dict]:
         "maintenance_from": s.maintenance_from or 0, "maintenance_until": s.maintenance_until or 0,
         "down": bool(s.vpn_down_at), "incident": bool(s.incident),
         "alternate": alternatives.get(s.alternate_id, "") if s.incident else "",
+        "alternate_id": s.alternate_id if s.incident and s.alternate_id in alternatives else None,
         # Only a recent successful VPN check is evidence of availability.
         "vpn_verified_until": (s.vpn_ok_at + fleet.VPN_FRESH if s.endpoints and s.vpn_ok_at
                                and 0 <= stamp - s.vpn_ok_at < fleet.VPN_FRESH and not s.vpn_fails

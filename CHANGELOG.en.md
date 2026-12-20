@@ -2,9 +2,10 @@
 
 ## Unreleased
 
+- During an outage or maintenance, Island shows up to three alternatives from your plan with recent successful VPN checks. The provider’s recommendation comes first, followed by the same country and favourites. Diagnostics can open all verified locations. Switching remains up to you.
 - Island home shows the two most recently starred locations on the current plan. Compare status and load for all favourites. Stars stay on this device in separate lists for each Telegram account. The first account to open the Mini App after updating inherits the previous list.
 - Location search also checks the other keyboard layout (Russian or English) for words of four or more characters. For example, `офзфт` finds Japan.
-- Island now supports a compact map, multi-word location search, status and load comparison, server details and favourites. During outages it can suggest a verified alternative from the same subscription.
+- Island now supports a compact map, multi-word location search, status and load comparison, server details and favourites.
 - Review traffic across all devices, see an alert at 10% remaining and buy available data packs. Small balances are shown in smaller units, down to bytes.
 - Sort devices by name or last refresh. Device details include model, client, first seen and last settings download. Check plan, limits and locations and review a support draft before sending it.
 - FURAI VPN 0.9.0 can open its home, country-filtered server list and on-device usage from the Mini App. The bot can open locations and diagnostics from Android. Navigation links contain no subscription credentials.
