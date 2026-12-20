@@ -981,3 +981,42 @@ def test_island_keeps_long_sheets_closable_but_leaves_room_for_content(client, a
     p.evaluate("openSheet('<h3>Профиль</h3><button>OK</button>')")
     expect(p.locator("#sheet .sheet-heading")).to_have_count(0)
     assert p.locator("#sheet").evaluate("s=>!s.classList.contains('has-heading')")
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_legacy_manual_setup_detects_return_without_opening_a_link(client, admin, mobile, furai, db, monkeypatch, android, lang):
+    from playwright.sync_api import expect
+    from app import access
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    user = _active_user(db)
+    db.commit()
+    monkeypatch.setattr(access, "collect_links", lambda *args, **kw: ["vless://example"])
+    p = mobile
+    p.set_viewport_size({"width": 320, "height": 620})
+    open_shop(p, client, admin, section="connect", lang=lang, scheme="dark")
+    guide = p.locator("#legacyFurai")
+    summary = guide.locator("summary")
+    expect(summary).to_contain_text("0.8.0")
+    summary.click()
+    expect(guide.locator(".legacy-steps")).to_be_visible()
+    expect(guide.locator(".legacy-steps")).to_contain_text("@Furai_app")
+    expect(guide.locator(".legacy-steps")).to_contain_text("Проверка связи" if lang == "ru" else "Connection check")
+    expect(guide.locator(".legacy-check")).to_be_hidden()
+    current = p.locator("#setupTrack [aria-current=step]")
+    expect(current).to_have_text("Настройки" if lang == "ru" else "Import")
+    assert not p.evaluate("__opened.length")
+    assert user.sub_token not in p.locator("#sheet").inner_html()
+    assert p.locator("#sheet").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    p.evaluate("__emitTelegram('deactivated')")
+    pair, _ = android.login(device_name="FURAI 0.8.0")
+    assert client.get("/api/mobile/subscription", headers=_bearer(pair)).is_success
+    p.evaluate("__emitTelegram('activated')")
+    expect(current).to_have_text("Проверка" if lang == "ru" else "Check")
+    expect(guide.locator(".legacy-steps")).to_be_hidden()
+    expect(guide.locator(".legacy-check")).to_contain_text("Проверка связи" if lang == "ru" else "Connection check")
+    assert not p.evaluate("__opened.length")
+    p.locator("#cnTv").click()
+    expect(guide).to_have_count(0)
+    assert p.evaluate("importHandoff===null")
+    p.locator("#sheet .sheet-x").click()

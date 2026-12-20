@@ -44,6 +44,17 @@ def test_browser_fallback_is_package_bound(client, furai, path):
     assert r.status_code == 200 and "Открыть FURAI" in r.text
     assert f'href="intent://open/{path}#Intent;scheme=furai;package=cfd.furai.vpn;end"' in r.text
     assert "<script" not in r.text and "/sub/" not in r.text
+    assert "0.8.0" in r.text and r.text.count("href=") == 1 and "furai://login" not in r.text
+    english = client.get("https://furai.cfd/android/open/" + path, headers={"Accept-Language": "en-US"}).text
+    instructions = {
+        "home": ("Сверьте код в @Furai_app", "Match the code in @Furai_app"),
+        "servers": ("Выберите нужную страну", "Choose the country"),
+        "traffic": ("данные этого телефона", "usage on this phone"),
+        "diagnostics": ("кнопка «Задержка»", "Latency only measures"),
+    }
+    russian, translated = instructions[path.partition("?")[0]]
+    assert russian in r.text and translated in english
+    assert "0.8.0" in english and english.count("href=") == 1
     assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "no-referrer"
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
     if path == "diagnostics":

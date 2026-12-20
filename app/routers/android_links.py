@@ -22,6 +22,31 @@ PAGES = {
     "diagnostics": ("Проверка связи", "Connection check"),
 }
 
+# 0.8.0 has a Telegram login flow but no section links. Keep the browser
+# fallback usable without asking for a token or redirecting to the old login URI.
+MANUAL = {
+    "home": (
+        "Запустите FURAI с экрана телефона. Если серверов нет, нажмите «Войти через Telegram». "
+        "Сверьте код в @Furai_app, подтвердите вход и вернитесь в FURAI. Когда появятся серверы, откройте Mini App.",
+        "Open FURAI from your phone. If there are no servers, tap Sign in with Telegram. "
+        "Match the code in @Furai_app, confirm sign-in and return to FURAI. Once the servers appear, return to the Mini App.",
+    ),
+    "servers": (
+        "Запустите FURAI и откройте «Серверы». Выберите нужную страну в списке своей подписки.",
+        "Open FURAI and tap Servers. Choose the country from the servers included in your plan.",
+    ),
+    "traffic": (
+        "Запустите FURAI и откройте «Трафик». Здесь данные этого телефона. Общий расход доступен в Mini App.",
+        "Open FURAI and tap Traffic to see usage on this phone. The Mini App shows the total for all devices.",
+    ),
+    "diagnostics": (
+        "Запустите FURAI и откройте «Настройки» → «Проверка связи». При работающем VPN нажмите «Проверить». "
+        "При выключенном VPN кнопка «Задержка» измеряет только отклик сервера.",
+        "Open FURAI and go to Settings → Connection check. Tap Check while connected. "
+        "With the VPN off, Latency only measures the server response.",
+    ),
+}
+
 
 def enabled() -> bool:
     """The native client pins both its API origin and its Telegram bot."""
@@ -61,8 +86,10 @@ def open_page(page: str, request: Request):
             "Откройте проверку связи в FURAI VPN 0.9.0 или новее. Проверка сети начнётся только по нажатию кнопки."
             if ru else "Open the connection check in FURAI VPN 0.9.0 or newer. Tap the test button in the app to run it."
         )
-    note = ("Если приложение не открылось, запустите его вручную. Другие приложения доступны в разделе «Подключить» в Telegram."
-            if ru else "If the app does not open, launch it manually. For other VPN apps, return to Connect in Telegram.")
+    note = ("Другие приложения доступны в разделе «Подключить» в Telegram."
+            if ru else "For other VPN apps, return to Connect in Telegram.")
+    help_title = "Не открылось или у вас 0.8.0?" if ru else "Didn’t open or using 0.8.0?"
+    manual = MANUAL[page][0 if ru else 1]
     button = "Открыть FURAI" if ru else "Open FURAI"
     body = f"""<!doctype html><html lang="{'ru' if ru else 'en'}"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>FURAI VPN · {title}</title>
@@ -73,8 +100,12 @@ font:16px/1.5 system-ui,sans-serif}}main{{width:min(100%,400px)}}strong{{font:bo
 i{{color:#ff3549}}h1{{font-size:32px;margin:40px 0 8px}}p{{color:#e1dce0;margin:0 0 26px}}
 a{{display:block;color:white;background:linear-gradient(110deg,#e21d36,#bf081c);text-decoration:none;
 text-align:center;font-weight:700;border-radius:18px;padding:17px}}small{{display:block;margin-top:22px;color:#bebdc6}}
+a:focus-visible{{outline:3px solid #fff;outline-offset:4px}}
+aside{{margin:22px 0 0;background:#15161b;border:1px solid #2b2d35;color:#d4d5de;
+padding:17px;border-radius:18px;font-size:15px}}h2{{font-size:16px;line-height:1.3;color:#fff;margin:0 0 9px}}
 </style><main><strong>FURAI <i>//</i></strong><h1>{title}</h1><p>{instruction}</p>
-<a href="{html.escape(intent, quote=True)}">{button} ↗</a><small>{note}</small></main></html>"""
+<a href="{html.escape(intent, quote=True)}">{button} ↗</a>
+<aside><h2>{help_title}</h2>{manual}</aside><small>{note}</small></main></html>"""
     return HTMLResponse(body, headers={
         "Cache-Control": "no-store", "Vary": "Accept-Language",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",

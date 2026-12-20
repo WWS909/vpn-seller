@@ -4440,6 +4440,19 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .furai-card button:focus-visible{outline:2px solid white;outline-offset:3px}
 .furai-card+.app-pick{margin-top:16px}
 .furai-card:not(.ready) .after-import,.furai-card.ready .before-import,.furai-card.ready small{display:none}
+.furai-card details{margin:13px 0 -6px;border-top:1px solid #ffffff21;color:#e7e9ef}
+.furai-card summary{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:46px;font-size:13px;font-weight:650;cursor:pointer;list-style:none}
+.furai-card summary::-webkit-details-marker{display:none}
+.furai-card summary:focus-visible{outline:2px solid white;outline-offset:1px}
+.furai-card summary svg{flex:none;transform:rotate(90deg);color:#f5a9b5}
+.furai-card details[open] summary svg{transform:rotate(-90deg)}
+.furai-card .legacy-steps{padding:0 4px 8px 20px;margin:0;color:#dedfe6;line-height:1.48;font-size:13px}
+.furai-card .legacy-steps li+li{margin-top:7px}
+.furai-card .legacy-steps li::marker{color:#ff8c9e;font-weight:650}
+.furai-card.ready details .legacy-steps{display:none}
+.furai-card:not(.ready) details .legacy-check{display:none}
+.furai-card details .legacy-check{padding:0 0 7px;margin:0;font-size:13px}
 :root[data-layout="flow"] #homeShortcuts #quickRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
   background:none;overflow:visible;padding:0;border:0;border-radius:0}
 :root[data-layout="flow"] #quickRows .row{background:var(--card);border-radius:var(--r);display:grid;
@@ -9845,7 +9858,28 @@ function nativeSetup(){
     <button id="furaiOpen" onclick="importSub()">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
     <small>${uiText("После входа вернитесь сюда, чтобы проверить получение настроек.",
      "After signing in, return here to check the settings download.")}</small>
+    <details id="legacyFurai" ontoggle="legacySetup(this)">
+      <summary>${uiText("У меня FURAI 0.8.0","I have FURAI 0.8.0")}${svg("i-chev",16)}</summary>
+      <ol class="legacy-steps">
+        <li>${uiText("Откройте FURAI с экрана телефона. Версия 0.8.0 не открывает разделы по ссылке.",
+          "Launch FURAI from your phone. Version 0.8.0 cannot open a section from a link.")}</li>
+        <li>${uiText("Если серверы уже есть, выберите один и нажмите «Подключить». Для проверки откройте «Настройки» → «Проверка связи».",
+          "If you already see servers, choose one and tap Connect. To test the connection, go to Settings → Connection check.")}</li>
+        <li>${uiText("Если серверов нет, нажмите «Войти через Telegram». Сверьте код в @Furai_app и подтвердите вход.",
+          "If there are no servers, choose Sign in with Telegram. Match the code in @Furai_app and confirm sign-in.")}</li>
+        <li>${uiText("Вернитесь в FURAI и дождитесь серверов. Затем откройте Mini App для проверки.",
+          "Return to FURAI and wait for the servers to appear. Then come back to the Mini App to check.")}</li>
+      </ol>
+      <p class="legacy-check">${uiText("В FURAI выберите сервер и нажмите «Подключить». Для проверки откройте «Настройки» → «Проверка связи» → «Проверить».",
+        "Choose a server and tap Connect in FURAI. For a check, go to Settings → Connection check → Check.")}</p>
+    </details>
     </div>`;
+}
+function legacySetup(details){
+  if(!details.open || !details.isConnected || !sheetOpen() || !$("furaiOpen") ||
+     details!==$("legacyFurai") || $("importState")?.dataset.waiting!=="1")return;
+  // Watch for the return from a manually opened 0.8.0. Do not launch the legacy login URL.
+  beginHandoff();
 }
 function pickedApp(os){
   const list = appsFor(os);
