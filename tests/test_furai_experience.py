@@ -1020,3 +1020,79 @@ def test_legacy_manual_setup_detects_return_without_opening_a_link(client, admin
     expect(guide).to_have_count(0)
     assert p.evaluate("importHandoff===null")
     p.locator("#sheet .sheet-x").click()
+
+
+@pytest.mark.parametrize("action", ["rename", "forget", "restore"])
+def test_late_refresh_preserves_confirmed_device_changes(client, admin, mobile, db, action):
+    """An in-flight refresh started before the device write finished."""
+    from playwright.sync_api import expect
+    from app.models import Device
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    user = _active_user(db)
+    db.add(Device(user_id=user.id, model="Pixel 9", hwid="private-phone", os="Android",
+                  user_agent="FURAI/9", blocked=action == "restore"))
+    db.commit()
+    p = mobile
+    open_shop(p, client, admin)
+    p.evaluate("""configLate => {
+        const send=API.call.bind(API);
+        const barrier=new Promise(resolve=>window.releaseOld=resolve);
+        window.profileReads=0;
+        window.deviceWrites=0;
+        API.call=async (path,opts)=>{
+            if(path.startsWith('/api/app/devices/'))++deviceWrites;
+            const result=await send(path,opts);
+            if(path==='/api/app/me'){
+                if(++profileReads===1){
+                    window.oldProfileReady=true;
+                    if(!configLate)await barrier;
+                }
+            }else if(configLate && path.startsWith('/api/app/config'))await barrier;
+            return result;
+        };
+        window.refreshTask=loadAll();
+    }""", action == "restore")
+    p.wait_for_function("window.oldProfileReady")
+    if action == "rename":
+        p.locator("#devList .device-name").click()
+        p.locator("#deviceNameInput").fill("Мой телефон")
+        p.locator("#deviceNameForm button[type=submit]").click()
+    else:
+        p.locator("#devRemoved button.btn" if action == "restore" else "#devList .x").click()
+    row = p.locator("#devRemoved" if action == "forget" else "#devList")
+    expected = "Мой телефон" if action == "rename" else "Pixel 9"
+    expect(row).to_contain_text(expected)
+    expect(row).to_have_attribute("aria-busy", "false")
+    p.evaluate("releaseOld();refreshTask")
+    assert expected in row.inner_text()
+    expect(p.locator("#devUsed")).to_have_text("0" if action == "forget" else "1")
+    assert p.evaluate("API.live && !loading && profileReads===2 && deviceWrites===1")
+    assert "private-phone" not in p.locator("#s-devs").inner_html()
+
+
+def test_interrupted_device_counter_stays_current_after_loss_of_access(client, admin, mobile, db):
+    from playwright.sync_api import expect
+
+    assert client.get("/api/app/me", headers=tg(7301)).is_success
+    _active_user(db)
+    p = mobile
+    open_shop(p, client, admin)
+    p.evaluate("""() => {
+        document.documentElement.dataset.motion="lively";
+        const next={id:998,model:'Android',os:'Android'};
+        ME.devices=[next];
+        drawDevs();
+        if(!document.querySelector('#devUsed.rolling'))throw Error('no transition');
+        // Reverse before the first frame, then start a new count and lose access.
+        ME.devices=[];
+        drawDevs();
+        if(document.querySelector('#devUsed.rolling'))throw Error('stale animation');
+        ME.devices=[next];
+        drawDevs();
+        ME=null;
+        drawDevs();
+    }""")
+    p.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))")
+    expect(p.locator("#devUsed")).to_have_text("—")
+    assert p.evaluate("!ROLLS.devUsed && !document.getElementById('devUsed').classList.contains('rolling')")

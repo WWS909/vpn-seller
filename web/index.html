@@ -5743,6 +5743,7 @@ function banner(text, retry, warn){
 let sourceOfferOpened = false;
 let loading = false, ready = false, firstPaint = true;
 let loadRequest=null,lastAccountTime=0;
+let deviceRevision=0;
 // Use the shop clock for expiring network observations, including after device clock changes.
 let serverClock=null, networkTimer=0;
 const observationTime=()=>serverClock?serverClock.epoch+(performance.now()-serverClock.mark)/1000:Date.now()/1000;
@@ -5765,6 +5766,7 @@ function loadAll(){
 }
 async function fetchShop(){
   loading = true;
+  let deviceSnapshot=deviceRevision;
   const previousUrl=ME?.sub_url,previousOwner=ME?.tg_id;
   $("btnSync").classList.add("spin");
   try {
@@ -5775,9 +5777,16 @@ async function fetchShop(){
     // An expired profile must close the QR immediately, even if the public
     // configuration takes longer or fails first. Timestamp the actual response.
     const configP=API.call(configPath).then(config=>({config,mark:performance.now()}),error=>({error}));
-    const profile=await meP;
+    let profile=await meP;
     const {config,mark,error}=await configP;
     if(error)throw error;
+    // A rename, removal or restore finished while the profile or shop config was
+    // in flight. Read the same account again without replaying the write.
+    while(deviceSnapshot!==deviceRevision && previousOwner!=null &&
+          profile?.tg_id===previousOwner && ME?.tg_id===previousOwner){
+      deviceSnapshot=deviceRevision;
+      profile=await API.call("/api/app/me");
+    }
     if(!Array.isArray(config?.servers)||!Array.isArray(config?.plans)||(meP && !Array.isArray(profile?.devices)))throw Error(t("checkFailed"));
     // Never mix a new shop configuration with a previous user's profile after a partial failure.
     CFG=config;
@@ -8156,6 +8165,7 @@ function editDevice(id){
     try {
       const result=await API.call(`/api/app/devices/${id}/name`,{method:"PUT",body:{name:input.value.trim()}});
       if(!ME || ME.tg_id!==owner)return;
+      ++deviceRevision;
       const current=find();
       if(current)current.nickname=result.nickname;
       drawAll();
@@ -8171,6 +8181,7 @@ function drawDevs(){
   $("deviceSessions").innerHTML = ME ? sessionEntry(false) : "";
   $("devUsed").textContent = has ? devs.length : "—";
   if (has) showNum("devUsed", $("devUsed"), devs.length, v => String(v));
+  else { stopRoll("devUsed"); delete SEEN.devUsed; }
   const known = SEEN.devIds, now = new Set(devs.map(d => d.id));
   const fresh = id => known && !known.has(id) && entered && MOTION() !== "off";
   SEEN.devIds = now;
@@ -8220,6 +8231,7 @@ async function changeDeviceAccess(id,restore){
     if(!current())return;
     await rowOut(document.querySelector(`#${restore?"devRemoved":"devList"} [data-dev="${id}"]`));
     if(!current())return;
+    ++deviceRevision;
     ME.devices=r.devices;
     ME.removed_devices=r.removed_devices;
     drawAll();
@@ -10477,16 +10489,22 @@ function drawSkeleton(){
    value stays, and it rolls when the screen is shown again. */
 const SEEN = {}, ROLLS = {};
 let HELD = false;                        // a number waits behind the opening screen or an overlay
+function stopRoll(key){
+  ROLLS[key]?.el.classList.remove("rolling");
+  delete ROLLS[key];
+}
 function showNum(key, el, to, fmt){
   if (!el) return false;
   const r = ROLLS[key], now = performance.now();
   const seen = el.closest(".screen.on") && $("done").hidden && !document.documentElement.classList.contains("splashing");
   // a roll in flight survives a redraw: it carries on in the new element
-  if (r && now - r.start < r.ms){
-    if (r.to === to){ rollNum(key, el, r.from, to, fmt, r.start); return false; }
-    const cur = r.from + (r.to - r.from) * ease((now - r.start) / r.ms);
-    delete ROLLS[key];
-    SEEN[key] = to % 1 ? Math.round(cur * 100) / 100 : Math.round(cur);
+  if (r){
+    stopRoll(key);
+    if (now - r.start < r.ms){
+      if (r.to === to){ rollNum(key, el, r.from, to, fmt, r.start); return false; }
+      const cur = r.from + (r.to - r.from) * ease((now - r.start) / r.ms);
+      SEEN[key] = to % 1 ? Math.round(cur * 100) / 100 : Math.round(cur);
+    }
   }
   const from = SEEN[key];
   if (from == null || from === to || MOTION() !== "lively" || !entered){ SEEN[key] = to; return false; }

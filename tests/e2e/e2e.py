@@ -567,26 +567,36 @@ def run_app(browser, base, http, adm, uid, shots):
     page.click(".sheet-x")
 
     # ---- devices tab shows the phone that fetched the subscription
+    def wait_for_device_count(count):
+        # The request, row exit and counter animation run in sequence. They can
+        # exceed one second even on loopback. Wait for the rendered result.
+        page.wait_for_function("""count => {
+            const list = document.getElementById('devList');
+            const used = document.getElementById('devUsed');
+            return list.getAttribute('aria-busy') === 'false'
+                && list.querySelectorAll('[data-dev]').length === count
+                && !used.classList.contains('rolling') && used.textContent === String(count);
+        }""", arg=count, timeout=10000)
+
     page.click("#btnSync")
-    page.wait_for_timeout(800)
     page.click(".nav button:nth-child(3)")
-    page.wait_for_timeout(300)
+    wait_for_device_count(1)
     dev = page.text_content("#devList")
     check("device from the VPN app is listed", "Pixel 9" in dev and "Android 15" in dev, dev.strip()[:80])
     check("device counter", page.text_content("#devUsed") == "1")
     shot(page, shots, "07-devices")
     page.click("#devList .x")
-    page.wait_for_timeout(600)
+    wait_for_device_count(0)
     check("device can be removed", page.text_content("#devUsed") == "0")
     check("a removed device is listed apart, with a way back",
           page.is_visible("#devRemovedSec") and "Pixel 9" in page.text_content("#devRemoved"))
     shot(page, shots, "07b-devices-removed")
     page.click("#devRemoved .btn")
-    page.wait_for_timeout(600)
+    wait_for_device_count(1)
     check("a removed device can be brought back", page.text_content("#devUsed") == "1"
           and page.is_hidden("#devRemovedSec"))
     page.click("#devList .x")
-    page.wait_for_timeout(600)
+    wait_for_device_count(0)
 
     # ---- buy extra devices
     page.click(".nav button:nth-child(3)")

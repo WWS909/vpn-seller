@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- If a refresh overlaps a device rename, removal or restore, the Mini App reads the profile again so an older response cannot undo the change on screen.
 - The Island layout keeps the close button in reach while scrolling setup, traffic, diagnostics, location and device details. A tall heading scrolls with the content so it leaves enough room on compact screens.
 - Choose “I have FURAI 0.8.0” in Setup to check settings delivery after launching the older app manually. Each link also shows page-specific steps when opened in a browser.
 - Setup now shows three steps. On return from a VPN app the Mini App checks for a new settings download. The official shop can open the connection check in FURAI. Review and copy a support report even when the in-app chat is disabled.
