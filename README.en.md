@@ -141,7 +141,12 @@ On your return, the Mini App checks whether the shop issued new settings. Check 
 connection on your phone. Under Diagnostics, review or copy a support report or start a draft in chat.
 
 Locations can suggest spelling corrections, broaden the search without clearing the query,
-and compare server load. In the Island home layout, open Traffic and select Explore data use.
+and compare server load. In Island, open the comparison table for locations or favourites,
+then select Compare countries. Choose two to four countries with recent VPN checks.
+On Android, open your selection in FURAI 0.9.0, choose one subscription and start the TCP test.
+On other platforms, copy the selected country names and codes.
+
+In the Island home layout, open Traffic and select Explore data use.
 Adjust daily usage to see whether the remaining data would last until the plan expires.
 
 The [Android account app](examples/android-telegram-auth/README.md) shows subscription details, traffic, locations and devices. Sessions can also be managed in the Mini App profile. A separate VPN client is required to connect.

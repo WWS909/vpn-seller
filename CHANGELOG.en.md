@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In Island, compare two to four countries from your plan or favourites. See how many servers passed a recent VPN check and the lowest known load. Open your selection in FURAI 0.9.0 to start a TCP test on Android.
+- The Android account app adds location search, a Verified filter and a Countries tab. Load readings and VPN checks expire on the open screen.
+
 - If a refresh overlaps a device rename, removal or restore, the Mini App reads the profile again so an older response cannot undo the change on screen.
 - The Island layout keeps the close button in reach while scrolling setup, traffic, diagnostics, location and device details. A tall heading scrolls with the content so it leaves enough room on compact screens.
 - Choose “I have FURAI 0.8.0” in Setup to check settings delivery after launching the older app manually. Each link also shows page-specific steps when opened in a browser.
