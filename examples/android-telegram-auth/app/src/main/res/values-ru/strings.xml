@@ -127,4 +127,23 @@
     <string name="diagnostics_note">Просмотр не занимает место в тарифе. Состояние VPN проверяется в VPN-приложении.</string>
     <string name="location_map">Карта в Telegram</string>
     <string name="check_in_shop">Проверить в Mini App</string>
+    <string name="locations_all">Все</string>
+    <string name="locations_checked">Проверены</string>
+    <string name="locations_country">Страны</string>
+    <string name="search_locations">Локация, страна или код</string>
+    <string name="clear_locations">Очистить поиск</string>
+    <string name="no_matches">Ничего не найдено. Попробуйте другой запрос.</string>
+    <string name="no_fresh">В этом списке пока нет свежих проверок VPN.</string>
+    <string name="location_load">Нагрузка · %1$d%%</string>
+    <string name="country_count">Проверено серверов · %1$d</string>
+    <string name="countries_picked">Выбрано %1$d из 4    %2$s</string>
+    <string name="countries_info">Справа показана минимальная известная нагрузка. Здесь только проверенные серверы без отдельной квоты трафика.</string>
+    <string name="countries_tip">Выберите 2–4 страны. В FURAI 0.9.0 можно измерить задержку со своего телефона.</string>
+    <string name="country_action">Открыть в FURAI</string>
+    <string name="country_limit">Сначала снимите выбор с одной из четырёх стран.</string>
+    <string name="countries_changed">Список изменился. Проверьте выбор ещё раз.</string>
+    <string name="no_furai">Не удалось открыть FURAI. Запустите приложение на телефоне.</string>
+    <string name="country_more">Нажмите на страну, чтобы посмотреть её серверы.</string>
+    <string name="country_load">%1$d%%</string>
+    <string name="no_load">Нет данных о нагрузке</string>
 </resources>

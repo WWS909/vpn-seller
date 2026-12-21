@@ -127,4 +127,23 @@
     <string name="diagnostics_note">Opening this screen uses no device slot. It cannot confirm a VPN connection.</string>
     <string name="location_map">Map in Telegram</string>
     <string name="check_in_shop">Check in Mini App</string>
+    <string name="locations_all">All</string>
+    <string name="locations_checked">Verified</string>
+    <string name="locations_country">Countries</string>
+    <string name="search_locations">Location, country or code</string>
+    <string name="clear_locations">Clear search</string>
+    <string name="no_matches">No matches. Try another search.</string>
+    <string name="no_fresh">No recent VPN checks in this list.</string>
+    <string name="location_load">Load · %1$d%%</string>
+    <string name="country_count">Verified servers · %1$d</string>
+    <string name="countries_picked">Selected %1$d of 4    %2$s</string>
+    <string name="countries_info">The lowest known load is on the right. Only verified locations with no extra quota are included.</string>
+    <string name="countries_tip">Pick 2–4 countries to test latency from your phone in FURAI 0.9.0.</string>
+    <string name="country_action">Open in FURAI</string>
+    <string name="country_limit">Deselect one of the four countries first.</string>
+    <string name="countries_changed">Availability changed. Review your selection.</string>
+    <string name="no_furai">Could not open FURAI. Launch it on your phone.</string>
+    <string name="country_more">Tap a country to see its servers.</string>
+    <string name="country_load">%1$d%%</string>
+    <string name="no_load">No load data</string>
 </resources>

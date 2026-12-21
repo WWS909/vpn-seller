@@ -199,6 +199,89 @@ class AccountScreenTest {
         }
     }
 
+    private fun directory(official: Boolean) = Fixture().apply {
+        val now = profile.getLong("server_time")
+        profile.put("bot_username", if (official) "Furai_app" else "shop_test_bot")
+        profile.put("furai_android", official)
+        profile.put("locations", org.json.JSONArray("""[
+            {"id":1,"name":"Tokyo","country":"JP","vpn_verified_until":${now + 500},
+             "load":{"share":0.27},"load_until":${now + 45}},
+            {"id":2,"name":"Osaka","country":"JP","vpn_verified_until":${now + 500}},
+            {"id":3,"name":"Berlin","country":"DE","vpn_verified_until":${now + 60},
+             "load":{"share":0.51},"load_until":${now + 200}},
+            {"id":4,"name":"Vienna","country":"AT","vpn_verified_until":${now + 300}},
+            {"id":5,"name":"London","country":"GB","down":true},
+            {"id":6,"name":"Amsterdam","country":"NL","vpn_verified_until":${now + 200},
+             "load":{"share":0.83},"load_until":${now + 200}}]"""))
+        install()
+    }
+
+    @Test fun compareOnThisPhoneNeedsAnExplicitSelectionAndExpiresOnTheScreen() {
+        val server = directory(true)
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            with(controller.get()) {
+                await("Семейный")
+                tap("Локации · 6")
+                await("Нагрузка · 27%")
+                tap("Проверены")
+                assertFalse(shows("London"))
+                tap("Страны")
+                await("Проверено серверов · 2")
+                assertFalse(shows("London"))
+                assertFalse(shows("Открыть в FURAI"))
+                if (BuildConfig.FURAI_ORIGIN != "https://furai.cfd/") {
+                    assertFalse(shows("Выберите 2–4 страны"))
+                    return@use
+                }
+                tap("Япония")
+                tap("Германия")
+                await("Выбрано 2 из 4")
+                assertNull(shadowOf(this).nextStartedActivity)
+                capture("android-countries")
+                tap("Открыть в FURAI")
+                assertEquals("https://furai.cfd/android/open/compare?countries=JP-DE",
+                    shadowOf(this).nextStartedActivity.dataString)
+                main.idleFor(46, TimeUnit.SECONDS)
+                assertFalse(shows("27%"))
+                assertTrue(shows("JP · DE"))
+                main.idleFor(15, TimeUnit.SECONDS)
+                assertFalse(shows("Германия"))
+                assertTrue(shows("Список изменился"))
+                assertFalse(shows("Открыть в FURAI"))
+                assertNull(shadowOf(this).nextStartedActivity)
+                assertEquals(0, server.subscriptions)
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w320dp-h640dp-night-mdpi")
+    fun otherShopsCanFilterAndDrillDownWithoutLeavingTheApp() {
+        val server = directory(false)
+        Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->
+            with(controller.get()) {
+                await("Family")
+                tap("Locations · 6")
+                tap("Countries")
+                await("Verified servers · 2")
+                assertFalse(shows("Open in FURAI"))
+                capture("android-countries-dark")
+                tap("Japan")
+                await("Japan · Tokyo")
+                assertTrue(shows("Japan · Osaka"))
+                assertFalse(shows("Berlin"))
+                val field = root().tree().filterIsInstance<android.widget.EditText>().single()
+                field.setText("германия")
+                await("Germany · Berlin")
+                field.setText("unknown")
+                await("No matches")
+                field.setText("NL")
+                await("Netherlands · Amsterdam")
+                assertNull(shadowOf(this).nextStartedActivity)
+                assertEquals(0, server.subscriptions)
+            }
+        }
+    }
+
     @Test fun diagnosticsRecheckTimeAndNavigateWithoutFetchingSettings() {
         val server = Fixture().also { it.install() }
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->

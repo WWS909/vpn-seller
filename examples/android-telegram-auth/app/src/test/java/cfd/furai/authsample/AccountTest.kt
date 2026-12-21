@@ -96,6 +96,54 @@ class AccountTest {
             account(""""active":true,"expires_at":${Long.MAX_VALUE}""").daysRemaining(1))
     }
 
+    @Test fun countryListShowsOnlyVerifiedNonMeteredRowsAndFreshLoad() {
+        val user = account(""""active":true,"expires_at":500,"locations":[
+            {"id":1,"country":"JP","vpn_verified_until":180,"load":{"share":0.81},"load_until":190},
+            {"id":2,"country":"jp","vpn_verified_until":150,"load":{"share":0.12},"load_until":105},
+            {"id":3,"country":"DE","vpn_verified_until":250,"load":{"share":0},"load_until":108},
+            {"id":4,"country":"FR","vpn_verified_until":250,"load":{"share":-0.01},"load_until":500},
+            {"id":5,"country":"US","vpn_verified_until":250,"incident":true},
+            {"id":6,"country":"XK","vpn_verified_until":250,"bypass":true},
+            {"id":7,"country":"ES","vpn_verified_until":250,"maintenance_from":90,"maintenance_until":300},
+            {"id":8,"country":"ZZ","vpn_verified_until":250},
+            {"id":9,"country":"IT","vpn_verified_until":100} ]""")
+        assertEquals(listOf(LocationCountry("DE",1,0),LocationCountry("JP",2,12),LocationCountry("FR",1,null)),
+            user.comparisonCountries(100))
+        assertEquals(105L, user.nextChange(100,true))
+        assertEquals(500L, user.nextChange(100,false))
+        assertEquals(81, user.comparisonCountries(105)[1].lightest)
+        assertEquals(listOf("JP","DE","FR"), user.comparisonCountries(108).map { it.code })
+        assertEquals(1, user.comparisonCountries(150).first().verified)
+        assertNull(user.locations[0].loadPercent(180))
+        assertTrue(user.comparisonCountries(250).isEmpty())
+        assertTrue(LocationCountry.search("Берлин DE")("DE", "Берлин"))
+        assertTrue(LocationCountry.search("japan")("JP", ""))
+        assertTrue(LocationCountry.search("🇩🇪")("DE", ""))
+        assertFalse(LocationCountry.search("DE")("US", "Denver"))
+    }
+
+    @Test fun nativeHandoffRechecksPlanBotAndOriginAndNeverTruncatesASelection() {
+        val origin = "https://furai.cfd/"
+        val base = """"active":true,"expires_at":500,"bot_username":"Furai_app","furai_android":true,
+            "locations":[{"id":3,"country":"JP","vpn_verified_until":200},
+                         {"id":4,"country":"DE","vpn_verified_until":110}]"""
+        val profile = account(base)
+        val countries = listOf("JP", "DE")
+        assertEquals("https://furai.cfd/android/open/compare?countries=JP-DE",
+            profile.comparisonUrl(origin, countries, 109))
+        assertNull(profile.comparisonUrl(origin, countries, 110))
+        for (codes in listOf(listOf("JP"), listOf("JP","JP"), listOf("ZZ","DE"), countries + "GB",
+            countries + "secret=1", countries + listOf("GB","NL","FR"))) {
+            assertNull(profile.comparisonUrl(origin, codes, 100))
+        }
+        for (url in listOf("http://furai.cfd/", "https://furai.cfd.example/", "https://shop.invalid/"))
+            assertNull(profile.comparisonUrl(url, countries, 100))
+        for (other in listOf(base.replace("Furai_app","another_bot"), base.replace("furai_android","unused"),
+            base + ""","traffic_limit":5,"traffic_used":5""", base + ""","blocked":true""",
+            base + ""","subscription_preparing":true""", base + ""","tg_only_until":150"""))
+            assertNull(account(other).comparisonUrl(origin, countries, 100))
+    }
+
     @Test fun subscriptionNoticesAreNotConnections() {
         fun count(value: String) = subscriptionRecords(Base64.getEncoder().encodeToString(value.toByteArray()))
         val notice = "vless://00000000-0000-0000-0000-000000000000@0.0.0.0:1?type=tcp#notice"

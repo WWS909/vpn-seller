@@ -9,12 +9,17 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.TextUtils
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -50,6 +55,20 @@ internal class AccountViews(private val host: MainActivity) {
     }
 
     private val actions = mutableListOf<View>()
+    private enum class LocationMode(val title: Int) {
+        ALL(R.string.locations_all), CHECKED(R.string.locations_checked), COUNTRIES(R.string.locations_country)
+    }
+    private var mode = LocationMode.ALL
+    private var search = ""
+    private val picked = linkedSetOf<String>()
+    private var availabilityChanged = false
+
+    private fun clearLocations() {
+        mode = LocationMode.ALL
+        search = ""
+        picked.clear()
+        availabilityChanged = false
+    }
     private val page = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
     private val banner = TextView(host).apply {
         visibility = View.GONE
@@ -297,6 +316,7 @@ internal class AccountViews(private val host: MainActivity) {
     }
 
     fun welcome() {
+        clearLocations()
         reset()
         with(page) {
             header(str(R.string.app_name))
@@ -439,6 +459,7 @@ internal class AccountViews(private val host: MainActivity) {
     }
 
     fun overview(account: Account, now: Long, updated: Long) {
+        clearLocations()
         reset()
         with(page) {
             header(str(R.string.app_name), refresh = true)
@@ -584,30 +605,222 @@ internal class AccountViews(private val host: MainActivity) {
         }
     }
 
-    fun locations(account: Account, now: Long) {
-        reset()
-        with(page) {
-            header(str(R.string.locations), back = true, refresh = true)
-            label(str(if (account.locations.isEmpty()) R.string.no_locations else R.string.locations_note),
-                15, muted, top = 16)
-            account.locations.forEach { location ->
-                val state = location.state(now)
-                val (info, tint) = when (state) {
-                    LocationState.MAINTENANCE -> str(R.string.maintenance, date(location.maintenanceEnd)) to muted
-                    LocationState.UNAVAILABLE -> str(R.string.unavailable) to danger
-                    LocationState.VERIFIED -> str(R.string.recently_verified) to accent
-                    LocationState.UNKNOWN -> str(R.string.unverified) to muted
-                }
-                card {
-                    val country = if (location.country.isEmpty()) "" else Locale.Builder()
-                        .setRegion(location.country).build().getDisplayCountry(locale)
-                    label(listOf(country, location.name).filter(String::isNotBlank).distinct().joinToString(" · "),
-                        17, bold = true)
-                    label(info, 14, tint, top = 5)
-                    account.alternative(location, now)?.let { label(str(R.string.alternate, it.name), 14, top = 4) }
-                    if (location.metered) label(str(R.string.metered), 13, muted, top = 4)
+    private fun LinearLayout.locationTabs() {
+        row(14) {
+            LocationMode.entries.forEachIndexed { i, option ->
+                if (i != 0) gap(5)
+                val selected = mode == option
+                place(Button(host, null, 0).apply {
+                    text = str(option.title)
+                    textSize = 13f
+                    isAllCaps = false
+                    gravity = Gravity.CENTER
+                    minHeight = dp(48)
+                    minWidth = 0
+                    setPadding(dp(4), dp(9), dp(4), dp(9))
+                    setTextColor(if (selected) color(R.color.onAccent) else ink)
+                    isSelected = selected
+                    pressable(if (selected) accent else surface) {
+                        if (!selected) {
+                            mode = option
+                            search = ""
+                            host.navigate(Page.LOCATIONS)
+                        }
+                    }
+                }, width = 0, weight = if (option == LocationMode.ALL) .72f else 1.15f)
+            }
+        }
+    }
+
+    private fun LinearLayout.locationSearch(update: () -> Unit) {
+        row(12) {
+            val field = EditText(host).apply {
+                isSaveEnabled = false
+                isSingleLine = true
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                filters = arrayOf(android.text.InputFilter.LengthFilter(64))
+                hint = str(R.string.search_locations)
+                setText(search)
+                setSelection(text.length)
+                textSize = 15f
+                setTextColor(ink)
+                setHintTextColor(muted)
+                background = tile(surface, 15)
+                setPadding(dp(13), dp(9), dp(13), dp(9))
+                minHeight = dp(48)
+                isEnabled = !busy
+                actions.add(this)
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        search = s?.toString().orEmpty()
+                        update()
+                    }
+                })
+            }
+            place(field, width = 0, weight = 1f)
+            gap(6)
+            place(Button(host, null, 0).apply {
+                text = "×"
+                textSize = 23f
+                setTextColor(muted)
+                setPadding(0, 0, 0, 0)
+                gravity = Gravity.CENTER
+                contentDescription = str(R.string.clear_locations)
+                pressable(surface) { field.text.clear() }
+            }, width = dp(48), height = dp(48))
+        }
+    }
+
+    private fun LinearLayout.countryCards(
+        account: Account, countries: List<LocationCountry>, register: (View, String, String) -> Unit
+    ) {
+        val official = account.comparisonEnabled(BuildConfig.FURAI_ORIGIN)
+        label(str(R.string.countries_info), 14, muted, top = 14)
+        if (countries.isEmpty()) return
+        val choosing = official && countries.size >= 2
+        label(str(if (choosing) R.string.countries_tip else R.string.country_more), 14, muted, top = 6)
+        val status = if (choosing) label("", 15, accent, true, top = 11).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        } else null
+        val open = if (choosing) button(R.string.country_action, R.drawable.ic_arrow, primary = true) {
+            host.compareCountries(account, picked.toList())
+        } else null
+        val cards = linkedMapOf<String, Pair<LinearLayout, TextView>>()
+        fun refresh() {
+            status?.text = if (availabilityChanged) str(R.string.countries_changed)
+                else str(R.string.countries_picked, picked.size, picked.joinToString(" · "))
+            open?.visibility = if (picked.size in 2..4 && !availabilityChanged) View.VISIBLE else View.GONE
+            for ((code, views) in cards) {
+                val (row, mark) = views
+                row.isSelected = code in picked
+                val fill = if (row.isSelected) soft else surface
+                row.background = RippleDrawable(ColorStateList.valueOf(0x224A928B), tile(fill, 16), tile(Color.WHITE, 16))
+                mark.text = if (!choosing) "›" else if (row.isSelected) "✓" else "+"
+            }
+        }
+        for (item in countries) {
+            val code = item.code
+            val title = LocationCountry.name(code, locale)
+            val count = str(R.string.country_count, item.verified)
+            val load = item.lightest?.let { str(R.string.country_load, it) }
+            val row = LinearLayout(host).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(66)
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                contentDescription = listOf(title, count, item.lightest?.let { str(R.string.location_load, it) }
+                    ?: str(R.string.no_load)).joinToString(", ")
+                place(TextView(host).apply {
+                    text = LocationCountry.flag(code)
+                    textSize = 21f
+                    setTextColor(ink)
+                }, width = dp(36))
+                gap(6)
+                place(LinearLayout(host).apply {
+                    orientation = LinearLayout.VERTICAL
+                    label(title, 16, bold = true)
+                    label(count, 13, muted, top = 2)
+                }, width = 0, weight = 1f)
+                gap(6)
+                place(TextView(host).apply {
+                    text = load ?: "—"
+                    textSize = 15f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(ink)
+                }, width = WRAP_CONTENT)
+                gap(9)
+                pressable(surface) {
+                    if (!choosing) {
+                        mode = LocationMode.CHECKED
+                        search = code
+                        host.navigate(Page.LOCATIONS)
+                    } else if (code !in picked && picked.size == 4) {
+                        status?.text = str(R.string.country_limit)
+                    } else {
+                        if (!picked.remove(code)) picked.add(code)
+                        availabilityChanged = false
+                        refresh()
+                    }
                 }
             }
+            val mark = TextView(host).apply {
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(accent)
+            }
+            row.place(mark, width = dp(20))
+            cards[code] = row to mark
+            place(row, top = 8)
+            register(row, code, "")
+        }
+        refresh()
+    }
+
+    fun locations(account: Account, now: Long) {
+        reset()
+        val groups = account.comparisonCountries(now)
+        if (!account.comparisonEnabled(BuildConfig.FURAI_ORIGIN)) picked.clear()
+        if (!groups.map { it.code }.containsAll(picked)) {
+            picked.clear()
+            availabilityChanged = true
+        }
+        with(page) {
+            header(str(R.string.locations), back = true, refresh = true)
+            if (account.locations.isEmpty()) {
+                label(str(R.string.no_locations), 15, muted, top = 16)
+                shop(account, ShopSection.LOCATIONS, R.string.location_map)
+                return
+            }
+            locationTabs()
+            val rows = mutableListOf<Triple<View, String, String>>()
+            val empty = TextView(host).apply {
+                setTextColor(muted)
+                textSize = 15f
+                gravity = Gravity.CENTER
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            fun filter() {
+                val matches = LocationCountry.search(search)
+                var hits = 0
+                for ((row, code, city) in rows) {
+                    val include = matches(code, city)
+                    row.visibility = if (include) View.VISIBLE else View.GONE
+                    if (include) hits++
+                }
+                empty.visibility = if (hits > 0) View.GONE else View.VISIBLE
+                empty.text = str(if (rows.isEmpty()) R.string.no_fresh else R.string.no_matches)
+            }
+            if (account.locations.size > 4 || search.isNotEmpty()) locationSearch(::filter)
+            if (mode == LocationMode.COUNTRIES) {
+                countryCards(account, groups) { row, code, name -> rows.add(Triple(row, code, name)) }
+            } else {
+                val visible = if (mode == LocationMode.CHECKED)
+                    account.availableLocations().filter { it.state(now) == LocationState.VERIFIED }
+                        .sortedBy { it.loadPercent(now) ?: 101 } else account.locations
+                label(str(R.string.locations_note), 15, muted, top = 16)
+                visible.forEach { location ->
+                    val (info, tint) = when (location.state(now)) {
+                        LocationState.MAINTENANCE -> str(R.string.maintenance, date(location.maintenanceEnd)) to muted
+                        LocationState.UNAVAILABLE -> str(R.string.unavailable) to danger
+                        LocationState.VERIFIED -> str(R.string.recently_verified) to accent
+                        LocationState.UNKNOWN -> str(R.string.unverified) to muted
+                    }
+                    card {
+                        val country = LocationCountry.name(location.country, locale)
+                        label(listOf(country, location.name).filter(String::isNotBlank).distinct().joinToString(" · "),
+                            17, bold = true)
+                        label(info, 14, tint, top = 5)
+                        location.loadPercent(now)?.let { label(str(R.string.location_load, it), 14, muted, top = 4) }
+                        account.alternative(location, now)?.let { label(str(R.string.alternate, it.name), 14, top = 4) }
+                        if (location.metered) label(str(R.string.metered), 13, muted, top = 4)
+                        rows.add(Triple(this, location.country, location.name))
+                    }
+                }
+            }
+            place(empty, top = 17)
+            filter()
             shop(account, ShopSection.LOCATIONS, R.string.location_map)
         }
     }

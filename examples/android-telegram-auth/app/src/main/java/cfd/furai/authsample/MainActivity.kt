@@ -157,14 +157,25 @@ class MainActivity : Activity() {
         if (ShopSection.entries.any { it.link(bot) == url }) returningFromShop = openLink(url)
     }
 
-    private fun openLink(url: String): Boolean = try {
+    internal fun compareCountries(profile: Account, codes: List<String>) {
+        if (busy || current != Page.LOCATIONS || profile !== account) return
+        val url = profile.comparisonUrl(BuildConfig.FURAI_ORIGIN, codes, serverTime(profile))
+        if (url == null) {
+            render()
+            ui.message(getString(R.string.countries_changed))
+            return
+        }
+        openLink(url, R.string.no_furai)
+    }
+
+    private fun openLink(url: String, problem: Int = R.string.no_telegram): Boolean = try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         true
     } catch (_: ActivityNotFoundException) {
-        ui.message(getString(R.string.no_telegram))
+        ui.message(getString(problem))
         false
     } catch (_: SecurityException) {
-        ui.message(getString(R.string.no_telegram))
+        ui.message(getString(problem))
         false
     }
 
@@ -197,7 +208,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun serverTime(profile: Account): Long = if (profile.serverTime > 0) {
+    internal fun serverTime(profile: Account): Long = if (profile.serverTime > 0) {
         profile.serverTime + (SystemClock.elapsedRealtime() - accountAt).coerceAtLeast(0) / 1000
     } else System.currentTimeMillis() / 1000
 

@@ -1,6 +1,7 @@
 package cfd.furai.authsample
 
 import java.util.Base64
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -62,15 +63,20 @@ internal class LocationInfo(it: JSONObject) {
     val id = it.count("id")
     val alternateId = it.count("alternate_id")
     val name = it.label("name")
-    val country = it.label("country").uppercase().takeIf { code -> Regex("[A-Z]{2}").matches(code) }.orEmpty()
+    val country = it.label("country").uppercase().takeIf { code -> code in LocationCountry.codes }.orEmpty()
     val alternate = it.label("alternate")
     val maintenanceEnd = it.count("maintenance_until")
     private val maintenanceStart = it.count("maintenance_from")
     private val unavailable = it.optBoolean("down") || it.optBoolean("incident")
     private val verifiedUntil = it.count("vpn_verified_until")
+    private val load = (it.optJSONObject("load")?.opt("share") as? Number)?.toDouble()
+        ?.takeIf { share -> share in 0.0..1.0 }?.let { share -> (share * 100).roundToInt() }
+    private val loadUntil = if (load == null) 0L else it.count("load_until")
     val metered = it.optBoolean("bypass")
 
-    fun nextChange(now: Long) = listOf(maintenanceStart, maintenanceEnd, verifiedUntil)
+    fun loadPercent(now: Long) = load?.takeIf { loadUntil > now && state(now) == LocationState.VERIFIED }
+
+    fun nextChange(now: Long) = listOf(maintenanceStart, maintenanceEnd, verifiedUntil, loadUntil)
         .filter { it > now }.minOrNull()
 
     fun state(now: Long): LocationState = when {
@@ -98,6 +104,7 @@ internal class Account(json: JSONObject) {
 
     val name = json.label("first_name").ifBlank { json.label("username") }
     val bot = json.label("bot_username")
+    private val official = json.opt("furai_android") == true
     val plan = json.optJSONObject("plan")?.label("name").orEmpty()
     val englishPlan = json.optJSONObject("plan")?.label("name_en").orEmpty().ifBlank { plan }
     val expiresAt = json.count("expires_at")
@@ -149,6 +156,26 @@ internal class Account(json: JSONObject) {
     }
 
     fun availableLocations() = locations.filter { !it.metered || extraLimit > extra }
+
+    fun comparisonEnabled(origin: String) =
+        official && origin == "https://furai.cfd/" && bot.equals("Furai_app", ignoreCase = true)
+
+    /** Recheck the original set against the latest plan and timestamps, even after an Activity pause. */
+    fun comparisonUrl(origin: String, codes: List<String>, now: Long): String? {
+        if (!comparisonEnabled(origin) || codes.size !in 2..4 || codes.distinct().size != codes.size) return null
+        val eligible = comparisonCountries(now).map { it.code }
+        if (!eligible.containsAll(codes)) return null
+        return origin + "android/open/compare?countries=" + codes.joinToString("-")
+    }
+
+    fun comparisonCountries(now: Long): List<LocationCountry> {
+        if (state(now) !in setOf(AccessState.ACTIVE, AccessState.VIP) || preparing || telegramUntil > now ||
+            (limit > 0 && remaining == 0L)) return emptyList()
+        return locations.filter { it.id > 0 && !it.metered && it.country.isNotEmpty() &&
+            it.state(now) == LocationState.VERIFIED }.distinctBy { it.id }.groupBy { it.country }
+            .map { (code, rows) -> LocationCountry(code, rows.size, rows.mapNotNull { it.loadPercent(now) }.minOrNull()) }
+            .sortedWith(compareBy({ it.lightest ?: 101 }, { it.code }))
+    }
 
     // Never recommend an out-of-pool, metered, ambiguous or stale alternative.
     fun alternative(location: LocationInfo, now: Long): LocationInfo? {
