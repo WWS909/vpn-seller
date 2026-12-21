@@ -6226,9 +6226,14 @@ function gardenStatus(s){
 function gardenNetwork(list){
   if(!isGarden())return;
   const box=$("regionMap");
+  const best=new Map(),priority={up:3,unknown:2,work:1,down:0};
+  for(const s of list){
+    const status=gardenStatus(s),old=best.get(s.country);
+    if(!old || priority[status]>priority[old])best.set(s.country,status);
+  }
   for(const btn of box.querySelectorAll(".geo-point")){
-    const states=list.filter(s=>s.country===btn.dataset.region).map(gardenStatus);
-    btn.dataset.health=states.includes("up")?"up":states.includes("unknown")?"unknown":states.includes("work")?"work":"down";
+    const health=best.get(btn.dataset.region)||"down";
+    if(btn.dataset.health!==health)btn.dataset.health=health;
   }
 }
 function landmark(code){
@@ -7576,7 +7581,18 @@ function regionMap(list){
   const box=$("regionMap");
   const codes=Array.from(new Set(list.map(s=>s.country))).filter(c=>Object.hasOwn(geoCentres,c));
   if (!codes.length || (geoSelection && !codes.includes(geoSelection))){geoSelection="";geoZoom=false;}
-  if (!codes.length){ box.hidden=true; box.innerHTML=""; return list; }
+  if (!codes.length){ box.hidden=true; box.innerHTML=""; box._mapKey=null; return list; }
+  const compact=compactMap && isGarden();
+  const style=getComputedStyle(box);
+  const ink=isGarden()?style.getPropertyValue("--atlas").trim():style.color;
+  const key=JSON.stringify([favouritesKey,LANG,isGarden(),compact,geoSelection,geoZoom,codes,ink]);
+  const filtered=geoSelection?list.filter(s=>s.country===geoSelection):list;
+  // Health expires independently of the map geometry. Keep the same buttons,
+  // scroll offset and canvas on a timer tick, even with a pointer down.
+  if(box._mapKey===key){
+    gardenNetwork(list);
+    return filtered;
+  }
   const lngLat=c=>[(geoCentres[c][0]+180)/360,(85-geoCentres[c][1])/147];
   const first=geoSelection || codes[0];
   const [cx,cy]=lngLat(first), zoom=geoZoom?4.5:1;
@@ -7587,7 +7603,6 @@ function regionMap(list){
   const focused=box.contains(document.activeElement)?document.activeElement.dataset.region:null;
   const focusId=box.contains(document.activeElement)?document.activeElement.id:"";
   box.hidden=false;
-  const compact=compactMap && isGarden();
   box.dataset.compact=compact?"1":"0";
   const title=`<b>${esc(geoSelection?countryName(geoSelection):uiText("Карта локаций","Location map"))}</b>`;
   const heading=isGarden()?`<button id="geoToggle" aria-expanded="${!compact}" aria-controls="geoMap" onclick="foldMap()">${svg("i-globe",17)}${title}${svg("i-chev",16)}</button>`:title;
@@ -7603,7 +7618,7 @@ function regionMap(list){
   gardenNetwork(list);
   const ctx=!compact && box.querySelector("canvas").getContext("2d");
   if (ctx){
-    ctx.fillStyle=isGarden() ? getComputedStyle(box).getPropertyValue("--atlas").trim() : getComputedStyle(box).color;
+    ctx.fillStyle=ink;
     ctx.beginPath();
     for(let i=0;i<176*72;i++){
       if(!(geoLand.charCodeAt(i>>3)&(128>>(i%8)))) continue;
@@ -7626,7 +7641,8 @@ function regionMap(list){
   legend.scrollLeft=selected.offsetLeft-legend.offsetLeft-legend.clientWidth/2+selected.clientWidth/2;
   if(focused!=null) selected.focus({preventScroll:true});
   else if(focusId) $(focusId)?.focus({preventScroll:true});
-  return geoSelection ? list.filter(s=>s.country===geoSelection) : list;
+  box._mapKey=key;
+  return filtered;
 }
 function memberCard(compact=false){
   const l=ME?.loyalty;
@@ -7757,6 +7773,7 @@ function toggleFavourite(id,button){
     (document.querySelector(`.loc-star[data-server="${target}"]`) || $("locFilters").querySelector("[aria-pressed=true]")).focus({preventScroll:true});
   } else {
     button.setAttribute("aria-pressed",on);
+    $("locList")._markup=null;
     if(isGarden())countSaved(myLocations());
   }
 }
@@ -7859,28 +7876,51 @@ function locationCorrections(nodes,query,terms){
   }
   return [...matches.values()];
 }
-function offerLocationSearch(all,scope,terms){
-  const input=$("locQ"),box=$("locList").querySelector(".empty"),text=box.querySelector("span");
+function locationHelp(all,scope,terms){
   const outside=locFilter==="all"?0:all.filter(s=>locationMatches(s,terms)).length;
-  const fixes=outside?[]:locationCorrections(scope,input.value,terms);
-  if(!outside && !fixes.length)return;
-  text.textContent=outside?uiText("Совпадения скрыты фильтром · ","Matches outside this filter · ")+outside:
-    uiText("Возможно, вы имели в виду","Did you mean");
-  const buttons=document.createElement("div");
-  buttons.className="search-fixes";
-  function offer(label,choose){
-    const btn=document.createElement("button");
-    btn.type="button";btn.textContent=label;
-    btn.onclick=()=>{
-      choose();geoSelection="";geoZoom=false;
-      drawLocs();
-      input.focus({preventScroll:true});
-    };
-    buttons.appendChild(btn);
+  if(outside)return {
+    message:uiText("Совпадения скрыты фильтром · ","Matches outside this filter · ")+outside,
+    choices:[{label:uiText("Искать во всех локациях","Search all locations"),value:null}]
+  };
+  const choices=locationCorrections(scope,$("locQ").value,terms);
+  return choices.length?{message:uiText("Возможно, вы имели в виду","Did you mean"),choices}:null;
+}
+function renderLocations(markup,help=null){
+  const box=$("locList"),signature=help?JSON.stringify(help):"";
+  // Replacing the target between pointerdown and click loses taps in WebView.
+  // Include the corrected query, not just its visible label, and keep it out of HTML.
+  if(box._owner===favouritesKey && box._markup===markup && box._help===signature)return;
+  const focus=document.activeElement?.closest("#locList button");
+  box._owner=favouritesKey;
+  box._markup=markup;
+  box._help=signature;
+  box.innerHTML=markup;
+  if(help){
+    const input=$("locQ"),text=box.querySelector(".empty span");
+    text.textContent=help.message;
+    const buttons=document.createElement("div");
+    buttons.className="search-fixes";
+    for(const {label,value} of help.choices){
+      const btn=document.createElement("button");
+      btn.type="button";btn.textContent=label;
+      btn.onclick=()=>{
+        if(!box.contains(btn))return;
+        if(value===null)locFilter="all";
+        else input.value=value;
+        geoSelection="";geoZoom=false;
+        drawLocs();
+        input.focus({preventScroll:true});
+      };
+      buttons.appendChild(btn);
+    }
+    text.after(buttons);
   }
-  if(outside)offer(uiText("Искать во всех локациях","Search all locations"),()=>{locFilter="all";});
-  for(const fix of fixes)offer(fix.label,()=>{input.value=fix.value;});
-  text.after(buttons);
+  if(focus){
+    const target=focus.dataset.info?box.querySelector(`[data-info="${focus.dataset.info}"]`):
+      focus.dataset.server?box.querySelector(`[data-server="${focus.dataset.server}"]`):null;
+    const fallback=$("locFilters").querySelector("[aria-pressed=true]");
+    (target||fallback)?.focus({preventScroll:true});
+  }
 }
 let visibleLocations=[];
 const loadPercent=s=>Number.isFinite(s.load?.share)?Math.round(Math.max(0,Math.min(1,s.load.share))*100):null;
@@ -7977,6 +8017,7 @@ function updateLocationSheet(){
   $("locPanelTitle").textContent=title;
   if(panel._body===body)return;
   const focus=panel.contains(document.activeElement)?document.activeElement:null;
+  const selection=focus?.id==="countryFind"?[focus.selectionStart,focus.selectionEnd,focus.selectionDirection]:null;
   const legacyOpen=panel.querySelector("#countryHelp")?.open;
   panel._body=body;
   panel.innerHTML=body;
@@ -7986,6 +8027,7 @@ function updateLocationSheet(){
     const id=focus.dataset.replacement;
     const target=id?panel.querySelector(`[data-replacement="${id}"]`):$(focus.id);
     (target || $("sheet")).focus({preventScroll:true});
+    if(selection && target)target.setSelectionRange(...selection);
   }
 }
 function compareLocations(){
@@ -8243,19 +8285,18 @@ function drawLocs(){
     ? t("locLeadN", { n:all.length, srv:pl(all.length, "srv"), c:countries, cn:pl(countries, "inCountries") })
     : t("locLead");
   if (!all.length){
-    $("locList").innerHTML = `<div class="empty">${svg("i-globe", 26)}
-      <b>${esc(ready ? t("noServersYet") : t("sec"))}</b><span>${esc(ready ? t("noServersNote") : "")}</span></div>`;
+    renderLocations(`<div class="empty">${svg("i-globe", 26)}
+      <b>${esc(ready ? t("noServersYet") : t("sec"))}</b><span>${esc(ready ? t("noServersNote") : "")}</span></div>`);
     return;
   }
   if (!list.length){
     const fav = !q && locFilter === "fav";
-    $("locList").innerHTML = `<div class="empty">${svg(fav ? "i-star" : "i-search", 26)}
+    renderLocations(`<div class="empty">${svg(fav ? "i-star" : "i-search", 26)}
       <b>${esc(t(fav ? "locEmpty" : "nothingFound"))}</b><span>${esc(t(fav ? "locSave" : "tryOther"))}</span>
-      <button class="btn gho" type="button" onclick="resetLocations()">${esc(t("locReset"))}</button></div>`;
-    if(q)offerLocationSearch(all,scope,terms);
+      <button class="btn gho" type="button" onclick="resetLocations()">${esc(t("locReset"))}</button></div>`,
+      q?locationHelp(all,scope,terms):null);
     return;
   }
-  const focus=document.activeElement?.closest("#locList button");
   const available=verifiedLocations(all);
   const content = list.map(s => {
     const cn = s.country ? countryName(s.country) : "";
@@ -8272,11 +8313,7 @@ function drawLocs(){
     return `<div class="loc${s.bypass ? " bypass" : ""}"><${tag} class="loc-info" ${click}><span class="fl${stamp?" illustrated":""}">${stamp || flag(s.country)}</span>
       <span class="t"><b>${esc(s.name)}${by}</b>${regionStatus(s)}<span>${esc(s.bypass ? t("bypassLocN") : same ? "" : cn)}</span>${s.incident ? `<span role="status">${esc(t("outage"))}. ${alternate ? esc(t("alternate", {name:alternate.name})) : ""}</span>` : ""}</span>${serverIndicator(s)}</${tag}>${star}</div>`;
   }).join("");
-  $("locList").innerHTML=content;
-  if(focus){
-    const selector=focus.dataset.info?`[data-info="${focus.dataset.info}"]`:`[data-server="${focus.dataset.server}"]`;
-    $("locList").querySelector(selector)?.focus({preventScroll:true});
-  }
+  renderLocations(content);
 }
 
 /* How busy a server is, from the people online on its panel. Shown only
