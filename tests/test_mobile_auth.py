@@ -451,6 +451,25 @@ def test_recovery_separates_pending_requests_and_linked_devices(mobile, db, env,
     assert mobile.client.get(path, headers=tg(7302)).json()["pending_count"] == 0
 
 
+def test_mobile_comparison_links_only_enabled_for_official_service(mobile, env, monkeypatch):
+    from app import notify
+
+    pair, _ = mobile.login()
+
+    def enabled():
+        response = mobile.client.get(PREFIX + "/me", headers=_bearer(pair))
+        assert response.is_success
+        return response.json()["furai_android"]
+
+    monkeypatch.setattr(notify, "cached_username", lambda: "Furai_app")
+    monkeypatch.setattr(env, "public_url", "https://other.invalid")
+    assert enabled() is False
+    monkeypatch.setattr(env, "public_url", "https://furai.cfd")
+    assert enabled() is True
+    monkeypatch.setattr(notify, "cached_username", lambda: "different_bot")
+    assert enabled() is False
+
+
 def test_mobile_location_cards_are_pool_scoped_without_connection_details(mobile, db):
     from app.models import AccessPool, PoolLocation, Server, now
 

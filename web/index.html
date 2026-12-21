@@ -4337,6 +4337,64 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .net-row[data-load="mid"] i i,.place-card[data-load="mid"] i i{background:var(--atlas)}
 .net-row[data-health=up] small,.place-card[data-health=up] div span{color:var(--ok)}
 .net-row[data-health=down] small,.place-card[data-health=down] div span{color:var(--bad)}
+.country-start,.country-choice,.country-summary{display:flex;align-items:center;gap:11px;border-radius:18px;
+  width:100%;padding:13px 14px;text-align:left;color:var(--txt);overflow-wrap:anywhere}
+.country-start,.country-summary{background:linear-gradient(116deg,var(--tint),var(--card) 92%);
+  margin-bottom:14px;border:1px solid var(--line)}
+.country-start>svg{flex:none;color:var(--ink)}
+.country-start>span,.country-choice>span:nth-child(2),.country-summary>div{flex:1;min-width:0}
+.country-start b,.country-choice b,.country-summary b{display:block;font-size:15px;line-height:1.3}
+.country-start small,.country-choice small,.country-summary small{display:block;font-size:12.5px;line-height:1.4;
+  margin-top:4px;color:var(--txt-2)}
+.country-start .country-badge{display:grid;place-items:center;background:var(--card);border-radius:14px;
+  width:42px;height:42px;color:var(--ink);flex:none}
+.country-start:active,.country-choice:active{background:var(--tint)}
+.country-start:focus-visible,.country-choice:focus-visible,#countryHelp summary:focus-visible{
+  outline:2px solid var(--ink);outline-offset:1px}
+.country-summary{position:relative;isolation:isolate;overflow:hidden;min-height:92px;padding:16px}
+.country-summary::after{content:"";position:absolute;z-index:-1;top:-45px;right:-14px;width:105px;
+  height:105px;border-radius:50%;border:1px solid var(--line);box-shadow:0 0 0 12px var(--tint),0 0 0 26px var(--tint)}
+.country-summary b{font-size:18px;letter-spacing:-.03em}
+.country-summary .net-flags{display:grid;grid-template-columns:repeat(2,28px);gap:3px;flex:none;margin-right:3px}
+.country-summary .net-flags i{margin:0;background:var(--card);font-size:18px;width:30px;height:30px}
+.country-choices{display:grid;gap:7px;margin-bottom:12px}
+.country-search{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:1px 4px 1px 13px;
+  min-height:49px;border:1px solid var(--line);color:var(--txt-2);border-radius:15px;background:var(--card)}
+.country-search:focus-within{border-color:var(--ink);box-shadow:0 0 0 2px var(--tint)}
+#countryFind{appearance:none;flex:1;min-width:0;background:transparent;border:0;outline:none;
+  margin:0;padding:10px 0;border-radius:0;color:var(--txt);font:inherit;font-size:16px}
+#countryFind::placeholder{color:var(--txt-2)}
+#countryFind::-webkit-search-cancel-button{display:none}
+#countryReset{display:grid;place-items:center;width:44px;height:44px;color:var(--ink);background:none;
+  border:none;border-radius:50%}
+.country-choice[hidden],#countryReset[hidden],#countryNone[hidden]{display:none}
+#countryNone{padding:4px 7px 16px;font-size:14px;color:var(--txt-2);text-align:center}
+@media(min-height:530px){
+  .country-long{--inset:max(var(--sa-bot),env(safe-area-inset-bottom));
+    position:sticky;bottom:calc(-22px - var(--inset));z-index:1;padding:17px 0 calc(5px + var(--inset));
+    background:linear-gradient(transparent,var(--ground) 17px)}
+  .country-choices>.country-choice{scroll-margin-bottom:104px}
+  #countryOpen{margin-bottom:8px}
+}
+.country-choice{background:var(--card);border:1px solid var(--line);gap:10px;min-height:65px;padding:11px 12px}
+.country-choice[aria-pressed=true]{background:var(--tint);border-color:var(--ink)}
+.country-choice .country-flag{font-size:22px;min-width:27px;text-align:center}
+.country-choice strong{font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.country-choice i{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
+  width:25px;height:25px;flex:none;color:var(--txt-2)}
+.country-choice[aria-pressed=true] i{background:var(--ink);color:var(--card);border-color:transparent}
+.country-choice[aria-disabled=true]{opacity:.65}
+#countryNote,#countryHelp{font-size:13px;color:var(--txt-2);line-height:1.5;overflow-wrap:anywhere}
+#countryNote{margin:0 1px 14px}
+#countryWarn{font-size:14px;color:var(--txt);border-left:3px solid var(--sunset);padding:2px 10px;margin-bottom:13px}
+#countryHelp{margin:0 2px 10px}
+#countryHelp summary{display:flex;gap:12px;align-items:center;min-height:46px;cursor:pointer;justify-content:space-between;
+  color:var(--ink);list-style:none;font-weight:600}
+#countryHelp summary::-webkit-details-marker{display:none}
+#countryHelp summary svg{flex:none;transform:rotate(90deg)}
+#countryHelp[open] summary svg{transform:rotate(-90deg)}
+#countryHelp p{margin:0 0 12px;color:var(--txt-2)}
+@media(max-width:355px){.country-choice{padding:10px;gap:7px}.country-choice b{font-size:14px}}
 .place-card{margin-top:14px;flex-wrap:wrap;background:linear-gradient(115deg,var(--tint),var(--card))}
 .place-card .place-icon{width:48px;font-size:30px}
 .place-card .s-landmark{width:48px;height:44px}
@@ -7919,8 +7977,11 @@ function updateLocationSheet(){
   $("locPanelTitle").textContent=title;
   if(panel._body===body)return;
   const focus=panel.contains(document.activeElement)?document.activeElement:null;
+  const legacyOpen=panel.querySelector("#countryHelp")?.open;
   panel._body=body;
   panel.innerHTML=body;
+  panel._afterRender?.();
+  if(legacyOpen && $("countryHelp"))$("countryHelp").open=true;
   if(focus){
     const id=focus.dataset.replacement;
     const target=id?panel.querySelector(`[data-replacement="${id}"]`):$(focus.id);
@@ -7943,9 +8004,153 @@ function compareLocations(){
           <i aria-hidden="true"><i style="width:${pct??0}%"></i></i></span><strong>${pct===null?"—":pct+"%"}</strong>${svg("i-chev",16)}</button>`;
     });
     const title=saved?uiText("Сравнить избранные","Compare favourites"):uiText("Сравнить локации","Compare locations");
+    const countries=comparisonCountries();
+    const pick=countries.length<2?"":`<button type="button" class="country-start" id="compareCountries" onclick="pickCountries()">
+        <span class="country-badge">${svg("i-globe",23)}</span>
+        <span><b>${uiText("Сравнить страны","Compare countries")}</b>
+          <small>${uiText("Выберите от 2 до 4 · доступны ","Pick 2 to 4 · available ")}${countries.length}</small>
+        </span>${svg("i-chev",16)}</button>`;
     return [title,`<p class="lead">${list.length?intro:esc(t(saved?"locEmpty":"nothingFound"))}</p>
-      <div class="net-rows">${rows.join("")}</div>`];
+      ${pick}<div class="net-rows">${rows.join("")}</div>`];
   });
+}
+
+// Take one representative per country from the current list. A missing or
+// expired observation must not win a comparison as a zero-load measurement.
+function comparisonCountries(){
+  if(!isGarden() || !["home","locs"].includes(tab) || (tab==="home" && !homeSavedEnabled()))return [];
+  const available=verifiedLocations(myLocations());
+  const ids=(tab==="home"?savedLocationList():visibleLocations).map(n=>n.id);
+  const groups=new Map();
+  for(const id of ids){
+    const n=available.get(id),code=n?.country;
+    if(typeof code!=="string" || !/^[A-Z]{2}$/.test(code) || !Object.hasOwn(geoCentres,code))continue;
+    const pct=Number.isFinite(n.load_until) && n.load_until>observationTime()?loadPercent(n):null;
+    const group=groups.get(code);
+    if(group){
+      group.count++;
+      if(pct!==null && (group.pct===null || pct<group.pct))group.pct=pct;
+    }else groups.set(code,{code,pct,count:1});
+  }
+  return [...groups.values()].sort((a,b)=>(a.pct??101)-(b.pct??101)||a.code.localeCompare(b.code));
+}
+function canCompareInFurai(){
+  return !!CFG?.furai_android && detectOs()==="android";
+}
+function pickCountries(){
+  const initial=comparisonCountries();
+  if(initial.length<2){updateLocationSheet();return;}
+  const owner=ME?.tg_id, origin=tab;
+  const selected=new Set(initial.slice(0,2).map(c=>c.code));
+  // Keep the order stable under the user's finger across background refreshes.
+  const order=new Map(initial.map(({code},i)=>[code,i]));
+  let filterable=initial.length>6, query="";
+  let changed=false;
+  const current=()=>{
+    const countries=ME?.tg_id===owner && tab===origin?comparisonCountries():[];
+    const available=new Set(countries.map(c=>c.code));
+    for(const code of selected)if(!available.has(code)){selected.delete(code);changed=true;}
+    for(const code of available)if(!order.has(code))order.set(code,order.size);
+    return countries.sort((a,b)=>order.get(a.code)-order.get(b.code));
+  };
+  const back=()=>{
+    compareLocations();
+    ($("compareCountries")||$("sheet")).focus({preventScroll:true});
+  };
+  locationDialog(()=>{
+    const countries=current(),codes=[...selected],full=codes.length>=4;
+    const native=canCompareInFurai();
+    const title=uiText("Сравнить страны","Compare countries");
+    if(countries.length>6)filterable=true;
+    const prompt=uiText("Страна, флаг или код","Country, flag or code");
+    const search=filterable && countries.length>1?`<div class="country-search">${svg("i-search",19)}
+      <input type="search" id="countryFind" aria-label="${prompt}" placeholder="${prompt}"
+        autocomplete="off" maxlength="48" autocapitalize="none" spellcheck="false" enterkeyhint="done">
+      <button type="button" id="countryReset" hidden aria-label="${uiText("Очистить поиск","Clear search")}">
+        ${svg("i-close",18)}</button></div>
+      <div id="countryNone" hidden role="status">${uiText("Такой страны нет в этом списке","Country not in this list")}</div>`:"";
+    const offline=!API.live && !PREVIEW;
+    const message=offline?uiText("Обновите данные при появлении сети.","Refresh once you are back online."):
+      countries.length<2?uiText("Сейчас в списке меньше двух стран со свежей проверкой VPN.","Fewer than two countries in this list have a recent VPN check."):
+      changed?uiText("Доступность изменилась. Проверьте выбор ещё раз.","Availability changed. Review your selection."): "";
+    const summary=`<div class="country-summary" role="status" aria-atomic="true">
+        <div><b>${uiText("Выбрано ","Selected ")}${codes.length} / 4</b>
+        <small>${codes.length?codes.join("  ·  "):uiText("Выберите минимум две страны","Pick at least two countries")}</small></div>
+        <span class="net-flags" aria-hidden="true">${codes.map(code=>`<i>${flag(code)}</i>`).join("")}</span></div>`;
+    const rows=countries.map(({code,pct,count})=>{
+      const picked=selected.has(code);
+      const check=`<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
+        stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="M4 10l4 4 8-8"/></svg>`;
+      return `<button type="button" class="country-choice" id="country-${code}" data-country="${code}"
+          aria-pressed="${picked}" aria-disabled="${full&&!picked}">
+          <span class="country-flag" aria-hidden="true">${flag(code)}</span>
+          <span><b>${esc(countryName(code))}</b><small>${uiText("Проверено VPN · ","VPN verified · ")}${count}</small></span>
+          <strong>${pct===null?"—":pct+"%"}</strong><i aria-hidden="true">${picked?check:svg("i-plus",15)}</i></button>`;
+    }).join("");
+    const button=changed?uiText("Подтвердить выбор","Confirm selection"):
+      native?uiText("Открыть в FURAI","Open in FURAI"):uiText("Скопировать страны","Copy countries");
+    const info=uiText("Показана наименьшая известная нагрузка в каждой стране. Задержка зависит от вашей сети.",
+      "Each country shows its lowest known server load. Latency depends on your network.");
+    const legacy=!native?"":`<details id="countryHelp"><summary>${uiText("У меня FURAI 0.8.0","I have FURAI 0.8.0")}${svg("i-chev",15)}</summary>
+      <p>${uiText("В FURAI откройте «Серверы» и нажмите на значок пульса. Сравните отклик серверов с выбранными флагами.",
+        "In FURAI go to Servers, tap the pulse icon and compare the servers with the selected flags.")}</p></details>`;
+    const action=countries.length<2?"":`<button type="button" id="countryOpen" data-action="${native?"app":"copy"}"
+      class="btn pri wide" ${codes.length<2?"disabled":""}>${button} ${svg(native?"i-arr":"i-copy",18)}</button>`;
+    const hint=native?uiText(" В FURAI 0.9.0 выберите подписку и запустите замер вручную.",
+      " In FURAI 0.9.0 select a subscription and start the test manually."):"";
+    return [title,summary+(message?`<div id="countryWarn" role="status">${message}</div>`:"")+
+      `${search}<div class="country-choices">${rows}</div><p id="countryNote">${info}${hint}</p>
+       ${filterable && action?`<div class="country-long">${action}</div>`:action}${legacy}
+      <button type="button" class="btn gho wide" id="countryBack">${uiText("К списку локаций","Back to locations")}</button>`];
+  },back);
+  const panel=$("locPanel");
+  if(!panel)return;
+  // Filter locally without rebuilding the input or dropping off-screen selections.
+  panel._afterRender=()=>{
+    const field=$("countryFind");
+    if(!field)return;
+    const filter=()=>{
+      query=field.value;
+      const terms=locationTerms(query);
+      let hits=0;
+      for(const row of panel.querySelectorAll(".country-choice")){
+        row.hidden=!locationMatches({country:row.dataset.country},terms);
+        if(!row.hidden)hits++;
+      }
+      $("countryNone").hidden=!!hits;
+      $("countryReset").hidden=!query;
+    };
+    field.value=query;
+    field.oninput=filter;
+    field.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();field.blur();}};
+    $("countryReset").onclick=()=>{field.value="";filter();field.focus({preventScroll:true});};
+    filter();
+  };
+  panel._afterRender();
+  panel.onclick=event=>{
+    const button=event.target.closest("button");
+    if(!button || !panel.contains(button) || !sheetOpen())return;
+    if(button.id==="countryBack"){back();return;}
+    const size=selected.size, countries=current();
+    if(size!==selected.size || origin!==tab || owner!==ME?.tg_id){updateLocationSheet();return;}
+    const code=button.dataset.country;
+    if(code){
+      if(!countries.some(c=>c.code===code)){updateLocationSheet();return;}
+      if(selected.has(code))selected.delete(code);
+      else if(size<4)selected.add(code);
+      else{toast(uiText("Снимите выбор с одной страны","Deselect a country first"));return;}
+      changed=false;
+      updateLocationSheet();
+      return;
+    }
+    if(button.id!=="countryOpen" || size<2 || size>4)return;
+    if(changed){changed=false;updateLocationSheet();return;}
+    const native=canCompareInFurai();
+    if(native!==(button.dataset.action==="app")){updateLocationSheet();return;}
+    const codes=[...selected];
+    if(native)openFurai("compare",codes);
+    else copyText(codes.map(c=>c+" · "+countryName(c)).join("\n"),uiText("Страны скопированы","Countries copied"));
+  };
 }
 function locationInfo(id,fromTable=false,source=0){
   const back=fromTable?()=>{
@@ -9842,10 +10047,21 @@ function appsFor(os){
   return os==="android" && CFG?.furai_android ? [{id:"furai",name:"FURAI VPN"},...clients] : clients;
 }
 function openFurai(page,country=""){
-  if(!CFG?.furai_android || !["home","servers","traffic","diagnostics"].includes(page))return;
-  if(country && (page!=="servers" || !/^[A-Z]{2}$/.test(country) || !myLocations().some(s=>s.country===country)))return;
-  // Only a section and optionally a country code. The user signs in inside FURAI.
-  const url="https://furai.cfd/android/open/"+page+(country?"?country="+country:"");
+  if(!CFG?.furai_android || !["home","servers","traffic","diagnostics","compare"].includes(page))return;
+  let query="";
+  if(page==="compare"){
+    if(!canCompareInFurai() || !Array.isArray(country) || country.length<2 || country.length>4 ||
+       new Set(country).size!==country.length)return;
+    const allowed=new Set(comparisonCountries().map(c=>c.code));
+    if(![...country].every(c=>allowed.has(c)))return;
+    query="?countries="+country.join("-");
+  }else if(country){
+    if(page!=="servers" || typeof country!=="string" || !/^[A-Z]{2}$/.test(country) ||
+       !myLocations().some(s=>s.country===country))return;
+    query="?country="+country;
+  }
+  // Only a section and optionally country codes. The user signs in inside FURAI.
+  const url="https://furai.cfd/android/open/"+page+query;
   tap("select");
   try{
     if(tg?.openLink && tg.initData)tg.openLink(url,{try_instant_view:false});

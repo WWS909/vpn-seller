@@ -76,3 +76,28 @@ def test_browser_fallback_rejects_unknown_commands_and_query_data(client, furai,
 def test_private_shop_responses_are_never_cached(client):
     for r in [client.get("/api/app/me", headers=tg(7301)), client.get("/api/app/me")]:
         assert r.headers.get("cache-control") == "no-store"
+
+
+@pytest.mark.parametrize("order", ["DE-JP", "XK-FI-JP", "US-NL-FR-GB"])
+def test_country_comparison_only_forwards_ordered_public_codes(client, furai, order):
+    path = "compare?countries=" + order
+    for lang, label in (("ru", "Сравнить страны"), ("en", "Compare countries")):
+        response = client.get("https://furai.cfd/android/open/" + path, headers={"Accept-Language": lang})
+        assert response.is_success
+        assert label in response.text and "0.8.0" in response.text
+        assert "<ul>" + "".join(f"<li>{c}</li>" for c in order.split("-")) + "</ul>" in response.text
+        assert f'href="intent://open/{path}#Intent;scheme=furai;package=cfd.furai.vpn;end"' in response.text
+        assert response.text.count("href=") == 1 and "/sub/" not in response.text
+        assert "<script" not in response.text and response.headers["referrer-policy"] == "no-referrer"
+    assert client.get("/android/open/" + path).status_code == 404
+
+
+def test_country_comparison_rejects_other_actions_or_extra_data(client, furai):
+    base = "https://furai.cfd/android/open/"
+    for value in ("", "JP", "FR-FR", "DE-XX", "ZZ-US", "UK-CA", "de-JP", "GB-NL-FI-US-DE", "DE%2DJP",
+                  "DE--JP", "DE,JP", "JP-CA&run=1", "DE-JP&countries=JP-DE", "JP-CA&token=TEST", "DE-JP/"):
+        response = client.get(base + "compare?countries=" + value)
+        assert response.status_code == 404
+        assert "TEST" not in response.text and "intent://" not in response.text
+    for path in ("compare", "compare?country=JP", "servers?countries=DE-JP", "home?countries=JP-DE"):
+        assert client.get(base + path).status_code == 404

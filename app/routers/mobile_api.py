@@ -16,6 +16,7 @@ from .. import access, mobile_auth, notify
 from ..auth import client_ip, tg_user
 from ..db import get_db
 from ..models import Device, now
+from . import android_links
 from .app_api import current_user, location_cards, profile_out
 
 
@@ -122,6 +123,7 @@ def me(who: mobile_auth.Principal = Depends(principal), db: Session = Depends(ge
     result.pop("sub_url", None)
     result["subscription_path"] = "/api/mobile/subscription"
     result["bot_username"] = notify.cached_username()
+    result["furai_android"] = android_links.enabled()
     # Use the same pool and availability rules as the shop. Never send the
     # panel addresses, endpoints, HWID or another pool's suggested location.
     ids = result["location_ids"]
