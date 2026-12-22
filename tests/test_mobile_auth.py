@@ -397,6 +397,109 @@ def test_profile_uses_the_existing_user_subscription_and_loyalty(mobile, db):
     assert "no-store" in r.headers.get("cache-control", "")
 
 
+@pytest.mark.parametrize("state", ["active", "preparing", "grace", "blocked_traffic", "expired"])
+def test_vpn_profile_is_an_exact_subset_of_the_full_mobile_profile(mobile, db, state):
+    from app import core
+    from app.models import Device, Transaction, now
+
+    pair, _ = mobile.login()
+    user = _active_user(db)
+    db.add(Device(user_id=user.id, hwid="private-test-hwid", nickname="Laptop"))
+    user.traffic_used, user.traffic_limit = 100, 200
+    if state in {"expired", "grace", "preparing"}:
+        user.expires_at = now() - 60
+        core.put(db, "grace_days", "1" if state == "grace" else "0")
+    if state == "preparing":
+        db.add(Transaction(user_id=user.id, status="processing", method="gift", kind="purchase"))
+    if state == "blocked_traffic":
+        user.traffic_blocked = True
+    db.commit()
+    headers = {**_bearer(pair), "X-Furai-Profile": "vpn"}
+    result = mobile.client.get(PREFIX + "/me?tg_id=7302", headers=headers)
+    assert result.status_code == 200
+    assert "no-store" in result.headers["cache-control"]
+    assert "private-test-hwid" not in result.text and user.sub_token not in result.text
+    expected = {
+        "tg_id", "username", "first_name", "lang", "active", "has_subscription", "subscription_preparing",
+        "blocked", "traffic_blocked", "expires_at", "grace_until", "tg_only_until", "plan", "device_limit",
+        "devices", "traffic_used", "traffic_limit", "bypass_used", "bypass_limit", "loyalty", "personal_plan", "vip",
+    }
+    db.refresh(user)
+    assert user.app_opened_at
+    full = mobile.client.get(PREFIX + "/me", headers=_bearer(pair)).json()
+    assert result.json() == {key: full[key] for key in expected}
+    assert result.json()["tg_id"] == 7301
+    assert result.json()["subscription_preparing"] == (state == "preparing")
+    assert result.json()["traffic_blocked"] == (state == "blocked_traffic")
+    assert (result.json()["grace_until"] > 0) == (state == "grace")
+    assert result.json()["devices"][0]["nickname"] == "Laptop"
+    assert "locations" in full and "history" in full
+
+
+def test_vpn_sync_avoids_location_and_payment_queries(mobile, db):
+    from sqlalchemy import event
+    from app.models import Device, Server, Transaction
+
+    pair, _ = mobile.login()
+    user = _active_user(db)
+    db.add_all(Server(name=f"Helsinki {i}", country="fi", url="https://panel.invalid") for i in range(30))
+    db.add_all(Device(user_id=user.id, hwid=f"fake-{i}", nickname=f"Device {i}") for i in range(2))
+    db.add_all(Transaction(user_id=user.id, kind="purchase", status="success",
+                           method="gift", amount=0) for _ in range(20))
+    db.commit()
+
+    def collect(headers):
+        statements = []
+
+        def on_query(*args):
+            statements.append(1)
+
+        engine = db.get_bind()
+        event.listen(engine, "before_cursor_execute", on_query)
+        try:
+            result = mobile.client.get(PREFIX + "/me", headers=headers)
+        finally:
+            event.remove(engine, "before_cursor_execute", on_query)
+        assert result.is_success
+        return result, len(statements)
+
+    headers = _bearer(pair)
+    compact = {**headers, "X-Furai-Profile": "vpn"}
+    collect(headers)  # Complete the first app visit and warm the settings cache.
+    collect(compact)
+    full, total = collect(headers)
+    small, filtered = collect(compact)
+    assert len(full.json()["history"]) == 20 and len(full.json()["locations"]) >= 30
+    assert small.json()["devices"] == full.json()["devices"]
+    assert 0 < filtered < total
+    assert len(small.content) < len(full.content) / 2
+    print(f"Mobile profile, SQL {total} -> {filtered}, response bytes {len(full.content)} -> {len(small.content)}")
+
+
+def test_vpn_profile_skips_shop_work_and_does_not_change_other_clients(mobile, db, monkeypatch):
+    from app.routers import app_api, mobile_api
+
+    pair, _ = mobile.login()
+    _active_user(db)
+    headers = {**_bearer(pair), "X-Furai-Profile": "vpn"}
+    assert mobile.client.get(PREFIX + "/me", headers={"X-Furai-Profile": "vpn"}).status_code == 401
+    default = mobile.client.get(PREFIX + "/me", headers={**_bearer(pair), "X-Furai-Profile": "unknown"})
+    assert "locations" in default.json()
+    shop = mobile.client.get("/api/app/me", headers={**tg(7301), "X-Furai-Profile": "vpn"})
+    assert "history" in shop.json() and "sub_url" in shop.json()
+
+    def unused(*args, **kwargs):
+        pytest.fail("Full profile work ran during VPN sync")
+
+    monkeypatch.setattr(mobile_api, "location_cards", unused)
+    monkeypatch.setattr(app_api, "_offer_out", unused)
+    monkeypatch.setattr(app_api, "_review_bonus", unused)
+    monkeypatch.setattr(app_api.access, "removed_devices", unused)
+    assert mobile.client.get(PREFIX + "/me", headers=headers).is_success
+    assert mobile.client.delete(PREFIX + "/sessions", headers=_bearer(pair)).is_success
+    assert mobile.client.get(PREFIX + "/me", headers=headers).status_code == 401
+
+
 @pytest.mark.parametrize("target", ["sub", "devs", "connect", "support", "locs", "diagnostics",
                                     "unknown", "connect&gift=ABCDEFGH", "locs?country=US"])
 def test_native_navigation_only_opens_known_shop_sections(mobile, target):
@@ -573,6 +676,8 @@ def test_account_changes_are_checked_for_every_request(mobile, db, change):
     else:
         db.delete(user)
     db.commit()
+    headers = {**_bearer(pair), "X-Furai-Profile": "vpn"}
+    assert mobile.client.get(PREFIX + "/me", headers=headers).status_code in (401, 403)
     for endpoint in ("/me", "/subscription", "/sessions"):
         assert mobile.client.get(PREFIX + endpoint, headers=_bearer(pair)).status_code in (401, 403)
     assert _refresh(mobile.client, pair).status_code in (401, 403)

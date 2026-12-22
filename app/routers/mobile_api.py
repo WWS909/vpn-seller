@@ -117,10 +117,16 @@ def logout(body: RefreshBody, request: Request, db: Session = Depends(get_db)):
 
 
 @protected.get("/me")
-def me(who: mobile_auth.Principal = Depends(principal), db: Session = Depends(get_db)):
-    result = profile_out(db, who.user)
+def me(who: mobile_auth.Principal = Depends(principal), db: Session = Depends(get_db),
+       x_furai_profile: str = Header(default="")):
+    # This hint only narrows an authenticated response. It cannot select a user,
+    # change access, or provide a subscription. Unknown values preserve the full API.
+    vpn_only = x_furai_profile == "vpn"
+    result = profile_out(db, who.user, vpn_only=vpn_only)
     # Never export the permanent /sub/<token> capability from a revocable session.
     result.pop("sub_url", None)
+    if vpn_only:
+        return result
     result["subscription_path"] = "/api/mobile/subscription"
     result["bot_username"] = notify.cached_username()
     result["furai_android"] = android_links.enabled()

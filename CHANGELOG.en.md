@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- FURAI for Android can request a compact profile during subscription sync. The server skips the map and purchase history for this request. Existing clients keep the full response.
+
 - Background location checks now preserve the map scroll position and button focus. Refreshes keep search suggestions tappable and retain the text selection in the country picker.
 - In Island, compare two to four countries from your plan or favourites. See how many servers passed a recent VPN check and the lowest known load. Open your selection in FURAI 0.9.0 to start a TCP test on Android.
 - The Android account app adds location search, a Verified filter and a Countries tab. Load readings and VPN checks expire on the open screen.

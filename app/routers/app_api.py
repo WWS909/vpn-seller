@@ -187,11 +187,12 @@ def me(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     return profile_out(db, user, tg)
 
 
-def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
+def profile_out(db: Session, user: User, tg: dict | None = None, *, vpn_only: bool = False) -> dict:
     """Same customer state for Telegram and authenticated native sessions.
 
     The caller supplies an already authenticated User, never client identity.
-    Native routes remove the permanent subscription URL from this snapshot.
+    VPN sync uses only the access, plan and device fields. Skip expensive shop
+    data before constructing it, including the permanent subscription URL.
     """
     tg = tg or {}
     from .. import vip
@@ -202,13 +203,6 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
         core.log.exception("vip: could not set the owner's access")
         is_vip = vip.is_vip(user)
     plan = user.plan
-    history = (db.query(Transaction)
-               .filter(Transaction.user_id == user.id, Transaction.status == "success")
-               .order_by(Transaction.id.desc()).limit(20).all())
-    totals = (db.query(Transaction.currency, func.count(Transaction.id), func.sum(case(
-        (Transaction.status == "success", Transaction.amount), else_=0))).filter(
-        Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing")))
-        .group_by(Transaction.currency).order_by(Transaction.currency).all())
     preparing = db.query(Transaction).filter(
         Transaction.user_id == user.id, Transaction.kind == "purchase",
         Transaction.status.in_(("paid", "processing")),
@@ -217,35 +211,17 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
             ((Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"))
         ),
     ).order_by(Transaction.id.desc()).first()
-    latest_purchase = (db.query(func.max(Transaction.id)).filter_by(user_id=user.id, kind="purchase", status="success").scalar() or 0)
-    pending = (db.query(Transaction).filter(Transaction.user_id == user.id, Transaction.kind == "purchase",
-               Transaction.id > latest_purchase, Transaction.status == "pending", Transaction.checkout_url != "").order_by(Transaction.id.desc()).first())
-    if pending and billing.stale_reason(db, pending):
-        pending = None
-    from .. import team
-    is_admin = user.tg_id in env.admin_telegram_ids or team.member(db, user.tg_id) is not None
-    link_rule = core.get(db, "admin_link")
     if not user.app_opened_at:
         user.app_opened_at = now()              # the funnel: the app was opened
         db.commit()
-    return {
+    shared = {
         "tg_id": user.tg_id,
         "username": user.username,
         "first_name": user.first_name,
         "lang": user.lang or core.lang_of(tg.get("language_code")),
         "active": user.is_active,
-        "first_import_at": user.first_import_at or 0,
-        "last_settings_at": user.last_settings_at or 0,
-        "connected_before": bool(user.connected_at),
-        "pending_checkout": {"id": pending.id, "plan_id": pending.plan_id, "devices": pending.devices,
-                             "amount": pending.amount, "currency": pending.currency,
-                             "days": (pending.days or 0) + (pending.bonus_days or 0),
-                             "traffic_gb": pending.traffic_gb or 0, "bypass_gb": pending.bypass_gb or 0,
-                             "method": pending.method, "promo": pending.checkout_promo or ""} if pending else None,
         "has_subscription": user.has_subscription,
         "subscription_preparing": preparing is not None,
-        "preparing_order": _order_out(preparing) if preparing else None,
-        "gift_preparing": bool(preparing and preparing.method == "gift"),
         "blocked": bool(user.is_blocked),
         "traffic_blocked": bool(user.traffic_blocked),
         "expires_at": user.expires_at or 0,
@@ -257,11 +233,44 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
         "plan": plan_out(plan) if plan else None,
         "device_limit": user.device_limit or 0,
         "devices": access.devices(db, user),
-        "removed_devices": access.removed_devices(db, user),
         "traffic_used": user.traffic_used or 0,
         "traffic_limit": user.traffic_limit or 0,
         "bypass_used": user.bypass_used or 0,
         "bypass_limit": user.bypass_limit or 0,
+        "loyalty": loyalty.status(db, user), "personal_plan": loyalty.personal_plan(db, user),
+        "vip": is_vip,
+    }
+    if vpn_only:
+        return shared
+
+    history = (db.query(Transaction)
+               .filter(Transaction.user_id == user.id, Transaction.status == "success")
+               .order_by(Transaction.id.desc()).limit(20).all())
+    totals = (db.query(Transaction.currency, func.count(Transaction.id), func.sum(case(
+        (Transaction.status == "success", Transaction.amount), else_=0))).filter(
+        Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing")))
+        .group_by(Transaction.currency).order_by(Transaction.currency).all())
+    latest_purchase = (db.query(func.max(Transaction.id)).filter_by(user_id=user.id, kind="purchase", status="success").scalar() or 0)
+    pending = (db.query(Transaction).filter(Transaction.user_id == user.id, Transaction.kind == "purchase",
+               Transaction.id > latest_purchase, Transaction.status == "pending", Transaction.checkout_url != "").order_by(Transaction.id.desc()).first())
+    if pending and billing.stale_reason(db, pending):
+        pending = None
+    from .. import team
+    is_admin = user.tg_id in env.admin_telegram_ids or team.member(db, user.tg_id) is not None
+    link_rule = core.get(db, "admin_link")
+    return {
+        **shared,
+        "first_import_at": user.first_import_at or 0,
+        "last_settings_at": user.last_settings_at or 0,
+        "connected_before": bool(user.connected_at),
+        "pending_checkout": {"id": pending.id, "plan_id": pending.plan_id, "devices": pending.devices,
+                             "amount": pending.amount, "currency": pending.currency,
+                             "days": (pending.days or 0) + (pending.bonus_days or 0),
+                             "traffic_gb": pending.traffic_gb or 0, "bypass_gb": pending.bypass_gb or 0,
+                             "method": pending.method, "promo": pending.checkout_promo or ""} if pending else None,
+        "preparing_order": _order_out(preparing) if preparing else None,
+        "gift_preparing": bool(preparing and preparing.method == "gift"),
+        "removed_devices": access.removed_devices(db, user),
         "sub_url": f"{env.public_url}/sub/{user.sub_token}" if user.expires_at else "",
         "trial_available": billing.trial_available(db, user),
         "history": [{"id": t.id, "kind": t.kind, "amount": t.amount, "currency": t.currency,
@@ -273,7 +282,6 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
         "show_admin": link_rule == "all" or (link_rule == "admins" and is_admin),
         "is_admin": is_admin,
         "offer": _offer_out(db, user),
-        "loyalty": loyalty.status(db, user), "personal_plan": loyalty.personal_plan(db, user),
         "location_ids": ([s.id for s in access.locations(db, user, access.servers(db))]
                          if user.pool_code else None),
         "preferred_server": user.preferred_server_id if core.get(db, "balance_new_imports") == "1" else 0,
@@ -282,7 +290,7 @@ def profile_out(db: Session, user: User, tg: dict | None = None) -> dict:
         "trial_gate": channel.gate(db, user, "trial") if billing.trial_available(db, user) else None,
         "start": tg.get("_start", ""),
         "ref_balance": max(0.0, round(float(user.ref_balance or 0), 2)),
-        "vip": is_vip, "vip_style": bool(user.vip_style),
+        "vip_style": bool(user.vip_style),
     }
 
 
