@@ -1300,6 +1300,8 @@ def _apply_server(s: Server, body: ServerBody) -> None:
         # The Telegram-only client must never land on a full-VPN inbound.
         raise PanelError("the Telegram-only inbounds must be other than the customers' inbounds")
     s.sub_url = body.sub_url.strip()
+    if s.kind == "node" and not body.verify_tls and "#" not in s.url:
+        raise PanelError("enable TLS verification or use the pinned vsnode:// line")
     s.verify_tls = body.verify_tls
     s.enabled = body.enabled
     s.sort = body.sort
@@ -1433,11 +1435,23 @@ def delete_server(server_id: int, db: Session = Depends(get_db), admin=A):
         raise HTTPException(404, "server not found")
     if db.query(PoolLocation).filter_by(server_id=s.id).first():
         raise HTTPException(409, "Локация входит в группу / Location belongs to a group")
-    db.delete(s)
-    db.commit()
+    pending = False
+    if s.kind == "node":
+        if not _chain_change.acquire(blocking=False):
+            raise HTTPException(409, "another route change is in progress")
+        try:
+            others = db.query(Server).filter(Server.kind == "node", Server.id != s.id).all()
+            pending = not nodes.cleanup_chain(s, others)
+            db.delete(s)
+            db.commit()
+        finally:
+            _chain_change.release()
+    else:
+        db.delete(s)
+        db.commit()
     drop_session(server_id)
-    core.audit(db, "Server deleted", admin, s.name)
-    return {"ok": True}
+    core.audit(db, "Server deleted", admin, s.name + (" (check exit credentials)" if pending else ""))
+    return {"ok": True, "cleanup_pending": pending}
 
 
 @router.post("/servers/{server_id}/check")
@@ -1446,7 +1460,10 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
     if not s:
         raise HTTPException(404, "server not found")
     try:
-        res = panel_for(s, timeout=12).test()
+        panel = panel_for(s, timeout=12)
+        res = panel.test()
+        if s.kind == "node" and res.get("node"):
+            _learn_node(db, s, panel, res["node"])
         s.last_ok_at, s.last_error = now(), ""
         wanted = set(s.inbounds)
         s.clients_count = res["clients"] if "clients" in res else \
@@ -1487,10 +1504,49 @@ def _keys_changed(server_id: int) -> None:
             access._links_cache.pop(k, None)
 
 
+def _learn_node(db, s, panel, info):
+    """Populate probe targets before the first customer imports a subscription."""
+    from .. import vpncheck
+    from ..models import ProbeResult
+    # The placeholder is never provisioned. learn() extracts endpoint and SNI only.
+    links = panel.entry_links(info, "00000000-0000-0000-0000-000000000000")
+    if not links:
+        s.endpoints, s.vpn_sni = "", ""
+    if not links or vpncheck.learn(s, links):
+        db.query(ProbeResult).filter_by(server_id=s.id).delete()
+        s.vpn_ok_at = s.vpn_down_at = s.vpn_fails = 0
+
+
+def _node_reachability(db: Session, s: Server, info: dict) -> list[dict]:
+    """Current inlet only. A different port, SNI or stale probe is not evidence."""
+    from .. import probe
+    from ..models import ProbeResult
+    from urllib.parse import urlsplit
+    host = urlsplit(s.url).hostname
+    if not host:
+        return []
+    host = f"[{host}]" if ":" in host else host
+    known = dict(item.split("=", 1) for item in (s.vpn_sni or "").split(",") if "=" in item)
+    selected = set(s.inbounds)
+    rows = (db.query(ProbeResult).filter_by(server_id=s.id)
+            .filter(ProbeResult.at > now()-probe.STALE, ProbeResult.at <= now()).all())
+    result = []
+    for ib in info.get("inbounds", []):
+        if not ib.get("enable") or (selected and ib["id"] not in selected):
+            continue
+        endpoint = f"{host}:{ib['port']}"
+        reports = [r for r in rows if r.endpoint == endpoint and endpoint in (s.endpoints or "").split(",")
+                   and known.get(endpoint) and known[endpoint] == ib.get("sni")]
+        ok = [r for r in reports if r.tcp_ok and r.tls_ok]
+        result.append({"network": ib["network"], "port": ib["port"], "total": len(reports),
+                       "ok": len(ok), "at": max((r.at for r in reports), default=0)})
+    return result
+
+
 @router.get("/servers/{server_id}/node")
 def node_info(server_id: int, db: Session = Depends(get_db), _=A):
     s = _node(db, server_id)
-    others = [{"id": o.id, "name": o.name, "country": o.country}
+    others = [{"id": o.id, "name": o.name, "country": o.country, "enabled": o.enabled}
               for o in db.query(Server).filter(Server.kind == "node", Server.id != s.id).all()]
     try:
         info = panel_for(s, timeout=10).info(fresh=True)
@@ -1498,6 +1554,7 @@ def node_info(server_id: int, db: Session = Depends(get_db), _=A):
         return {"ok": False, "error": str(e), "others": others}
     latest = nodes.agent_release()[0]
     return {"ok": True, "info": info, "others": others, "latest": latest,
+            "reachability": _node_reachability(db, s, info),
             "outdated": nodes.older(info.get("agent", ""), latest)}
 
 
@@ -1523,46 +1580,62 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
     if not clean:
         raise HTTPException(400, "nothing to change")
     try:
-        info = panel_for(s, timeout=40).settings(clean)
+        panel = panel_for(s, timeout=40)
+        info = panel.settings(clean)
     except PanelError as e:
         raise HTTPException(400, str(e))
+    if clean.keys() & {"sni", "tcp_port", "xhttp_port", "tcp_enabled", "xhttp_enabled", "new_keys"}:
+        from ..models import ProbeResult
+        db.query(ProbeResult).filter_by(server_id=s.id).delete()
+        _learn_node(db, s, panel, info)
+        s.vpn_ok_at = s.vpn_down_at = s.vpn_fails = 0
+        db.commit()
     _keys_changed(s.id)
     core.audit(db, "Node settings", admin, f"{s.name}: {', '.join(sorted(clean))}")
     return {"ok": True, "info": info}
 
 
 class ChainBody(BaseModel):
-    exit_id: int | None = None          # None = stop being a bridge
+    # Requiring an explicit null keeps an empty or misspelled request from
+    # switching a live bridge to a direct exit.
+    exit_id: int | None = Field(..., gt=0, strict=True)
+    backup_id: int | None = Field(None, gt=0, strict=True)
+
+
+_chain_change = threading.Lock()
 
 
 @router.post("/servers/{server_id}/node/chain")
 def node_chain(server_id: int, body: ChainBody, db: Session = Depends(get_db), admin=A):
-    """Make this node a bridge to another node (the chain through a Russian
-    server for the whitelists), or a plain server again."""
-    s = _node(db, server_id)
-    others = db.query(Server).filter(Server.kind == "node", Server.id != s.id).all()
+    """Same ID twice selects two transports on one machine."""
+    if body.backup_id and not body.exit_id:
+        raise HTTPException(400, "select an exit first")
+    if not _chain_change.acquire(blocking=False):
+        raise HTTPException(409, "another route change is in progress")
     try:
+        s = _node(db, server_id)
+        others = db.query(Server).filter(Server.kind == "node", Server.id != s.id).all()
+        by_id = {o.id: o for o in others}
+        chosen = {k for k in (body.exit_id, body.backup_id) if k is not None}
+        if not chosen.issubset(by_id):
+            raise HTTPException(404, "exit server not found")
         if body.exit_id is None:
-            info = nodes.unlink_chain(s, others)
+            info = nodes.unlink_chain(s, others, timeout=40)
             what = "off"
         else:
-            x = next((o for o in others if o.id == body.exit_id), None)
-            if x is None:
-                raise HTTPException(404, "exit server not found")
-            info = nodes.link_chain(s, x, timeout=40)
-            # The service client of an older chain on another exit is not needed.
-            for o in others:
-                if o.id != x.id:
-                    try:
-                        nodes.NodePanel(o, timeout=8)._call(
-                            "POST", "/api/clients/delete", {"email": f"{nodes.CHAIN_PREFIX}{s.id}"})
-                    except PanelError:
-                        pass
-            what = f"→ {x.name}"
+            x, backup = by_id[body.exit_id], by_id.get(body.backup_id)
+            info = nodes.link_chain(s, x, timeout=40, backup=backup, shop_url=env.public_url)
+            if not nodes.cleanup_chain(s, [o for o in others if o.id not in chosen]):
+                info["cleanup_pending"] = True
+            what = f"→ {x.name}" + (f" / {backup.name}" if backup else "")
+        if info.get("cleanup_pending"):
+            what += " (check old exit credentials)"
+        core.audit(db, "Node chain", admin, f"{s.name} {what}")
+        return {"ok": True, "info": info}
     except PanelError as e:
         raise HTTPException(400, str(e))
-    core.audit(db, "Node chain", admin, f"{s.name} {what}")
-    return {"ok": True, "info": info}
+    finally:
+        _chain_change.release()
 
 
 @router.post("/servers/{server_id}/node/restart")

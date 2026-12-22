@@ -72,6 +72,11 @@ def bypass_left(user: User) -> int:
     return max(0, int(user.bypass_limit or 0) - int(user.bypass_used or 0))
 
 
+def has_bypass(user: User) -> bool:
+    """Use the same entitlement for link delivery and node provisioning."""
+    return int(user.tg_id or 0) in env.admin_telegram_ids or bypass_left(user) > 0
+
+
 def panel_key(server) -> tuple:
     """The panel a server row talks to. Two rows may point at one panel
     (added twice by mistake): it must then be asked once, not twice."""
@@ -526,7 +531,7 @@ def collect_links(db: Session, user: User, info: dict | None = None, tg: int = 0
     `info`, when given, gets how many servers there are and answered.
     tg — the end of the Telegram-only time: the keys of that client instead."""
     rows = tg_servers(db) if tg else locations(db, user, servers(db))
-    if not tg and not bypass_left(user):
+    if not tg and not has_bypass(user):
         rows = [s for s in rows if not s.bypass]      # no gigabytes there: no keys either
     spec = tg_spec(user, tg) if tg else spec_for(db, user)
     mark = "tg" if tg else ""
@@ -913,7 +918,7 @@ def collect_traffic(db: Session) -> dict:
                 b = user.bypass_used or 0
             had = bypass_left(user) > 0
             user.bypass_used = b
-            if had and not bypass_left(user) and user.bypass_limit:
+            if had and not has_bypass(user) and user.bypass_limit:
                 over_bypass.append(user)
         if user.tg_id not in totals:
             continue

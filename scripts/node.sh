@@ -144,13 +144,18 @@ if [ ! -x /usr/local/bin/xray ] || [ ! -f /usr/local/share/xray/geoip.dat ]; the
 fi
 say "Xray: $(/usr/local/bin/xray version | head -1)"
 if [ ! -f /etc/systemd/system/xray.service ] && [ ! -f /lib/systemd/system/xray.service ]; then
+  # A separate group can read the Reality key without sharing it with
+  # unrelated processes running as nobody/nogroup.
+  if ! getent passwd vpn-seller-xray >/dev/null; then
+    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin vpn-seller-xray
+  fi
   cat > /etc/systemd/system/xray.service <<'UNIT'
 [Unit]
 Description=Xray Service
 After=network.target nss-lookup.target
 
 [Service]
-User=nobody
+User=vpn-seller-xray
 CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 AmbientCapabilities=CAP_NET_ADMIN CAP_NET_BIND_SERVICE
 NoNewPrivileges=true

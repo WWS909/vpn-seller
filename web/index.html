@@ -7322,7 +7322,7 @@ function drawHome(){
   // Whitelist-bypass servers: their gigabytes, left and a way to top up.
   if (CFG && CFG.bypass && has){
     const left = Math.max(0, (ME.bypass_limit || 0) - (ME.bypass_used || 0));
-    rows.push(["sheetBypass()", "i-bolt", t("bypassT"), left > 0 ? t("bypassLeft", { x:gb(left) }) : t("bypassNone")]);
+    rows.push(["sheetBypass()", "i-bolt", t("bypassT"), ME.vip ? uiText("Безлимит","Unlimited") : left > 0 ? t("bypassLeft", { x:gb(left) }) : t("bypassNone")]);
   }
   const inv = inviteRow();
   if (inv) rows.push(inv);
@@ -9241,6 +9241,7 @@ function sheetTraffic(){
 function sheetBypass(){
   if (!ME || !ME.has_subscription) return needSub();
   const left = Math.max(0, (ME.bypass_limit || 0) - (ME.bypass_used || 0));
+  if (ME.vip) return openSheet(`<h3>${esc(t("bypassT"))}</h3><p class="lead">${uiText("Владельцу доступен безлимит. Покупать пакеты не нужно.","Owners have unlimited access. No packs are needed.")}</p>`);
   const packs = CFG.bypass_packs || [];
   const rows = packs.map(g => `
     <button class="row" onclick="order({kind:'bypass',gb:${Number(g.gb)}}, '${esc(t("gbPack", { n:g.gb }))}')">
@@ -10255,7 +10256,7 @@ function renderDiagnostics(){
     line("i-dev",t("devices"),full?t("diagFull"):ME.devices.length+" / "+(ME.device_limit||"∞"),full?"unknown":"up",full?"":"devs");
     line("i-down",uiText("Получение настроек","Settings download"),
       seen?t("importAt",{when:fmtTime(seen)}):t("diagNotImported"),seen?"up":"unknown");
-    const nodes=myLocations().filter(n=>!n.bypass || ME.bypass_limit>ME.bypass_used);
+    const nodes=myLocations().filter(n=>!n.bypass || ME.vip || ME.bypass_limit>ME.bypass_used);
     const status=nodes.map(gardenStatus);
     const ok=status.filter(h=>h==="up").length;
     const down=status.filter(h=>h==="down").length,work=status.filter(h=>h==="work").length;

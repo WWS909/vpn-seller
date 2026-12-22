@@ -43,15 +43,25 @@ def main(argv):
         with open(argv[argv.index("-c") + 1]) as f:
             cfg = json.load(f)
         assert any(i["tag"] == "api" for i in cfg["inbounds"])
+        if s.pop("reject_config", False):
+            save(s)
+            print("invalid private key: simulated-secret", file=sys.stderr)
+            return 1
         print("Configuration OK.")
     elif cmd == "restart":
+        if s.get("reject_restarts", 0):
+            s["reject_restarts"] -= 1
+            s["running"] = False
+            save(s)
+            print("restart error: simulated-secret", file=sys.stderr)
+            return 1
         with open(CONF) as f:
             cfg = json.load(f)
         s["users"] = {}
         for ib in cfg["inbounds"]:
             if ib["tag"].startswith("vless"):
                 s["users"][ib["tag"]] = {c["email"]: c["id"] for c in ib["settings"]["clients"]}
-        s["running"] = True
+        s["running"] = not s.pop("die_on_start", False)
         s["restarts"] += 1
         s["stats"] = {}
     elif cmd == "api":

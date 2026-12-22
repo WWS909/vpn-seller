@@ -19,17 +19,21 @@ Only the Python standard library is used: nothing to install with pip.
 
 The paths can be moved with environment variables (used by the tests):
 BN_STATE_DIR, BN_XRAY_BIN, BN_XRAY_CONF, BN_XRAY_ASSETS, BN_RESTART_CMD,
-BN_API_ADDR, BN_POLL.
+BN_API_ADDR, BN_POLL. For a custom supervisor running Xray under a different
+user set BN_XRAY_GROUP to the group that should read its config.
 """
 
 from __future__ import annotations
 
 import base64
 import copy
+import grp
+from functools import lru_cache
 import hashlib
 import hmac
 import json
 import os
+import pwd
 import re
 import secrets
 import shlex
@@ -45,13 +49,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 STATE_DIR = os.environ.get("BN_STATE_DIR", "/etc/vpn-seller-node")
 XRAY_BIN = os.environ.get("BN_XRAY_BIN", "/usr/local/bin/xray")
 XRAY_CONF = os.environ.get("BN_XRAY_CONF", "/usr/local/etc/xray/config.json")
 XRAY_ASSETS = os.environ.get("BN_XRAY_ASSETS", "/usr/local/share/xray")
-RESTART_CMD = os.environ.get("BN_RESTART_CMD", "systemctl restart xray")
+SYSTEMD_RESTART = "systemctl restart xray"
+RESTART_CMD = os.environ.get("BN_RESTART_CMD", SYSTEMD_RESTART)
 API_ADDR = os.environ.get("BN_API_ADDR", "127.0.0.1:10085")
 POLL = float(os.environ.get("BN_POLL", "30"))
 
@@ -95,7 +100,7 @@ def log(*parts) -> None:
 # ---------------------------------------------------------------------------
 #  Files
 # ---------------------------------------------------------------------------
-def write_atomic(path: str, data: str, mode: int = 0o600) -> None:
+def write_atomic(path: str, data: str, mode: int = 0o600, gid: int | None = None) -> None:
     folder = os.path.dirname(path) or "."
     os.makedirs(folder, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=".tmp-")
@@ -103,8 +108,10 @@ def write_atomic(path: str, data: str, mode: int = 0o600) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(data)
             f.flush()
+            if gid is not None:
+                os.fchown(f.fileno(), -1, gid)
+            os.fchmod(f.fileno(), mode)
             os.fsync(f.fileno())
-        os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -123,6 +130,32 @@ def save_state(state: dict) -> None:
     write_atomic(STATE_FILE, json.dumps(state, ensure_ascii=False, indent=1))
 
 
+def config_group() -> int | None:
+    """Keep the private key readable by Xray without giving it write access.
+    Read the service account of the installed unit, including older installs."""
+    group = os.environ.get("BN_XRAY_GROUP", "")
+    try:
+        if not group:
+            if RESTART_CMD != SYSTEMD_RESTART:
+                return None  # custom supervisor, same uid unless explicitly configured
+            out = subprocess.check_output(
+                ["systemctl", "show", "xray.service", "--property=User,Group,DynamicUser", "--all"],
+                stderr=subprocess.DEVNULL, text=True, timeout=5)
+            unit = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+            if unit.get("DynamicUser") == "yes":
+                raise AgentError("set BN_XRAY_GROUP to a static group for Xray")
+            user = unit["User"] or "root"
+            account = pwd.getpwuid(int(user)) if user.isdigit() else pwd.getpwnam(user)
+            if account.pw_uid == os.geteuid():
+                return None
+            group = unit["Group"]
+            if not group:
+                return account.pw_gid
+        return grp.getgrgid(int(group)).gr_gid if group.isdigit() else grp.getgrnam(group).gr_gid
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, OverflowError) as e:
+        raise AgentError("cannot determine Xray group, check xray.service or BN_XRAY_GROUP") from e
+
+
 # ---------------------------------------------------------------------------
 #  Xray command line
 # ---------------------------------------------------------------------------
@@ -133,8 +166,8 @@ def xray(*args, timeout: float = 10, input_text: str | None = None) -> str:
     except (OSError, subprocess.TimeoutExpired) as e:
         raise AgentError(f"xray {args[0] if args else ''}: {e.__class__.__name__}") from e
     if r.returncode != 0:
-        msg = (r.stderr or r.stdout or "").strip().splitlines()
-        raise AgentError(f"xray {' '.join(args[:2])}: {(msg[-1] if msg else 'failed')[:200]}")
+        # Configuration errors can contain private keys or customer credentials.
+        raise AgentError(f"xray {' '.join(args[:2])} failed (exit {r.returncode})")
     return r.stdout
 
 
@@ -163,7 +196,21 @@ def restart_xray() -> None:
     except (OSError, subprocess.TimeoutExpired) as e:
         raise AgentError(f"restart failed: {e.__class__.__name__}") from e
     if r.returncode != 0:
-        raise AgentError("restart failed: " + (r.stderr or r.stdout or "").strip()[-200:])
+        raise AgentError(f"restart failed (exit {r.returncode})")
+
+
+def verify_xray() -> None:
+    """systemctl restart can succeed even if binding a port then fails."""
+    end = time.monotonic() + 4
+    while True:
+        try:
+            # Do not reset counters in this read-only readiness check.
+            xray("api", "statsquery", f"--server={API_ADDR}", "-pattern", "node-ready", timeout=2)
+            return
+        except AgentError:
+            if time.monotonic() >= end:
+                raise AgentError("Xray stats API unavailable after restart") from None
+            time.sleep(.25)
 
 
 def has_geo() -> bool:
@@ -305,7 +352,8 @@ def build_config(state: dict, users: dict | None = None) -> dict:
         rules.append({"type": "field", "ip": PRIVATE_CIDRS, "outboundTag": "block"})
     if opts.get("block_torrent"):
         rules.append({"type": "field", "protocol": ["bittorrent"], "outboundTag": "block"})
-    if chain and opts.get("ru_direct"):
+    dual = bool(chain and chain.get("backup"))
+    if chain and not dual and opts.get("ru_direct"):
         # Russian sites straight from the bridge: faster, and they do not
         # see a foreign address.
         rules.append({"type": "field", "domain": ["regexp:\\.ru$", "regexp:\\.su$",
@@ -313,7 +361,7 @@ def build_config(state: dict, users: dict | None = None) -> dict:
         if has_geo():
             rules.append({"type": "field", "ip": ["geoip:ru"], "outboundTag": "direct"})
 
-    return {
+    config = {
         "log": {"loglevel": "warning", "access": "none"},
         "api": {"tag": "api", "services": ["HandlerService", "StatsService", "LoggerService"]},
         "stats": {},
@@ -329,9 +377,34 @@ def build_config(state: dict, users: dict | None = None) -> dict:
         "outbounds": outbounds,
         "routing": {"domainStrategy": "IPIfNonMatch", "rules": rules},
     }
+    if dual:
+        # Keep a secure default even before the first observation or if the
+        # shop cannot be reached. A dual route has no freedom outbound.
+        config["outbounds"] = [outbounds[0], chain_outbound(chain["backup"], "chain-backup"), block]
+        # No local-system fallback for lookups made by Xray's routing rules.
+        # Literal resolver addresses avoid a DNS bootstrap loop.
+        config["dns"]["servers"] = ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"]
+        config["api"]["services"].append("RoutingService")
+        config["observatory"] = {"subjectSelector": ["chain"], "probeUrl": chain["probe_url"],
+                                 "probeInterval": "30s", "enableConcurrency": True}
+        config["routing"]["balancers"] = [{"tag": "chain-auto", "selector": ["chain"],
+                                           "strategy": {"type": "leastPing"}, "fallbackTag": "chain"}]
+        # With a catch-all IPIfNonMatch would never reach IP-based filters on
+        # hostnames. Resolve before evaluating them when that filter is on.
+        if opts.get("block_private", True):
+            config["routing"]["domainStrategy"] = "IPOnDemand"
+        rules.append({"type": "field", "network": "tcp,udp", "balancerTag": "chain-auto"})
+    return config
 
 
-def chain_outbound(c: dict) -> dict:
+@lru_cache(maxsize=2)
+def legacy_vless(binary_mtime: int) -> bool:
+    # Old installations are not upgraded when only the agent is updated.
+    match = re.match(r"(\d+)\.(\d+)", xray_version())
+    return bool(match and tuple(map(int, match.groups())) < (25, 10))
+
+
+def chain_outbound(c: dict, tag: str = "chain") -> dict:
     net = "xhttp" if c.get("network") == "xhttp" else "raw"
     user = {"id": c["uuid"], "encryption": "none", "level": 0}
     if net == "raw":
@@ -342,10 +415,12 @@ def chain_outbound(c: dict) -> dict:
                                   "spiderX": "/"}}
     if net == "xhttp":
         stream["xhttpSettings"] = {"path": c.get("path") or "/", "mode": c.get("mode") or "auto"}
-    return {"tag": "chain", "protocol": "vless",
-            "settings": {"vnext": [{"address": c["address"], "port": int(c["port"]), "users": [user]}]},
-            "streamSettings": stream,
-            "mux": {"enabled": False}}
+    endpoint = {"address": c["address"], "port": int(c["port"])}
+    settings = {**endpoint, **user}
+    if os.path.isfile(XRAY_BIN) and legacy_vless(os.stat(XRAY_BIN).st_mtime_ns):
+        settings = {"vnext": [{**endpoint, "users": [user]}]}
+    return {"tag": tag, "protocol": "vless", "settings": settings,
+            "streamSettings": stream}
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +429,7 @@ def chain_outbound(c: dict) -> dict:
 class Node:
     def __init__(self, state: dict):
         self.state = state
+        self.config_gid = config_group()
         self.lock = threading.RLock()
         self.live: dict[tuple[str, str], str] = {}     # what Xray has right now
         self.online: set[str] = set()
@@ -364,20 +440,65 @@ class Node:
         self.restarts = 0               # Xray restarted by the watchdog
 
     # ---------------------------------------------------------- apply
+    def _write_xray(self, path: str, data: str) -> None:
+        write_atomic(path, data, mode=0o600 if self.config_gid is None else 0o640,
+                     gid=self.config_gid)
+
     def write_config(self) -> dict:
         users = desired_users(self.state)
         cfg = build_config(self.state, users)
-        write_atomic(XRAY_CONF, json.dumps(cfg, indent=1), mode=0o644)
+        self._write_xray(XRAY_CONF, json.dumps(cfg, indent=1))
         return users
 
-    def apply_full(self) -> None:
-        """Rewrite the config and restart Xray. Counters live in Xray's
-        memory, so they are collected first."""
-        self.poll(enforce=False)
-        users = self.write_config()
-        restart_xray()
-        self.live = dict(users)
-        save_state(self.state)
+    def apply_full(self, candidate: dict | None = None, *, initial: bool = False) -> None:
+        """Only commit new settings once Xray accepts them and comes back up.
+        Call with the node lock held or before starting the HTTP server."""
+        if not initial:
+            # Collect into the *old* state. poll() may persist the counters even
+            # if the subsequent change is rejected. Enforce newly expired quotas.
+            self.poll()
+        if candidate is None:
+            candidate = self.state
+        candidate["traffic"] = self.state["traffic"]
+        users = desired_users(candidate)
+        data = json.dumps(build_config(candidate, users), indent=1)
+        folder = os.path.dirname(XRAY_CONF) or "."
+        os.makedirs(folder, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder, prefix=".node-") as work:
+            staged = os.path.join(work, "candidate.json")
+            backup = os.path.join(work, "previous")
+            self._write_xray(staged, data)
+            try:
+                xray("run", "-test", "-c", staged, timeout=20)
+            except AgentError:
+                raise AgentError("Xray config check failed, current config unchanged") from None
+            # A hard link permits rollback even when saving the state runs out
+            # of disk space. Both renames stay on the config's filesystem.
+            if os.path.lexists(XRAY_CONF):
+                os.link(XRAY_CONF, backup, follow_symlinks=False)
+            os.replace(staged, XRAY_CONF)
+            try:
+                restart_xray()
+                # With a custom supervisor, first init may just prepare config.
+                if not initial or RESTART_CMD == SYSTEMD_RESTART:
+                    verify_xray()
+                save_state(candidate)
+            except (AgentError, OSError) as exc:
+                try:
+                    if os.path.lexists(backup):
+                        os.replace(backup, XRAY_CONF)
+                        restart_xray()
+                        if not initial or RESTART_CMD == SYSTEMD_RESTART:
+                            verify_xray()
+                    else:
+                        os.unlink(XRAY_CONF)
+                except (AgentError, OSError):
+                    self.last_error = "Xray rollback failed, check the service and config"
+                    raise AgentError(self.last_error) from None
+                reason = str(exc) if isinstance(exc, AgentError) else "cannot save node state"
+                raise AgentError(f"{reason}, config change rolled back") from None
+            self.state = candidate
+            self.live = users
 
     def apply_users(self) -> None:
         """Bring Xray's users to the state without a restart (nobody else is
@@ -490,8 +611,9 @@ class Node:
         r = s["reality"]
         inbounds = []
         counts = {t: 0 for t in TAGS}
-        for (tag, _e) in desired_users(s):
-            counts[tag] += 1
+        for (tag, email) in desired_users(s):
+            if not email.startswith("chain-"):
+                counts[tag] += 1
         for key, tag in (("tcp", TAG_TCP), ("xhttp", TAG_XHTTP)):
             ib = s["inbounds"][key]
             row = {"id": tag, "remark": "VLESS Reality " + ("TCP" if key == "tcp" else "XHTTP"),
@@ -505,15 +627,19 @@ class Node:
                 row["mode"] = ib.get("mode") or "auto"
             inbounds.append(row)
         chain = s.get("chain")
+        public = route_info(chain) if chain else None
+        if chain and chain.get("backup"):
+            public.update(backup=route_info(chain["backup"]), selected=selected_route())
         return {
+            "dual_route": True, "config_rollback": True,
             "agent": VERSION, "xray": xray_version(), "host": s.get("host", ""),
             "role": "bridge" if chain else "exit",
             "inbounds": inbounds,
-            "chain": ({k: chain[k] for k in ("address", "port", "network", "sni")} if chain else None),
+            "chain": public,
             "options": dict(s["options"]),
-            "clients": len(s["clients"]),
-            "active": len({e for (_t, e) in desired_users(s)}),
-            "online": len(self.online),
+            "clients": sum(not e.startswith("chain-") for e in s["clients"]),
+            "active": len({e for (_t, e) in desired_users(s) if not e.startswith("chain-")}),
+            "online": sum(not e.startswith("chain-") for e in self.online),
             "uptime": int(time.time() - self.started),
             "last_poll": int(self.last_poll), "last_error": self.last_error,
             "geo": has_geo(),
@@ -539,6 +665,8 @@ class Node:
             "comment": str(body.get("comment") or "")[:120],
         }
         with self.lock:
+            if email.startswith("chain-") and self.state.get("chain"):
+                raise AgentError("a bridge cannot be an exit")
             self.state["clients"][email] = c
             self.apply_users()
             return {"email": email, "active": is_active(self.state, email)}
@@ -617,40 +745,87 @@ class Node:
                 if host and not HOST_RE.match(host):
                     raise AgentError("bad host")
                 s["host"] = host
-            self.state = s
-            self.apply_full()
+            self.apply_full(s)
             return self.info()
 
     def set_chain(self, body: dict) -> dict:
-        """Make this server a bridge to an exit server, or (empty body /
-        off) a plain exit again."""
+        """Only an explicit off=true can turn a bridge into a plain exit."""
         with self.lock:
             s = copy.deepcopy(self.state)
-            if not body or body.get("off"):
+            if body.get("off") is True:
                 s["chain"] = None
+            elif not body or "off" in body:
+                raise AgentError("specify an exit or explicitly turn the chain off")
             else:
-                c = {
-                    "address": str(body.get("address") or "").strip(),
-                    "port": int(body.get("port") or 0),
-                    "uuid": str(uuidlib.UUID(str(body.get("uuid") or ""))),
-                    "public": str(body.get("public") or ""),
-                    "short_id": str(body.get("short_id") or ""),
-                    "sni": str(body.get("sni") or "").strip(),
-                    "fp": str(body.get("fp") or "chrome"),
-                    "network": "xhttp" if body.get("network") == "xhttp" else "tcp",
-                    "path": str(body.get("path") or "/"),
-                    "mode": str(body.get("mode") or "auto"),
-                }
-                if not HOST_RE.match(c["address"]) or not 1 <= c["port"] <= 65535:
-                    raise AgentError("bad exit address")
-                if not KEY_RE.match(c["public"]) or not SID_RE.match(c["short_id"]):
-                    raise AgentError("bad exit Reality key")
-                if not c["sni"] or c["fp"] not in FINGERPRINTS or not PATH_RE.match(c["path"]):
-                    raise AgentError("bad exit settings")
+                if any(e.startswith("chain-") for e in s["clients"]):
+                    raise AgentError("this node is already used as an exit")
+                c = exit_settings(body)
+                if body.get("backup") is not None:
+                    other = exit_settings(body["backup"])
+                    if (c["address"], c["port"]) == (other["address"], other["port"]):
+                        raise AgentError("the two routes must have distinct endpoints")
+                    url = str(body.get("probe_url") or "")
+                    parts = urlsplit(url)
+                    if (parts.scheme != "https" or not parts.hostname or parts.username is not None
+                            or parts.password is not None or parts.query or parts.fragment
+                            or parts.path != "/health" or parts.port == 0 or len(url) > 512
+                            or not HOST_RE.fullmatch(parts.hostname) or any(ch.isspace() for ch in url)):
+                        raise AgentError("expected the shop HTTPS health URL")
+                    c.update(backup=other, probe_url=url)
                 s["chain"] = c
-            self.state = s
-            self.apply_full()
+            if s["chain"] == self.state.get("chain"):
+                return self.info()
+            self.apply_full(s)
             return self.info()
+
+
+def exit_settings(body: dict) -> dict:
+    if not isinstance(body, dict):
+        raise AgentError("bad exit settings")
+    route = {
+        "address": str(body.get("address") or "").strip().lower(),
+        "port": int(body.get("port") or 0),
+        "uuid": str(uuidlib.UUID(str(body.get("uuid") or ""))),
+        "public": str(body.get("public") or ""),
+        "short_id": str(body.get("short_id") or ""),
+        "sni": str(body.get("sni") or "").strip(),
+        "fp": str(body.get("fp") or "chrome"),
+        "network": str(body.get("network") or "tcp"),
+        "path": str(body.get("path") or "/"),
+        "mode": str(body.get("mode") or "auto"),
+    }
+    if "server_id" in body:
+        route["server_id"] = int(body["server_id"])
+        if route["server_id"] <= 0:
+            raise AgentError("bad server ID")
+    if not HOST_RE.fullmatch(route["address"]) or not 1 <= route["port"] <= 65535:
+        raise AgentError("bad exit address")
+    if (not KEY_RE.fullmatch(route["public"]) or not SID_RE.fullmatch(route["short_id"])
+            or len(route["short_id"]) % 2):
+        raise AgentError("bad exit Reality key")
+    if (not HOST_RE.fullmatch(route["sni"]) or route["fp"] not in FINGERPRINTS
+            or not PATH_RE.fullmatch(route["path"]) or route["network"] not in ("tcp", "xhttp")
+            or route["mode"] not in ("auto", "packet-up", "stream-up", "stream-one")):
+        raise AgentError("bad exit settings")
+    return route
+
+
+def route_info(route: dict) -> dict:
+    return {k: route[k] for k in ("server_id", "address", "port", "network", "sni") if k in route}
+
+
+def selected_route() -> str:
+    """Expose just the last observed choice. An empty result is not proof of outage."""
+    try:
+        out = xray("api", "bi", f"--server={API_ADDR}", "chain-auto", timeout=3)
+    except AgentError:
+        return "unknown"
+    choice = out.partition("Selects:")[2].split()
+    if "chain-backup" in choice:
+        return "backup"
+    if "chain" in choice:
+        return "primary"
+    return "unobserved" if "Selects:" in out else "unknown"
 
 
 def system_stats() -> dict:
@@ -875,7 +1050,12 @@ def serve() -> None:
     # Xray starts from the config on disk: what it has is what the file says.
     try:
         with open(XRAY_CONF, encoding="utf-8") as f:
-            cfg = json.load(f)
+            raw = f.read()
+            cfg = json.loads(raw)
+            public = os.fstat(f.fileno()).st_mode & 0o007
+        if public:
+            # An agent update also protects configs left by previous releases.
+            NODE._write_xray(XRAY_CONF, raw)
         live = {}
         for ib in cfg.get("inbounds") or []:
             if ib.get("tag") in TAGS:
@@ -920,13 +1100,15 @@ def cmd_init(args: list[str]) -> None:
     opts = dict(zip(args[::2], args[1::2]))
     host = opts.get("--host", "")
     sni = opts.get("--sni", DEFAULT_SNI)
-    if os.path.exists(STATE_FILE):
-        state = load_state()
+    initial = not os.path.exists(STATE_FILE)
+    if not initial:
+        current = load_state()
+        state = copy.deepcopy(current)
         if host:
             state["host"] = host
         log("state exists, keeping keys and customers")
     else:
-        state = new_state(host, sni)
+        current = state = new_state(host, sni)
         log("new state created")
     if "--listen" in opts:
         state["listen"] = opts["--listen"]
@@ -934,15 +1116,10 @@ def cmd_init(args: list[str]) -> None:
         state["inbounds"]["tcp"]["port"] = int(opts["--tcp-port"])
     if "--xhttp-port" in opts:
         state["inbounds"]["xhttp"]["port"] = int(opts["--xhttp-port"])
-    save_state(state)
-    node = Node(state)
-    users = node.write_config()
-    node.live = dict(users)
     try:
-        xray("run", "-test", "-c", XRAY_CONF, timeout=20)
+        Node(current).apply_full(state, initial=initial)
     except AgentError as e:
-        raise SystemExit(f"Xray rejected the config: {e}")
-    restart_xray()
+        raise SystemExit(str(e)) from None
 
 
 def main(argv: list[str]) -> None:

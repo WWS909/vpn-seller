@@ -295,10 +295,10 @@ def test_chain_bridge_to_exit(agents):
     assert chain["streamSettings"]["network"] == "xhttp"
     assert chain["streamSettings"]["realitySettings"]["publicKey"] == xh["pbk"]
     assert chain["streamSettings"]["xhttpSettings"]["path"] == xh["path"]
-    user = chain["settings"]["vnext"][0]
+    user = chain["settings"]
     assert user["port"] == xh["port"]
     # the exit lets the bridge in with the key the bridge was given
-    assert b.xray()["users"]["vless-xhttp"]["chain-7101"] == user["users"][0]["id"]
+    assert b.xray()["users"]["vless-xhttp"]["chain-7101"] == user["id"]
     # Russian sites go straight from the bridge
     assert any(r.get("outboundTag") == "direct" and "regexp:\\.ru$" in r.get("domain", [])
                for r in cfg["routing"]["rules"])

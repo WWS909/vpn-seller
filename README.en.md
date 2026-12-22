@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.2.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.3.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -269,6 +269,8 @@ Enter credentials in the payment settings, the `vpn-seller` menu or `.env`. Conf
 [Calculation rules and exclusions](docs/guide.en.md#customer-and-server-controls)
 
 ## Servers and network
+
+**[Bridge routes](docs/node.md#маршруты-моста).** Start with a single VPS. A bridge can compare TCP Vision and XHTTP on the same exit or use two independent exits. New connections take the faster measured path. An unlimited plan works on bridges without separate data packs.
 
 <p align="center">
 <a href="docs/gallery/network-en.png"><img src="docs/gallery/network-en.png" alt="Data usage and top customers"></a>

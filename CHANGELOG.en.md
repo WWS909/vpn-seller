@@ -1,6 +1,10 @@
 # Release notes
 
-## Unreleased
+## 1.3.0 — 2026-12-23
+
+- VPN Seller Node can compare two REALITY routes to one or two exits. New connections use the route with lower measured latency.
+- Bridge settings now support current Xray, validate the config before a restart and roll back failed changes.
+- The node panel shows recent entry probes, plan metering and an estimate of concurrent streams. Owner subscriptions include eligible metered locations.
 
 - FURAI for Android can request a compact profile during subscription sync. The server skips the map and purchase history for this request. Existing clients keep the full response.
 

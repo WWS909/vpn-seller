@@ -135,7 +135,7 @@ def me(who: mobile_auth.Principal = Depends(principal), db: Session = Depends(ge
     ids = result["location_ids"]
     visible = set(ids) if ids is not None else None
     rows = [s for s in access.servers(db) if (visible is None or s.id in visible)
-            and (not s.bypass or access.bypass_left(who.user))]
+            and (not s.bypass or access.has_bypass(who.user))]
     result["locations"] = location_cards(db, rows)
     result["server_time"] = now()
     result["current_device_id"] = db.query(Device.id).filter_by(

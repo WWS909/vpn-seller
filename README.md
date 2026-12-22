@@ -16,7 +16,7 @@
 
 <div align="center">
 
-[Версия 1.2.0](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
+[Версия 1.3.0](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
 
 </div>
 
@@ -271,6 +271,8 @@ VPN Seller поддерживает вход FURAI Android через подтв
 [Правила расчёта и исключения](docs/guide.md#работа-с-клиентами-и-серверами)
 
 ## Серверы и сеть
+
+**[Маршруты моста](docs/node.md#маршруты-моста).** Начните с одной VPS. Если нужен мост, можно использовать два транспорта на одном выходе или два независимых выхода. Xray выбирает маршрут по задержке. Для безлимита оставьте пакеты узла выключенными и установите 0 ГБ основного трафика в тарифе.
 
 <p align="center">
 <a href="docs/gallery/network-ru.png"><img src="docs/gallery/network-ru.png" alt="Расход трафика и самые активные клиенты"></a>

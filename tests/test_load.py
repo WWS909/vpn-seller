@@ -135,7 +135,7 @@ def _xray_client(link: str, socks_port: int) -> dict:
             "inbounds": [{"listen": "127.0.0.1", "port": socks_port, "protocol": "socks",
                           "settings": {"udp": False}}],
             "outbounds": [{"protocol": "vless",
-                           "settings": {"vnext": [{"address": u.hostname, "port": u.port, "users": [user]}]},
+                           "settings": {"address": u.hostname, "port": u.port, **user},
                            "streamSettings": {"network": q.get("type", "tcp"),
                                               "security": q.get("security", "none")}}]}
 

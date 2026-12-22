@@ -167,7 +167,7 @@ A review expires in ten minutes. Records with a changed expiry, block state or t
 - **Diagnostics**: the Emergency section of the panel and `/diag` in the bot really check the database, the bot and its webhook, the site's certificate, every panel, the VPN on the servers, payments and stuck orders, background jobs, backups and disk space — and say what to do.
 - **Panel sign-in alerts**: when someone signs in to the panel with the password from a new address, the admins get a Telegram message with the address and the device (Chrome · Windows and so on). Password guessing is reported too — once, at the moment the address is shut.
 - **Automatic backups**: every day a database archive goes to the admins in Telegram; plus a button in the panel and `/backup`.
-- Whitelist-bypass servers for mobile internet: their traffic is sold by the gigabyte (in plans and as packs); without gigabytes the server is not given, when they run out only it goes off.
+- [Bridge routes](node.md) can use the regular plan quota (0 GB means unlimited) or separate packs. With separate packs, customers need a positive balance to use these locations.
 - Payment gateways and their keys are set up right in the admin panel (Payments), no terminal needed; keys in .env work too.
 - Device limit by HWID (Happ, v2RayTun, Incy and other clients sending `X-HWID`), traffic limit with blocking; traffic top-ups are optional (Settings → Traffic top-ups, off at first).
 - A removed device gets no subscription until the customer brings it back; unused bought traffic carries over on renewal.

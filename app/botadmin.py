@@ -393,10 +393,18 @@ def screen_node(db: Session, lang: str, server_id: int) -> tuple[str, list]:
     except PanelError as e:
         return _t(lang, "node_bad", name=E(s.name), e=E(str(e)[:150])), [back]
     others = db.query(Server).filter(Server.kind == "node", Server.id != s.id).all()
-    exit_name = ""
-    if i.get("chain"):
-        host = str(i["chain"].get("address") or "")
-        exit_name = next((o.name for o in others if f"//{host}:" in (o.url or "")), host)
+    def route_name(route):
+        host = str(route.get("address") or "")
+        return next((o.name for o in others if o.id == route.get("server_id")
+                     or (not route.get("server_id") and f"//{host}:" in (o.url or ""))), host)
+    chain = i.get("chain") or {}
+    exit_name = route_name(chain) if chain else ""
+    if chain.get("backup"):
+        parts = []
+        for key, route in (("primary", chain), ("backup", chain["backup"])):
+            mark = "✓ " if chain.get("selected") == key else ""
+            parts.append(f"{mark}{route_name(route)} ({route['network'].upper()})")
+        exit_name = " / ".join(parts)
     latest = nodes.agent_release()[0]
     sysm = i.get("system") or {}
     pct = lambda a, b: f"{round(100 * (a or 0) / b)}%" if b else "—"  # noqa: E731
@@ -415,9 +423,11 @@ def screen_node(db: Session, lang: str, server_id: int) -> tuple[str, list]:
     if nodes.older(i.get("agent", ""), latest):
         rows.append([(_t(lang, "b_nupdate"), f"a:nu:{s.id}")])
     for o in others:
-        if o.name != exit_name:
+        if o.name != exit_name and not chain.get("backup"):
             rows.append([(_t(lang, "b_nchain", name=o.name[:24]), f"a:nc:{s.id}:{o.id}")])
-    if i.get("role") == "bridge":
+    if chain.get("backup"):
+        text += ("\nДва маршрута · управление в панели" if lang == "ru" else "\nTwo routes · manage in the panel")
+    elif i.get("role") == "bridge":
         rows.append([(_t(lang, "b_nchain_off"), f"a:nc:{s.id}:0")])
     rows.append(back)
     return text, rows
@@ -444,8 +454,18 @@ def _node_action(db: Session, lang: str, sender: dict, act: str, parts: list) ->
             note = _t(lang, "node_updated", v=res.get("version", ""))
         elif act == "nc":
             exit_id = int(parts[3]) or None
-            admin_api.node_chain(sid, admin_api.ChainBody(exit_id=exit_id), db=db, admin=actor)
-            note = _t(lang, "node_chain_on" if exit_id else "node_chain_off")
+            from .providers import PanelError, panel_for
+            try:
+                current = panel_for(s, timeout=8).info(fresh=True).get("chain") or {}
+            except PanelError as e:
+                return str(e)[:180], screen_node(db, lang, sid)
+            if current.get("backup"):
+                note = "Откройте маршруты в панели" if lang == "ru" else "Manage routes in the panel"
+            else:
+                result = admin_api.node_chain(sid, admin_api.ChainBody(exit_id=exit_id), db=db, admin=actor)
+                note = _t(lang, "node_chain_on" if exit_id else "node_chain_off")
+                if result["info"].get("cleanup_pending"):
+                    note += " · Проверьте прежние выходы" if lang == "ru" else " · Check old exits"
         else:
             note = ""
     except HTTPException as e:

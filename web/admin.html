@@ -574,6 +574,20 @@ a.alert{color:var(--txt);text-decoration:none}a.alert:hover{border-color:var(--a
 .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-46%);width:520px;max-width:calc(100vw - 32px);
   max-height:90vh;overflow-y:auto;background:var(--surface);border:1px solid var(--brd2);border-radius:15px;padding:21px;
   z-index:101;opacity:0;pointer-events:none;transition:.2s}
+.node-route{border:1px solid var(--brd2);border-radius:12px;padding:14px;margin:12px 0 18px;overflow-wrap:anywhere}
+.node-route h4{margin:0 0 8px;font-size:15px}
+.node-route .hint{color:var(--muted);font-size:12px}
+.node-route .field{min-width:0;margin:10px 0}
+.node-choice,.node-billing{font-size:12px;line-height:1.55;border-radius:8px;padding:8px 10px}
+.node-choice{background:var(--accent-weak);color:var(--accent)}
+.node-choice strong{margin-right:5px}
+.node-billing{background:var(--surface2);color:var(--muted)}
+.node-route .mf{margin-top:12px}
+.node-checks{margin-top:12px;border-top:1px solid var(--brd);padding-top:12px;font-size:12px}
+.node-checks summary{cursor:pointer;font-weight:600}
+.node-checks output{font-weight:600;color:var(--accent)}
+.node-checks .mini-stat div{padding:9px;min-width:0}
+.node-checks .mini-stat b{font-size:13px}
 .modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .mh{display:flex;align-items:center;margin-bottom:15px}.mh h3{margin:0;font-size:16px}
 .mh .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
@@ -1749,14 +1763,14 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   nodeInstallAfter:"2. В конце будет строка vsnode://… — вставьте её в поле ниже и нажмите «Проверить». Это ключ от сервера: не пересылайте её никому.",
   inboundsHintNode:"Пусто — клиенты получают оба входа (XHTTP и TCP). Нажмите «Проверить», чтобы выбрать.",
   nodeRoleBridge:"Мост → {n}", nodeRoleExit:"Выходной сервер", nodeStats:"Xray {x} · агент {a} · онлайн {o} · активных {c}",
-  nodeLookT:"Как сервер выглядит снаружи", nodeSniHint:"Чужой сайт, под который маскируется сервер. Для моста в России — сайт из белого списка (ya.ru, vk.com…).",
-  nodeXhttpHint:"Рекомендуется: TCP-Reality массово режут с 2026 года, XHTTP проходит лучше.", nodeTcpHint:"Классика, быстрее всего там, где не режут.",
+  nodeLookT:"Как сервер выглядит снаружи", nodeSniHint:"Имя должно соответствовать TLS-цели REALITY. Замена SNI не гарантирует доступ через мобильную сеть.",
+  nodeXhttpHint:"Дополнительный транспорт REALITY с отдельным портом и путём.", nodeTcpHint:"TCP с потоком Vision. Можно оставить оба варианта в одной подписке.",
   nodePort:"Порт", nodePath:"Путь XHTTP", nodeTorrent:"Блокировать торренты", nodeRuDirect:"Российские сайты напрямую",
   nodeRuDirectHint:"Только для моста: .ru, .рф и российские IP идут с моста сразу, не через выход.",
-  nodeKeysWarn:"После сохранения меняются ключи всех клиентов этого сервера. По подписке они обновятся сами, вручную скопированные ключи перестанут работать.",
+  nodeKeysWarn:"Сохранение настроек перезапустит Xray. Если изменили входы или ключи, обновите подписки клиентов.",
   nodeNewKeys:"Новые ключи", nodeNewKeysQ:"Сменить ключи Reality? Все клиенты получат новые ключи через подписку.", nodeNothing:"Ничего не изменилось",
   nodeRestart:"Перезапустить", nodeRestartQ:"Перезапустить Xray? Все клиенты переподключатся.", nodeRestarted:"Xray перезапущен",
-  nodeChainT:"Цепочка (обход белых списков)", nodeChainLead:"Сервер в России работает как мост: клиент подключается к нему (его IP в белом списке), а мост отправляет трафик на выходной сервер за границей.",
+  nodeChainT:"Маршруты моста", nodeChainLead:"Клиент подключается к этому узлу. Для сетей с белыми списками сначала проверьте, доступен ли его адрес с телефона.",
   nodeNoChain:"— нет, это обычный выходной сервер —", nodeChainApply:"Применить", nodeChainOn:"Цепочка включена", nodeChainOff:"Цепочка выключена",
   panelUrlRw:"Адрес панели Remnawave", panelUrlHintRw:"Адрес, по которому открывается панель, например https://panel.example.com/",
   apiTokenRw:"API-токен Remnawave", apiTokenHintRw:"Remnawave → API-токены → Создать. Без токена можно указать логин и пароль администратора ниже.",
@@ -1777,7 +1791,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   aboutRu:"О сервисе (RU)", aboutEn:"О сервисе (EN)", welcomeRu:"Ответ на /start (RU)", welcomeEn:"Ответ на /start (EN)",
   welcomeHint:"Пусто — стандартный текст с кнопкой «Открыть».",
   bypassGb:"ГБ обхода белых списков", bypassGbHint:"Входят в тариф, для серверов «обход белых списков». 0 — только докупкой.",
-  bypassSrv:"Обход белых списков", bypassSrvHint:"Сервер для мобильного интернета под «белыми списками»: его трафик клиенты покупают гигабайтами (тариф или пакеты в «Ценах»), без гигабайтов он не выдаётся.",
+  bypassSrv:"Отдельные пакеты ГБ для белых списков", bypassSrvHint:"Выключено — трафик входит в тариф. При лимите тарифа 0 ГБ он безлимитный. Включено — нужен отдельный пакет. После смены режима синхронизируйте клиентов.",
   bypassPacks:"Пакеты ГБ обхода белых списков", bypassPacksHint:"По строке: гигабайты и цена, например «10 150». Пусто — не продаются (только то, что в тарифе).",
   byUsed:"Обход белых списков", bySet:"Задать ГБ обхода", bySetQ:"Сколько ГБ обхода оставить клиенту с этого момента? 0 — отключить.",
   stPrices:"Цены", devicePrice:"Цена доп. устройства в месяц", maxDevices:"Максимум устройств",
@@ -2278,14 +2292,14 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   nodeInstallAfter:"2. At the end it prints a vsnode://… line — paste it below and press Test. It is the key to the server: do not send it to anyone.",
   inboundsHintNode:"Empty — customers get both ways in (XHTTP and TCP). Press Test to pick.",
   nodeRoleBridge:"Bridge → {n}", nodeRoleExit:"Exit server", nodeStats:"Xray {x} · agent {a} · online {o} · active {c}",
-  nodeLookT:"How the server looks from outside", nodeSniHint:"Someone else's site the server poses as. For a bridge in Russia, a whitelisted site (ya.ru, vk.com…).",
-  nodeXhttpHint:"Recommended: TCP Reality is throttled widely since 2026, XHTTP gets through better.", nodeTcpHint:"The classic, fastest where it is not throttled.",
+  nodeLookT:"External settings", nodeSniHint:"Match the REALITY TLS target. Changing SNI cannot guarantee mobile reachability.",
+  nodeXhttpHint:"A second REALITY transport with a separate port and path.", nodeTcpHint:"TCP with Vision. You can offer both in one subscription.",
   nodePort:"Port", nodePath:"XHTTP path", nodeTorrent:"Block torrents", nodeRuDirect:"Russian sites directly",
   nodeRuDirectHint:"Bridge only: .ru, .рф and Russian IPs leave from the bridge itself, not via the exit.",
-  nodeKeysWarn:"Saving changes the keys of every customer on this server. Subscriptions update by themselves; keys copied by hand stop working.",
+  nodeKeysWarn:"Saving settings restarts Xray. Refresh client subscriptions after changing inbounds or keys.",
   nodeNewKeys:"New keys", nodeNewKeysQ:"Change the Reality keys? Every customer gets new keys through the subscription.", nodeNothing:"Nothing changed",
   nodeRestart:"Restart", nodeRestartQ:"Restart Xray? Everyone reconnects.", nodeRestarted:"Xray restarted",
-  nodeChainT:"Chain (whitelist bypass)", nodeChainLead:"A server in Russia works as a bridge: customers connect to it (its IP is whitelisted) and it sends the traffic on to an exit server abroad.",
+  nodeChainT:"Bridge routes", nodeChainLead:"Clients connect to this node. On allowlisted networks, verify its address from the phone first.",
   nodeNoChain:"— none, a plain exit server —", nodeChainApply:"Apply", nodeChainOn:"Chain on", nodeChainOff:"Chain off",
   panelUrlRw:"Remnawave panel address", panelUrlHintRw:"The address the panel opens at, e.g. https://panel.example.com/",
   apiTokenRw:"Remnawave API token", apiTokenHintRw:"Remnawave → API tokens → Create. Without a token, the admin login and password below work too.",
@@ -2306,7 +2320,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   aboutRu:"About (RU)", aboutEn:"About (EN)", welcomeRu:"/start reply (RU)", welcomeEn:"/start reply (EN)",
   welcomeHint:"Empty — the standard text with an “Open” button.",
   bypassGb:"Whitelist-bypass GB", bypassGbHint:"Included in the plan, for the whitelist-bypass servers. 0 — only bought separately.",
-  bypassSrv:"Whitelist bypass", bypassSrvHint:"A server for mobile internet under whitelists: customers buy its traffic by the gigabyte (in a plan or as packs under Prices); without gigabytes it is not given.",
+  bypassSrv:"Separate data packs for allowlisted networks", bypassSrvHint:"Off includes traffic in the plan. A 0 GB plan limit means unlimited. On requires a separate data pack. Sync clients after a change.",
   bypassPacks:"Whitelist-bypass GB packs", bypassPacksHint:"One per line: gigabytes and price, e.g. “10 150”. Empty — not sold (only what plans include).",
   byUsed:"Whitelist bypass", bySet:"Set bypass GB", bySetQ:"How many bypass GB should the customer have from now on? 0 — turn off.",
   stPrices:"Prices", devicePrice:"Extra device price a month", maxDevices:"Max devices",
@@ -4479,6 +4493,84 @@ async function deleteServer(id){
    the chain — a bridge in Russia that sends everything on to an exit. */
 let NODE = null;
 const SNI_HINTS = ["dl.google.com", "www.microsoft.com", "www.apple.com", "www.samsung.com", "ya.ru", "vk.com", "ozon.ru", "max.ru"];
+function nodeRouteId(route, others){
+  if (!route) return "";
+  if (route.server_id) return others.some(o => o.id===route.server_id) ? String(route.server_id) : "?";
+  const matches = others.filter(o => {
+    try { return new URL(SERVERS.find(x=>x.id===o.id).url).hostname.replace(/^\[|\]$/g,"")===route.address; }
+    catch { return false; }
+  });
+  return matches.length===1 ? String(matches[0].id) : "?";
+}
+function nodeRouteTitle(route, others){
+  const found=others.find(o=>o.id===+nodeRouteId(route,others));
+  return (found?.name || route.address) + " · " + String(route.network).toUpperCase();
+}
+function nodeRoutePanel(s,d){
+  const i=d.info, chain=i.chain, other=chain?.backup, list=d.others;
+  const first=nodeRouteId(chain,list), second=nodeRouteId(other,list);
+  const title=route=>esc(nodeRouteTitle(route,list));
+  const unknown=uiText("Выберите узел заново","Reselect the node");
+  const opts=(current,skip="")=>(current==="?" ? `<option value="?" selected disabled>${unknown}</option>` : "")+
+    list.filter(o=>String(o.id)!==skip).map(o=>`<option value="${o.id}" ${String(o.id)===current?"selected":""}>${flag(o.country)} ${esc(o.name)} · #${o.id}${o.enabled===false?uiText(" · выкл."," · off"):""}</option>`).join("");
+  const pick=other && (chain.selected==="primary" ? chain : chain.selected==="backup" ? other : null);
+  const probes=(d.reachability || []).map(r=>`<div><b>${esc(String(r.network).toUpperCase())} · ${Number(r.port)}</b>
+    <span>${!r.total?uiText("Нет свежих данных","No recent data"):r.ok+" / "+r.total+" · "+esc(ago(r.at))}</span></div>`).join("");
+  return `<section class="node-route" aria-labelledby="nodeRouteHeading">
+    <h4 id="nodeRouteHeading">${esc(t("nodeChainT"))}</h4>
+    ${other?`<div class="node-choice"><strong>${pick ? uiText("Выбран","Selected") : uiText("Нет замера","No reading")}</strong>
+       ${pick?title(pick):uiText("Проверьте выходы и /health магазина.","Check both exits and the shop’s /health.")}</div>
+       <div class="hint">${title(chain)} &nbsp; / &nbsp; ${title(other)}</div>`:""}
+    <p class="hint">${esc(t("nodeChainLead"))}</p>
+    <div class="field"><label for="nExit">${uiText("Выходной сервер","Exit server")}</label>
+      <select id="nExit" onchange="nodeRouteChange(true)"><option value="">${esc(t("nodeNoChain"))}</option>${opts(first)}</select></div>
+    ${i.dual_route?`<div id="nSecondRow" class="field" ${chain?"":"hidden"}><label for="nSecond">${uiText("Резервный маршрут","Alternate route")}</label>
+      <select id="nSecond" onchange="nodeRouteChange(false)">
+        <option value="">${uiText("Один маршрут","One route")}</option>
+        <option value="same" ${first && first!=="?" && first===second?"selected":""}>${uiText("Тот же сервер · XHTTP + TCP","Same server · XHTTP + TCP")}</option>
+        ${opts(second,first==="?"?"":first)}
+      </select>
+      <div id="nRouteHint" class="hint" aria-live="polite"></div></div>`:
+      `<p class="hint">${uiText("Обновите агент моста для автоматического выбора между двумя маршрутами.","Update the bridge agent to enable two routes.")}</p>`}
+    <div class="node-billing">${s.bypass?uiText("Учёт по отдельным пакетам ГБ. Без пакета клиент не получит этот узел.","Separate data packs. Users need a pack to get this node."):
+      uiText("Трафик входит в тариф. Лимит тарифа 0 ГБ даёт безлимит.","Traffic follows the plan. A plan limit of 0 GB means unlimited.")}</div>
+    <div class="mf">
+      <button class="btn ghost sm" type="button" onclick="nodeModal(${Number(s.id)})">${ic("i-refresh","xs")}${uiText("Обновить статус","Refresh status")}</button>
+      <button id="nApply" class="btn sm" onclick="nodeChain(this)">${ic("i-check", "xs")}${esc(t("nodeChainApply"))}</button>
+    </div>
+    <details class="node-checks"><summary>${uiText("Доступность входа и расчёт нагрузки","Entry checks and capacity")}</summary>
+      <div class="mini-stat">${probes}</div>
+      <div class="hint">${uiText("Успешные TCP и TLS за 30 минут по вашим точкам проверки. Проверьте подключение с телефона в нужной сети.","Successful TCP and TLS checks from your probes in the last 30 minutes. Test the tunnel on the target mobile network.")}</div>
+      <div class="two" oninput="nodeCapacity()">
+        <div class="field"><label for="nMbps">${uiText("Канал, Мбит/с","Bottleneck, Mbps")}</label><input id="nMbps" type="number" min="1" max="1000000" value="100"></div>
+        <div class="field"><label for="nFlow">${uiText("На поток, Мбит/с","Per stream, Mbps")}</label><input id="nFlow" type="number" min="0.1" max="1000000" step="0.1" value="5"></div>
+      </div>
+      <output id="nBudget" aria-live="polite"></output>
+      <div class="hint">${uiText("Для расчёта возьмите наименьшую измеренную скорость всей цепочки. При двух выходах проверьте каждый по отдельности. Расчёт не меняет лимиты.","Use the slowest measured speed along the route. Measure each exit separately. This estimate does not change any limits.")}</div>
+    </details>
+  </section>`;
+}
+function nodeRouteChange(reset){
+  const first=val("nExit"), second=$("nSecond");
+  if(second){
+    $("nSecondRow").hidden=!first || first==="?";
+    if(reset) second.value="";
+    for(const o of second.options) if(+o.value>0)o.disabled=o.value===first;
+    const hint=second.value==="same" ?
+      uiText("Оба входа должны быть включены. Отказ всей VPS прервёт связь.","Enable both inbounds. A server outage affects both routes.") :
+      second.value ? uiText("Два выхода. Для устойчивости выберите разные сети.","Two exits. Prefer independent networks.") :
+      uiText("Для резерва без второй VPS выберите тот же сервер.","For redundancy without another VPS, select the same server.");
+    $("nRouteHint").textContent=hint+(second.value?uiText(" Xray сравнивает задержку до магазина каждые 30 с. Новые соединения идут через выбранный выход. Прямые исключения отключены."," Xray compares latency to the shop every 30 s. New connections use the selected exit. No direct exceptions."):"");
+  }
+  $("nApply").disabled=first==="?" || second?.value==="?";
+}
+function nodeCapacity(){
+  const mbps=+$("nMbps").value, flow=+$("nFlow").value;
+  const n=Math.floor(mbps*7/(10*flow));
+  $("nBudget").textContent=mbps>0 && flow>0 && $("nMbps").validity.valid && $("nFlow").validity.valid ?
+    uiText("Одновременно до "+n+" потоков при запасе 30%","Up to "+n+" concurrent streams with 30% headroom") : uiText("Проверьте скорости","Check both speeds");
+}
+
 async function nodeModal(id){
   const s = SERVERS.find(x => x.id === id);
   openModal(`${mh(s.name, "VPN Seller Node")}<div class="hint">${esc(t("checking"))}</div>`);
@@ -4488,13 +4580,14 @@ async function nodeModal(id){
     <div class="mf"><button class="btn ghost" onclick="closeAll()">OK</button></div>`); return; }
   NODE = { id, info:d.info };
   const i = d.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp");
-  const exitName = i.chain ? (d.others.find(o => SERVERS.find(x => x.id === o.id && x.url.includes(i.chain.address))) || {}).name || i.chain.address : "";
+  const exitName = i.chain ? nodeRouteTitle(i.chain,d.others) : "";
   const role = i.role === "bridge" ? t("nodeRoleBridge", { n:exitName }) : t("nodeRoleExit");
   openModal(`${mh(s.name, role)}
     <div class="u" style="margin-bottom:6px">${esc(t("nodeStats", { x:i.xray || "?", a:i.agent, o:i.online, c:i.active }))}${i.last_error ? ` · <span style="color:var(--danger)">${esc(i.last_error)}</span>` : ""}</div>
     ${nodeSys(i.system || {})}
     ${d.outdated ? `<div class="rowtg" style="margin:4px 0 10px"><div><div class="rt">${esc(t("nodeUpdT", { v:d.latest }))}</div><div class="rs">${esc(t("nodeUpdHint"))}</div></div>
       <button class="btn sm" onclick="nodeUpdate(this)">${ic("i-sync", "xs")}${esc(t("nodeUpdBtn"))}</button></div>` : ""}
+    ${nodeRoutePanel(s,d)}
     <h4 style="margin:6px 0">${esc(t("nodeLookT"))}</h4>
     <div class="two"><div class="field"><label>SNI</label><input id="nSni" list="nSniList" value="${esc(tcp.sni)}">
         <datalist id="nSniList">${SNI_HINTS.map(h => `<option value="${h}">`).join("")}</datalist>
@@ -4513,11 +4606,16 @@ async function nodeModal(id){
       <button class="btn ghost" onclick="nodeRestart(this)">${ic("i-refresh", "xs")}${esc(t("nodeRestart"))}</button>
       <button class="btn ghost" onclick="nodeSave(this, true)">${ic("i-sync", "xs")}${esc(t("nodeNewKeys"))}</button>
       <button class="btn" onclick="nodeSave(this, false)">${ic("i-check", "xs")}${esc(t("save"))}</button></div>
-    <h4 style="margin:6px 0">${esc(t("nodeChainT"))}</h4>
-    <div class="hint" style="margin-bottom:8px">${esc(t("nodeChainLead"))}</div>
-    <div class="field"><select id="nExit"><option value="">${esc(t("nodeNoChain"))}</option>${d.others.map(o =>
-      `<option value="${o.id}" ${o.name === exitName ? "selected" : ""}>${flag(o.country)} ${esc(o.name)}</option>`).join("")}</select></div>
-    <div class="mf"><button class="btn" onclick="nodeChain(this)">${ic("i-check", "xs")}${esc(t("nodeChainApply"))}</button></div>`);
+    `);
+  nodeRouteChange(false);
+  nodeCapacity();
+  if(i.chain?.backup){
+    $("nRu").disabled=true;
+    $("nRu").classList.remove("on");
+    $("nRu").setAttribute("aria-pressed","false");
+    $("nRu").closest(".rowtg").querySelector(".rs").textContent=uiText("При двух маршрутах все сайты идут через выход.","Both routes send all sites through an exit.");
+  }
+  $("modal").scrollTop=0;
 }
 const gb = v => (v / 1073741824).toFixed(v >= 107374182400 ? 0 : 1);
 function nodeSys(m){
@@ -4543,7 +4641,7 @@ async function nodeSave(btn, newKeys){
   const i = NODE.info, tcp = i.inbounds.find(x => x.id === "vless-tcp"), xh = i.inbounds.find(x => x.id === "vless-xhttp");
   const want = { sni:val("nSni").toLowerCase(), fp:val("nFp"), tcp_enabled:tglv("nTcp"), tcp_port:+val("nTcpPort"),
     xhttp_enabled:tglv("nXh"), xhttp_port:+val("nXhPort"), xhttp_path:val("nXhPath"),
-    block_torrent:tglv("nTor"), ru_direct:tglv("nRu") };
+    block_torrent:tglv("nTor"), ru_direct:i.chain?.backup ? !!i.options.ru_direct : tglv("nRu") };
   const had = { sni:tcp.sni, fp:tcp.fp, tcp_enabled:tcp.enable, tcp_port:tcp.port, xhttp_enabled:xh.enable,
     xhttp_port:xh.port, xhttp_path:xh.path, block_torrent:!!i.options.block_torrent, ru_direct:!!i.options.ru_direct };
   const body = {};
@@ -4555,11 +4653,22 @@ async function nodeSave(btn, newKeys){
   catch (e){ fail(e); } finally { btn.disabled = false; }
 }
 async function nodeChain(btn){
-  const v = val("nExit");
+  const v=val("nExit"), alt=v && val("nSecond"), target=NODE;
+  if(v==="?" || alt==="?")return;
+  const body={exit_id:v ? +v : null, backup_id:alt==="same" ? +v : alt ? +alt : null};
+  const wasDual=target.info.chain?.backup;
+  if (!v && !target.info.chain) { toast(t("nodeNothing")); return; }
+  let msg=uiText("Изменение маршрута перезапустит Xray на мосту. Продолжить?","Changing the route restarts Xray on the bridge. Continue?");
+  if (!v) msg=uiText("Отключить мост? Сервер начнёт выходить в интернет напрямую.","Disable the bridge? This server will connect to the internet directly.");
+  else if(wasDual && !alt && target.info.options.ru_direct) msg=uiText("Оставить один маршрут? Российские сайты снова будут выходить напрямую с моста.","Keep one route? Russian sites will again use the bridge directly.");
+  if(!(await ask(msg)) || target!==NODE) return;
   btn.disabled = true;
-  try { await api(`/servers/${NODE.id}/node/chain`, { method:"POST", body:{ exit_id:v ? +v : null } });
-    toast(v ? t("nodeChainOn") : t("nodeChainOff")); nodeModal(NODE.id); }
-  catch (e){ fail(e); } finally { btn.disabled = false; }
+  try {
+    const r=await api(`/servers/${target.id}/node/chain`, { method:"POST", body });
+    if(r.info?.cleanup_pending)toast(uiText("Проверьте служебные ключи на прежних выходах.","Check service accounts on previous exits."),true);
+    else toast(v ? t("nodeChainOn") : t("nodeChainOff"));
+    if(target===NODE && btn.isConnected && $("modal").classList.contains("show")) nodeModal(target.id);
+  } catch (e){ fail(e); } finally { btn.disabled = false; }
 }
 async function nodeRestart(btn){
   if (!(await ask(t("nodeRestartQ")))) return;
