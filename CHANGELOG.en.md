@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.4.0 — 2026-12-23
+
+- VPN Seller Node now supports an optional VLESS WebSocket entry with TLS on your own domain. The panel prepares a Caddy configuration and Xray listens on loopback.
+- An administrator can issue a separate test key for 10 minutes and 50 MiB, check data usage and revoke it before publishing WSS to subscribers.
+- The monthly cost estimate includes fixed fees, included traffic and overage. Verify availability on the target mobile network with a phone.
+
 ## 1.3.0 — 2026-12-23
 
 - VPN Seller Node can compare two REALITY routes to one or two exits. New connections use the route with lower measured latency.

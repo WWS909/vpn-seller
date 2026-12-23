@@ -408,7 +408,8 @@ def screen_node(db: Session, lang: str, server_id: int) -> tuple[str, list]:
     latest = nodes.agent_release()[0]
     sysm = i.get("system") or {}
     pct = lambda a, b: f"{round(100 * (a or 0) / b)}%" if b else "—"  # noqa: E731
-    ways = ", ".join(f"{'XHTTP' if ib['id'] == 'vless-xhttp' else 'TCP'} :{ib['port']}"
+    labels = {"vless-xhttp": "XHTTP", "vless-ws": "WSS", "vless-tcp": "TCP"}
+    ways = ", ".join(f"{labels.get(ib['id'], '?')} :{ib['port']}"
                      for ib in i.get("inbounds") or [] if ib.get("enable")) or "—"
     text = _t(lang, "node", flag=(flag + " ") if flag else "", name=E(s.name),
               role=_t(lang, "node_bridge", exit=E(exit_name)) if i.get("role") == "bridge" else _t(lang, "node_exit"),
@@ -418,7 +419,7 @@ def screen_node(db: Session, lang: str, server_id: int) -> tuple[str, list]:
               load=f"{sysm.get('load', '—')}/{sysm.get('cpus', '—')}",
               mem=pct(sysm.get("mem_used"), sysm.get("mem_total")),
               disk=pct(sysm.get("disk_used"), sysm.get("disk_total")),
-              ways=ways, sni=E(next((ib.get("sni") for ib in i.get("inbounds") or []), "")))
+              ways=ways, sni=E(next((ib.get("sni") for ib in i.get("inbounds") or [] if ib.get("enable")), "")))
     rows = [[(_t(lang, "b_nrestart"), f"a:nr:{s.id}")]]
     if nodes.older(i.get("agent", ""), latest):
         rows.append([(_t(lang, "b_nupdate"), f"a:nu:{s.id}")])

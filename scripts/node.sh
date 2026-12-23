@@ -21,7 +21,7 @@
 #   --no-tune         do not touch the kernel network settings
 set -euo pipefail
 
-SHOP=""; SNI="dl.google.com"; APORT=""; TCP_PORT=443; XHTTP_PORT=8443; TAKEOVER=0; TUNE=1
+SHOP=""; SNI="dl.google.com"; APORT=""; TCP_PORT=""; XHTTP_PORT=""; TAKEOVER=0; TUNE=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --shop) SHOP="${2%/}"; shift 2 ;;
@@ -66,6 +66,24 @@ say "Пакеты"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq || true
 apt-get install -y -qq curl unzip openssl python3 ca-certificates iproute2 >/dev/null
+
+# Preserve ports on reinstall. The HTTPS proxy may now own port 443.
+TCP_ON=1; XHTTP_ON=1; OLD_TCP=""; OLD_XHTTP=""
+if [ -s "$STATE/state.json" ]; then
+  read -r OLD_TCP OLD_XHTTP TCP_ON XHTTP_ON < <(python3 - "$STATE/state.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    ib = json.load(f)["inbounds"]
+print(int(ib["tcp"]["port"]), int(ib["xhttp"]["port"]),
+      int(bool(ib["tcp"]["enabled"])), int(bool(ib["xhttp"]["enabled"])))
+PY
+  ) || die "Не удалось прочитать порты узла из state.json"
+fi
+TCP_PORT=${TCP_PORT:-${OLD_TCP:-443}}
+XHTTP_PORT=${XHTTP_PORT:-${OLD_XHTTP:-8443}}
+PUBLIC_PORTS=()
+if [ "$TCP_ON" = 1 ]; then PUBLIC_PORTS+=("$TCP_PORT"); fi
+if [ "$XHTTP_ON" = 1 ]; then PUBLIC_PORTS+=("$XHTTP_PORT"); fi
 
 retry() { local n=0; until "$@"; do n=$((n+1)); [ $n -ge 4 ] && return 1; sleep $((n*3)); done; }
 
@@ -209,7 +227,7 @@ IP=$(curl -4 -fsS --connect-timeout 8 https://api.ipify.org 2>/dev/null \
   || curl -4 -fsS --connect-timeout 8 https://ifconfig.me 2>/dev/null \
   || ip -4 route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
 
-for p in "$TCP_PORT" "$XHTTP_PORT"; do
+for p in "${PUBLIC_PORTS[@]}"; do
   if busy "$p" && ! ss -Htlnp "sport = :$p" | grep -q xray; then
     die "порт $p занят другой программой: $(ss -Htlnp "sport = :$p" | head -1). Освободите его или используйте --takeover"
   fi
@@ -242,7 +260,7 @@ systemctl restart vpn-seller-node
 
 # firewall, only if it is already on
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-  ufw allow "$TCP_PORT"/tcp >/dev/null; ufw allow "$XHTTP_PORT"/tcp >/dev/null; ufw allow "$APORT"/tcp >/dev/null
+  for p in "${PUBLIC_PORTS[@]}" "$APORT"; do ufw allow "$p"/tcp >/dev/null; done
 fi
 
 sleep 2

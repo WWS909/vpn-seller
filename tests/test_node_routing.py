@@ -190,11 +190,11 @@ def test_owner_picks_two_transports_on_mobile(network, mobile):
     expect(p.locator(".node-choice")).to_be_visible()
     expect(p.locator("#nSecond")).to_have_value("same")
     expect(p.locator("#nRu")).to_be_disabled()
-    p.locator(".node-checks summary").click()
+    p.locator("section.node-route .node-checks summary").click()
     expect(p.locator("#nBudget")).to_contain_text("14 ")
     p.locator("#nMbps").fill("200")
     expect(p.locator("#nBudget")).to_contain_text("28 ")
     assert p.locator("#modal").evaluate("el=>el.scrollWidth<=el.clientWidth")
     if os.getenv("ROUTE_PREVIEW"):
-        p.locator(".node-route").screenshot(path=os.environ["ROUTE_PREVIEW"])
+        p.locator("section.node-route").screenshot(path=os.environ["ROUTE_PREVIEW"])
     assert not errors

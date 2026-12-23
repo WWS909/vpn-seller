@@ -8,7 +8,7 @@ import json
 import re
 import threading
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, exists, func, or_, update
 from sqlalchemy.orm import Session
@@ -1482,7 +1482,8 @@ def check_server(server_id: int, db: Session = Depends(get_db), _=A):
 
 
 # ---------------------------------------------------------------- VPN Seller Node
-NODE_KEYS = {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
+WS_KEYS = {"ws_mode", "ws_host", "ws_path"}
+NODE_KEYS = WS_KEYS | {"sni", "target", "fp", "new_keys", "tcp_enabled", "tcp_port", "xhttp_enabled",
              "xhttp_port", "xhttp_path", "xhttp_mode", "block_torrent", "ru_direct",
              "block_private", "host"}
 
@@ -1534,7 +1535,8 @@ def _node_reachability(db: Session, s: Server, info: dict) -> list[dict]:
     for ib in info.get("inbounds", []):
         if not ib.get("enable") or (selected and ib["id"] not in selected):
             continue
-        endpoint = f"{host}:{ib['port']}"
+        address = ib.get("host") if ib["id"] == "vless-ws" else host
+        endpoint = f"{address}:{ib['port']}"
         reports = [r for r in rows if r.endpoint == endpoint and endpoint in (s.endpoints or "").split(",")
                    and known.get(endpoint) and known[endpoint] == ib.get("sni")]
         ok = [r for r in reports if r.tcp_ok and r.tls_ok]
@@ -1581,10 +1583,25 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
         raise HTTPException(400, "nothing to change")
     try:
         panel = panel_for(s, timeout=40)
+        changes_ws = bool(clean.keys() & WS_KEYS)
+        if changes_ws or (s.inbounds and clean.keys() & {"tcp_enabled", "xhttp_enabled"}):
+            current = panel.info(fresh=True)
+            if changes_ws and not current.get("ws"):
+                raise PanelError("Сначала обновите агент узла / Update the node agent first")
+            # Do not silently drop all of a server's explicitly selected transports.
+            if s.inbounds and any(ib["enable"] and ib["id"] in s.inbounds for ib in current["inbounds"]):
+                enabled = {ib["id"]: ib["enable"] for ib in current["inbounds"]}
+                for net in ("tcp", "xhttp"):
+                    if net + "_enabled" in clean:
+                        enabled["vless-" + net] = clean[net + "_enabled"]
+                if changes_ws:
+                    enabled["vless-ws"] = clean.get("ws_mode", current["ws"]["mode"]) == "live"
+                if not any(enabled.get(tag) for tag in s.inbounds):
+                    raise PanelError("Проверьте выбор входов сервера / Check server inbound selection")
         info = panel.settings(clean)
     except PanelError as e:
         raise HTTPException(400, str(e))
-    if clean.keys() & {"sni", "tcp_port", "xhttp_port", "tcp_enabled", "xhttp_enabled", "new_keys"}:
+    if clean.keys() & (WS_KEYS | {"sni", "tcp_port", "xhttp_port", "tcp_enabled", "xhttp_enabled", "new_keys"}):
         from ..models import ProbeResult
         db.query(ProbeResult).filter_by(server_id=s.id).delete()
         _learn_node(db, s, panel, info)
@@ -1593,6 +1610,21 @@ def node_settings(server_id: int, body: dict, db: Session = Depends(get_db), adm
     _keys_changed(s.id)
     core.audit(db, "Node settings", admin, f"{s.name}: {', '.join(sorted(clean))}")
     return {"ok": True, "info": info}
+
+
+@router.post("/servers/{server_id}/node/ws-test/{action}")
+def node_ws_test(server_id: int, action: str, response: Response, db: Session = Depends(get_db), admin=A):
+    if action not in ("issue", "status", "revoke"):
+        raise HTTPException(404, "unknown test action")
+    s = _node(db, server_id)
+    try:
+        result = panel_for(s, timeout=20).ws_test(action)
+    except PanelError as e:
+        raise HTTPException(400, str(e))
+    if action != "status":
+        core.audit(db, f"Node WSS test {action}", admin, s.name)
+    response.headers["Cache-Control"] = "no-store"
+    return result
 
 
 class ChainBody(BaseModel):

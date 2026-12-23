@@ -5,7 +5,8 @@ VPN Seller Node — the shop's own VPN server agent (instead of 3x-ui).
 One small program on each VPN server. It owns Xray there: writes its
 config, adds and removes customers live through Xray's API, counts their
 traffic, stops those whose time or gigabytes ran out, and — on a bridge —
-sends everything on to an exit server (the chain for the whitelists).
+forwards traffic to configured exits. An optional WebSocket listener
+accepts local connections from a TLS reverse proxy on the same host.
 
 The shop talks to it over HTTPS with a token. The certificate is the
 agent's own; the shop pins its fingerprint, so no domain is needed.
@@ -49,7 +50,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 STATE_DIR = os.environ.get("BN_STATE_DIR", "/etc/vpn-seller-node")
 XRAY_BIN = os.environ.get("BN_XRAY_BIN", "/usr/local/bin/xray")
@@ -67,10 +68,16 @@ KEY_FILE = os.path.join(STATE_DIR, "key.pem")
 VISION = "xtls-rprx-vision"
 TAG_TCP = "vless-tcp"
 TAG_XHTTP = "vless-xhttp"
-TAGS = (TAG_TCP, TAG_XHTTP)
+TAG_WS = "vless-ws"
+TAGS = (TAG_TCP, TAG_XHTTP, TAG_WS)
+WS_PORT = 10086
+WS_TLS_PORT = 443
+WS_TEST = "ws-test-"
+SERVICE_PREFIXES = ("chain-", WS_TEST)
+WS_TEST_MS = 15 * 60_000
+WS_TEST_BYTES = 100 * 1024**2
 
-# Names Reality may borrow. They answer TLS 1.3 + h2 from most places and,
-# for a bridge in Russia, sit on the operators' whitelists.
+# Default TLS target for the REALITY listeners.
 DEFAULT_SNI = "dl.google.com"
 FINGERPRINTS = ("chrome", "firefox", "safari", "edge", "ios", "android", "random", "randomized")
 
@@ -81,6 +88,8 @@ PRIVATE_CIDRS = ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169
 EMAIL_RE = re.compile(r"^[A-Za-z0-9_.@+\-]{1,96}$")
 HOST_RE = re.compile(r"^[A-Za-z0-9.\-:\[\]]{1,253}$")
 PATH_RE = re.compile(r"^/[A-Za-z0-9_\-/]{0,63}$")
+WS_PATH_RE = re.compile(r"/[A-Za-z0-9_-]{8,64}")
+DNS_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 SID_RE = re.compile(r"^[0-9a-f]{0,16}$")
 KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{43}$")
 
@@ -240,11 +249,45 @@ def new_state(host: str, sni: str, token: str | None = None) -> dict:
             "xhttp": {"enabled": True, "port": 8443, "path": "/" + secrets.token_hex(6),
                       "mode": "auto"},
         },
+        "ws": {"mode": "off", "host": "", "path": ""},
         "options": {"block_torrent": True, "ru_direct": True, "block_private": True},
         "chain": None,
         "clients": {},
         "traffic": {},
     }
+
+
+def ws_options(state: dict, body: dict) -> dict:
+    """Old nodes keep WS off until explicitly configured. Blank paths are
+    generated only once so an unrelated edit never invalidates a link."""
+    old = state.get("ws", {})
+    mode = body.get("ws_mode", old.get("mode", "off"))
+    host = body.get("ws_host", old.get("host", ""))
+    path = body.get("ws_path", old.get("path", ""))
+    if mode not in ("off", "test", "live"):
+        raise AgentError("bad WS mode")
+    if not isinstance(host, str) or not host.isascii() or len(host) > 253:
+        raise AgentError("bad WS host")
+    host = host.lower()
+    if host or mode != "off":
+        labels = host.split(".")
+        if (len(labels) < 2 or not all(DNS_LABEL_RE.fullmatch(label) for label in labels)
+                or not re.fullmatch(r"[a-z]{2,63}|xn--[a-z0-9-]+", labels[-1])):
+            raise AgentError("expected a WS domain name")
+    if path == "":
+        path = old.get("path", "")
+        if not path and mode != "off":
+            path = "/" + secrets.token_urlsafe(18)
+    if not isinstance(path, str) or (path and not WS_PATH_RE.fullmatch(path)):
+        raise AgentError("bad WS path")
+    return {"mode": mode, "host": host, "path": path}
+
+
+def ws_uuid(uid: str, host: str, path: str) -> str:
+    """Bind the credential seen by the TLS proxy to this WS endpoint only."""
+    digest = hmac.new(uuidlib.UUID(uid).bytes, ("vpn-seller/ws/v1/" + host + path).encode("ascii"),
+                      hashlib.sha256).digest()
+    return str(uuidlib.UUID(bytes=digest[:16], version=4))
 
 
 def used(state: dict, email: str) -> int:
@@ -257,11 +300,18 @@ def is_active(state: dict, email: str, at_ms: int | None = None) -> bool:
     if not c or not c.get("enable"):
         return False
     at_ms = now_ms() if at_ms is None else at_ms
+    if email.startswith(WS_TEST) and not bounded_test(c, at_ms):
+        return False
     if c.get("expiry_ms") and int(c["expiry_ms"]) <= at_ms:
         return False
     if c.get("total_bytes") and used(state, email) >= int(c["total_bytes"]):
         return False
     return True
+
+
+def bounded_test(c: dict, at_ms: int) -> bool:
+    return (at_ms < int(c.get("expiry_ms") or 0) <= at_ms + WS_TEST_MS
+            and 0 < int(c.get("total_bytes") or 0) <= WS_TEST_BYTES)
 
 
 def enabled_tags(state: dict) -> list[str]:
@@ -271,24 +321,65 @@ def enabled_tags(state: dict) -> list[str]:
         out.append(TAG_TCP)
     if ib["xhttp"].get("enabled"):
         out.append(TAG_XHTTP)
+    if state.get("ws", {}).get("mode") == "live":
+        out.append(TAG_WS)
     return out
 
 
 def client_tags(state: dict, email: str) -> list[str]:
+    if email.startswith(WS_TEST):
+        return [TAG_WS] if state.get("ws", {}).get("mode") in ("test", "live") else []
     c = state["clients"][email]
     want = [t for t in (c.get("tags") or []) if t in TAGS]
     have = enabled_tags(state)
+    if email.startswith("chain-"):
+        have = [t for t in have if t != TAG_WS]
     return [t for t in have if not want or t in want]
+
+
+def check_inbounds(state: dict, previous: dict) -> None:
+    ib = state["inbounds"]
+    ports = [int(item["port"]) for item in (ib["tcp"], ib["xhttp"]) if item.get("enabled")]
+    ws = state.get("ws", {}).get("mode", "off")
+    if not ports and ws != "live":
+        raise AgentError("at least one way in must stay on")
+    if len(set(ports)) < len(ports):
+        raise AgentError("TCP and XHTTP need different ports")
+    listen = os.environ.get("BN_LISTEN") or state.get("listen") or "0.0.0.0:62050"
+    listeners = ports + [int(addr.rsplit(":", 1)[1]) for addr in (API_ADDR, listen)]
+    if ws != "off" and (WS_PORT in listeners or WS_TLS_PORT in listeners):
+        raise AgentError("WS needs ports 443 and 10086 free, move conflicting listeners first")
+    if len(set(listeners)) < len(listeners):
+        raise AgentError("port conflicts with the agent or Xray API")
+    # A bridge keeps its own copy of the exit route, including the port
+    # and REALITY public key. Its credential cannot move to WS.
+    for email in previous["clients"]:
+        if not email.startswith("chain-") or not is_active(previous, email):
+            continue
+        tags = client_tags(previous, email)
+        if (not ports or state["reality"] != previous["reality"]
+                or any(tag in tags and ib[key] != previous["inbounds"][key]
+                       for key, tag in (("tcp", TAG_TCP), ("xhttp", TAG_XHTTP)))):
+            raise AgentError("a bridge uses this REALITY exit, unlink it before changing the route")
+
+
+def active_entries(state: dict):
+    """Share the same eligibility rules for public counts and Xray users."""
+    at = now_ms()
+    for email in state["clients"]:
+        if is_active(state, email, at):
+            for tag in client_tags(state, email):
+                yield tag, email
 
 
 def desired_users(state: dict) -> dict[tuple[str, str], str]:
     """(tag, email) → uuid for everyone who must be let in right now."""
     out = {}
-    at = now_ms()
-    for email, c in state["clients"].items():
-        if is_active(state, email, at):
-            for tag in client_tags(state, email):
-                out[(tag, email)] = c["uuid"]
+    for tag, email in active_entries(state):
+        uid = state["clients"][email]["uuid"]
+        if tag == TAG_WS:
+            uid = ws_uuid(uid, state["ws"]["host"], state["ws"]["path"])
+        out[(tag, email)] = uid
     return out
 
 
@@ -334,6 +425,19 @@ def build_config(state: dict, users: dict | None = None) -> dict:
                                "xhttpSettings": {"path": ib["xhttp"]["path"],
                                                  "mode": ib["xhttp"].get("mode") or "auto"},
                                "realitySettings": reality_server(state)},
+            "sniffing": sniff,
+        })
+
+    ws = state.get("ws", {})
+    if ws.get("mode") in ("test", "live"):
+        # Only the local TLS reverse proxy should connect here. Use the same
+        # sniffing, routing and user counters as both REALITY transports.
+        inbounds.append({
+            "tag": TAG_WS, "listen": "127.0.0.1", "port": WS_PORT, "protocol": "vless",
+            "settings": {"clients": [user_obj(TAG_WS, e, u) for (t, e), u in sorted(users.items())
+                                     if t == TAG_WS], "decryption": "none"},
+            "streamSettings": {"network": "ws", "security": "none",
+                               "wsSettings": {"host": ws["host"], "path": ws["path"]}},
             "sniffing": sniff,
         })
 
@@ -453,13 +557,19 @@ class Node:
     def apply_full(self, candidate: dict | None = None, *, initial: bool = False) -> None:
         """Only commit new settings once Xray accepts them and comes back up.
         Call with the node lock held or before starting the HTTP server."""
+        if candidate is None:
+            candidate = self.state
+        check_inbounds(candidate, self.state)
         if not initial:
             # Collect into the *old* state. poll() may persist the counters even
             # if the subsequent change is rejected. Enforce newly expired quotas.
             self.poll()
-        if candidate is None:
-            candidate = self.state
         candidate["traffic"] = self.state["traffic"]
+        if candidate.get("ws") != self.state.get("ws"):
+            # Retire preview keys on any WS transition. Never mutate the
+            # original counters or clients while rollback is still possible.
+            for key in ("clients", "traffic"):
+                candidate[key] = {e: v for e, v in candidate[key].items() if not e.startswith(WS_TEST)}
         users = desired_users(candidate)
         data = json.dumps(build_config(candidate, users), indent=1)
         folder = os.path.dirname(XRAY_CONF) or "."
@@ -517,12 +627,13 @@ class Node:
                     self.live.pop((tag, e), None)
             if new:
                 add = {"inbounds": []}
+                ib = self.state["inbounds"]
+                ports = {TAG_TCP: ib["tcp"]["port"], TAG_XHTTP: ib["xhttp"]["port"], TAG_WS: WS_PORT}
                 for tag in TAGS:
                     clients = [user_obj(tag, e, users[(t, e)]) for (t, e) in new if t == tag]
                     if clients:
-                        key = "tcp" if tag == TAG_TCP else "xhttp"
                         add["inbounds"].append({"tag": tag, "protocol": "vless",
-                                                "port": self.state["inbounds"][key]["port"],
+                                                "port": ports[tag],
                                                 "settings": {"clients": clients, "decryption": "none"}})
                 fd, tmp = tempfile.mkstemp(suffix=".json")
                 try:
@@ -572,7 +683,7 @@ class Node:
             stats = parse_stats(out)
             touched = set()
             for (email, direction), value in stats.items():
-                if value <= 0:
+                if value <= 0 or (email.startswith(WS_TEST) and email not in self.state["clients"]):
                     continue
                 t = self.state["traffic"].setdefault(email, {"up": 0, "down": 0})
                 t["up" if direction == "uplink" else "down"] = \
@@ -607,13 +718,19 @@ class Node:
 
     # ---------------------------------------------------------- API
     def info(self) -> dict:
-        s = self.state
+        counts = {t: 0 for t in TAGS}
+        active = set()
+        with self.lock:
+            s = self.state
+            for tag, email in active_entries(s):
+                if not email.startswith(SERVICE_PREFIXES):
+                    counts[tag] += 1
+                    active.add(email)
+            clients = sum(not e.startswith(SERVICE_PREFIXES) for e in s["clients"])
+            online = sum(not e.startswith(SERVICE_PREFIXES) for e in self.online)
         r = s["reality"]
         inbounds = []
-        counts = {t: 0 for t in TAGS}
-        for (tag, email) in desired_users(s):
-            if not email.startswith("chain-"):
-                counts[tag] += 1
+        ws = ws_options(s, {})
         for key, tag in (("tcp", TAG_TCP), ("xhttp", TAG_XHTTP)):
             ib = s["inbounds"][key]
             row = {"id": tag, "remark": "VLESS Reality " + ("TCP" if key == "tcp" else "XHTTP"),
@@ -626,6 +743,11 @@ class Node:
                 row["path"] = ib["path"]
                 row["mode"] = ib.get("mode") or "auto"
             inbounds.append(row)
+        if ws["mode"] == "live":
+            inbounds.append({"id": TAG_WS, "remark": "VLESS WebSocket TLS", "protocol": "vless",
+                             "network": "ws", "security": "tls", "port": WS_TLS_PORT, "enable": True,
+                             "clients": counts[TAG_WS], "host": ws["host"], "sni": ws["host"],
+                             "path": ws["path"]})
         chain = s.get("chain")
         public = route_info(chain) if chain else None
         if chain and chain.get("backup"):
@@ -635,11 +757,10 @@ class Node:
             "agent": VERSION, "xray": xray_version(), "host": s.get("host", ""),
             "role": "bridge" if chain else "exit",
             "inbounds": inbounds,
+            "ws": {**ws, "local_port": WS_PORT},
             "chain": public,
             "options": dict(s["options"]),
-            "clients": sum(not e.startswith("chain-") for e in s["clients"]),
-            "active": len({e for (_t, e) in desired_users(s) if not e.startswith("chain-")}),
-            "online": sum(not e.startswith("chain-") for e in self.online),
+            "clients": clients, "active": len(active), "online": online,
             "uptime": int(time.time() - self.started),
             "last_poll": int(self.last_poll), "last_error": self.last_error,
             "geo": has_geo(),
@@ -665,8 +786,26 @@ class Node:
             "comment": str(body.get("comment") or "")[:120],
         }
         with self.lock:
-            if email.startswith("chain-") and self.state.get("chain"):
-                raise AgentError("a bridge cannot be an exit")
+            if email.startswith("chain-"):
+                if self.state.get("chain"):
+                    raise AgentError("a bridge cannot be an exit")
+                available = [t for t in enabled_tags(self.state) if t != TAG_WS]
+                if not any(not tags or t in tags for t in available):
+                    raise AgentError("a bridge requires a REALITY exit")
+            if email.startswith(WS_TEST):
+                if self.state.get("ws", {}).get("mode") not in ("test", "live"):
+                    raise AgentError("WS is off")
+                if not bounded_test(c, now_ms()):
+                    raise AgentError("WS test requires a lifetime up to 15 minutes and at most 100 MiB")
+                c["tags"] = [TAG_WS]
+                # The shop reuses a test email with a fresh UUID. Drain any
+                # pending bytes even if the previous key was already revoked.
+                self.poll(enforce=False)
+                for e in list(self.state["clients"]):
+                    if e.startswith(WS_TEST) and (e == email or not is_active(self.state, e)):
+                        self.state["clients"].pop(e)
+                        self.state["traffic"].pop(e, None)
+                        self.online.discard(e)
             self.state["clients"][email] = c
             self.apply_users()
             return {"email": email, "active": is_active(self.state, email)}
@@ -733,10 +872,7 @@ class Node:
                 if body["xhttp_mode"] not in ("auto", "packet-up", "stream-up", "stream-one"):
                     raise AgentError("bad XHTTP mode")
                 ib["xhttp"]["mode"] = body["xhttp_mode"]
-            if not (ib["tcp"]["enabled"] or ib["xhttp"]["enabled"]):
-                raise AgentError("at least one way in must stay on")
-            if ib["tcp"]["enabled"] and ib["xhttp"]["enabled"] and ib["tcp"]["port"] == ib["xhttp"]["port"]:
-                raise AgentError("TCP and XHTTP need different ports")
+            s["ws"] = ws_options(s, body)
             for k in ("block_torrent", "ru_direct", "block_private"):
                 if k in body:
                     opts[k] = bool(body[k])
@@ -1133,7 +1269,7 @@ def main(argv: list[str]) -> None:
     elif cmd == "status":
         s = load_state()
         print(json.dumps({"host": s.get("host"), "role": "bridge" if s.get("chain") else "exit",
-                          "clients": len(s["clients"]),
+                          "clients": sum(not e.startswith(SERVICE_PREFIXES) for e in s["clients"]),
                           "inbounds": s["inbounds"], "sni": s["reality"]["sni"]}, indent=1))
     elif cmd == "version":
         print(VERSION)

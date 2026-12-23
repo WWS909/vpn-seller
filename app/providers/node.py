@@ -11,9 +11,10 @@ It is kept as url = https://1.2.3.4:23456/#<fingerprint> and api_token =
 TOKEN. The agent's certificate is its own (no domain needed); the shop
 checks its fingerprint on every connection instead of a CA.
 
-Inbounds are tags: "vless-tcp" and "vless-xhttp". None picked = all.
+Inbounds are tags: "vless-tcp", "vless-xhttp" and optional "vless-ws".
+None picked = all published inbounds.
 
-A bridge (the chain for the whitelists) is a node that sends everything on
+A bridge is a node that sends everything on
 to another node, the exit: link_chain() sets that up from the shop.
 """
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import hmac
 import http.client
 import json
 import re
@@ -34,7 +36,8 @@ from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 
 from .xui import VISION, ClientSpec, PanelError
 
-TAGS = ("vless-xhttp", "vless-tcp")          # the order keys are given in
+REALITY_TAGS = ("vless-xhttp", "vless-tcp")
+TAGS = (*REALITY_TAGS, "vless-ws")          # the order keys are given in
 AGENT_FILE = Path(__file__).resolve().parents[2] / "scripts" / "vpn-seller-node.py"
 _release: tuple[float, str, str] | None = None
 
@@ -59,6 +62,8 @@ def older(have: str, want: str) -> bool:
         return tuple(int(x) for x in re.findall(r"\d+", v or "")[:3])
     return bool(have and want) and parts(have) < parts(want)
 CHAIN_PREFIX = "chain-"
+WS_TEST_PREFIX = "ws-test-"
+SERVICE_PREFIXES = (CHAIN_PREFIX, WS_TEST_PREFIX)
 
 
 def parse_connect(raw: str) -> tuple[str, str | None]:
@@ -252,7 +257,7 @@ class NodePanel:
 
     def traffic_by_email(self) -> dict[str, int]:
         data = self._call("GET", "/api/traffic") or {}
-        return {str(k): int(v or 0) for k, v in data.items() if not str(k).startswith(CHAIN_PREFIX)}
+        return {str(k): int(v or 0) for k, v in data.items() if not str(k).startswith(SERVICE_PREFIXES)}
 
     def traffic_snapshot(self) -> tuple[dict[str, int], set[str]]:
         # Agents before 1.2 return a plain email -> byte count even with this query parameter.
@@ -260,8 +265,8 @@ class NodePanel:
         totals, online = data, set()
         if isinstance(data.get("totals"), dict):
             totals = data["totals"]
-            online = {k for k in data.get("online", []) if isinstance(k, str) and not k.startswith(CHAIN_PREFIX)}
-        return {str(k): int(v or 0) for k, v in totals.items() if not str(k).startswith(CHAIN_PREFIX)}, online
+            online = {k for k in data.get("online", []) if isinstance(k, str) and not k.startswith(SERVICE_PREFIXES)}
+        return {str(k): int(v or 0) for k, v in totals.items() if not str(k).startswith(SERVICE_PREFIXES)}, online
 
     def reset_traffic(self, spec: ClientSpec) -> None:
         self._call("POST", "/api/traffic/reset", {"email": spec.email})
@@ -281,9 +286,33 @@ class NodePanel:
             ib = by_id.get(tag)
             if not ib or not ib.get("enable") or (want and tag not in want):
                 continue
-            out.append(share_link(ib, uid, self.host,
-                                  f"{name} · {'XHTTP' if tag == 'vless-xhttp' else 'TCP'}".strip(" ·")))
+            label = {"vless-xhttp": "XHTTP", "vless-tcp": "TCP", "vless-ws": "WSS"}[tag]
+            out.append(share_link(ib, uid, self.host, f"{name} · {label}".strip(" ·")))
         return out
+
+    def ws_test(self, action: str) -> dict:
+        """One short-lived, WS-only credential per node. Never part of a subscription."""
+        email = f"{WS_TEST_PREFIX}{self.server.id}"
+        if action == "revoke":
+            return self._call("POST", "/api/clients/delete", {"email": email})
+        if action == "status":
+            c = self._call("GET", "/api/client?email=" + email, ok404=True) or {}
+            return {"active": bool(c.get("active")), "used": int(c.get("used") or 0),
+                    "expiry_ms": int(c.get("expiry_ms") or 0)}
+        ws = self.info(fresh=True).get("ws") or {}
+        if action != "issue" or ws.get("mode") != "test":
+            raise PanelError("Сохраните режим проверки WSS / Save WSS test mode first")
+        uid = str(uuidlib.uuid4())
+        link = ws_link(ws, uid, "WSS · TEST")
+        expiry = int(time.time() * 1000) + 600_000
+        limit = 50 * 1024**2
+        response = self._call("POST", "/api/clients/ensure", {
+            "email": email, "uuid": uid, "tags": ["vless-ws"], "enable": True,
+            "expiry_ms": expiry, "total_bytes": limit,
+        })
+        if not response.get("active"):
+            raise PanelError("Пробный ключ не активен / Test key is inactive")
+        return {"link": link, "expiry_ms": expiry, "total_bytes": limit}
 
     # ------------------------------------------------------------ server control
     def settings(self, body: dict) -> dict:
@@ -311,7 +340,33 @@ class NodePanel:
         return str(res.get("version") or version)
 
 
+def ws_uuid(uid: str, host: str, path: str) -> str:
+    # Keep the primary REALITY credential out of the TLS terminator.
+    # The standalone agent implements the same domain-separated derivation.
+    label = ("vpn-seller/ws/v1/" + host + path).encode("ascii")
+    digest = hmac.new(uuidlib.UUID(uid).bytes, label, hashlib.sha256).digest()
+    return str(uuidlib.UUID(bytes=digest[:16], version=4))
+
+
+def ws_link(ws: dict, uid: str, remark: str) -> str:
+    host, path = str(ws.get("host") or ""), str(ws.get("path") or "")
+    labels = host.split(".")
+    if (len(host) > 253 or len(labels) < 2
+            or not all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", v) for v in labels)
+            or not re.fullmatch(r"[a-z]{2,63}|xn--[a-z0-9-]+", labels[-1])
+            or not re.fullmatch(r"/[A-Za-z0-9_-]{8,64}", path)):
+        raise PanelError("invalid WSS domain or path")
+    key = ws_uuid(uid, host, path)
+    q = {"type": "ws", "security": "tls", "encryption": "none", "host": host,
+         "sni": host, "path": path, "fp": "chrome", "alpn": "http/1.1"}
+    return f"vless://{key}@{host}:443?{urlencode(q, quote_via=quote)}#{quote(remark)}"
+
+
 def share_link(ib: dict, uid: str, host: str, remark: str) -> str:
+    if ib.get("id") == "vless-ws":
+        if ib.get("network") != "ws" or ib.get("security") != "tls":
+            raise PanelError("WSS requires TLS")
+        return ws_link(ib, uid, remark)
     q = {"type": "xhttp" if ib.get("network") == "xhttp" else "tcp",
          "security": "reality", "encryption": "none",
          "pbk": ib.get("pbk", ""), "fp": ib.get("fp") or "chrome",
@@ -330,7 +385,7 @@ def _exit_entries(panel: NodePanel) -> list[dict]:
     if info.get("role") != "exit":
         raise PanelError("the exit server is itself a bridge — pick a plain one")
     by_id = {ib.get("id"): ib for ib in info.get("inbounds") or []}
-    choices = [by_id[t] for t in TAGS if by_id.get(t, {}).get("enable")]
+    choices = [by_id[t] for t in REALITY_TAGS if by_id.get(t, {}).get("enable")]
     if not choices:
         raise PanelError("the exit server has no way in turned on")
     for ib in choices:
@@ -406,7 +461,7 @@ def link_chain(bridge, exit_server, timeout: float = 20.0, *, backup=None, shop_
             stage = dict(spec)
             if old:
                 # Do not close the old transport before committing the new one.
-                stage["tags"] = list(dict.fromkeys((old.get("tags") or list(TAGS)) + spec["tags"]))
+                stage["tags"] = list(dict.fromkeys((old.get("tags") or list(REALITY_TAGS)) + spec["tags"]))
                 if all(stage[k] == old.get(k) for k in stage):
                     continue
             changed.append((x, old))
@@ -430,7 +485,7 @@ def link_chain(bridge, exit_server, timeout: float = 20.0, *, backup=None, shop_
                 raise PanelError("chain change failed, verify exit service credentials") from e
         raise
     for x, old, spec in zip(panels, before, wanted):
-        if old and set(old.get("tags") or TAGS) - set(spec["tags"]):
+        if old and set(old.get("tags") or REALITY_TAGS) - set(spec["tags"]):
             try:
                 x._call("POST", "/api/clients/ensure", spec)
             except PanelError:

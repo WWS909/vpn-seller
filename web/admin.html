@@ -575,6 +575,12 @@ a.alert{color:var(--txt);text-decoration:none}a.alert:hover{border-color:var(--a
   max-height:90vh;overflow-y:auto;background:var(--surface);border:1px solid var(--brd2);border-radius:15px;padding:21px;
   z-index:101;opacity:0;pointer-events:none;transition:.2s}
 .node-route{border:1px solid var(--brd2);border-radius:12px;padding:14px;margin:12px 0 18px;overflow-wrap:anywhere}
+.node-ws>summary{cursor:pointer;font-size:15px;font-weight:650}
+.node-ws [hidden]{display:none!important}
+.node-ws .mf{flex-wrap:wrap}
+.node-ws input,.node-ws select{max-width:100%}
+.node-snippet{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px;border-radius:8px;background:var(--surface2);color:var(--txt)}
+.node-ws .keybox{margin-top:10px;overflow-wrap:anywhere}
 .node-route h4{margin:0 0 8px;font-size:15px}
 .node-route .hint{color:var(--muted);font-size:12px}
 .node-route .field{min-width:0;margin:10px 0}
@@ -2677,7 +2683,7 @@ window.addEventListener("hashchange", route);
 function openModal(html){ $("modal").innerHTML = html; $("modal").classList.add("show"); $("ovl").classList.add("show");
   const f = $("modal").querySelector("input,textarea,select"); if (f) f.focus(); }
 function openDrawer(html){ $("drawer").innerHTML = html; $("drawer").classList.add("show"); $("ovl").classList.add("show"); }
-function closeAll(){ ++drawerSeq; ["modal", "drawer", "ovl"].forEach(id => $(id).classList.remove("show")); }
+function closeAll(){ if($("nWsKey")) $("nWsKey").textContent=""; ++drawerSeq; ["modal", "drawer", "ovl"].forEach(id => $(id).classList.remove("show")); }
 let drawerSeq = 0;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 /* Inside Telegram the panel is a mini app, where window.confirm may not show
@@ -4571,6 +4577,82 @@ function nodeCapacity(){
     uiText("Одновременно до "+n+" потоков при запасе 30%","Up to "+n+" concurrent streams with 30% headroom") : uiText("Проверьте скорости","Check both speeds");
 }
 
+function nodeWsPanel(s, i){
+  if (!i.ws) return "";
+  const w=i.ws, test=w.mode==="test", published=w.mode==="live";
+  const modes={off:uiText("Выключен","Off"), test:uiText("Проверка с телефона","Test on phone"), live:uiText("В подписке","Publish to subscribers")};
+  const tags=String(s.inbound_ids||"").split(",").map(x=>x.trim()).filter(Boolean);
+  const caddy=w.host+" {\n    @vpn {\n        path "+w.path+"\n        header Upgrade websocket\n    }\n    handle @vpn {\n        reverse_proxy 127.0.0.1:10086\n    }\n    handle {\n        respond 404\n    }\n}";
+  return `<details class="node-route node-ws" id="nWsPanel" ${test||published?"open":""}>
+    <summary>${uiText("Вход со своего домена · WSS","Own domain · WSS")} <span class="usub">${modes[w.mode]||""}</span></summary>
+    <p class="hint">${uiText("VLESS через WebSocket и TLS. Достаточно одного узла с Caddy. Для CDN нужны разрешение провайдера и поддержка WebSocket. Домен и IP проверяйте с нужной SIM-карты.","VLESS over WebSocket and TLS on a single node with Caddy. A CDN must allow this use and support WebSocket. Test the domain and IP with the target SIM.")}</p>
+    <div class="field"><label for="nWsMode">${uiText("Доступ","Access")}</label>
+      <select id="nWsMode" onchange="nodeWsChange()">${Object.entries(modes).map(([v,label])=>`<option value="${v}" ${w.mode===v?"selected":""}>${label}</option>`).join("")}</select></div>
+    <div id="nWsConfig" hidden>
+      <div class="two">
+        <div class="field"><label for="nWsHost">${uiText("Домен с сертификатом","Domain with a certificate")}</label>
+          <input id="nWsHost" maxlength="253" placeholder="vpn.example.org" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(w.host)}" oninput="nodeWsChange()"></div>
+        <div class="field"><label for="nWsPath">${uiText("Путь WebSocket","WebSocket path")}</label>
+          <input id="nWsPath" maxlength="65" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${uiText("Создать автоматически","Generate automatically")}" value="${esc(w.path)}" oninput="nodeWsChange()"></div>
+      </div>
+      <div class="node-billing">${uiText("Для Caddy нужен свободный порт 443. Ниже измените порт TCP, например на 2443, или отключите TCP, оставив XHTTP. Откройте нужные порты в фаерволе. Изменения потребуют обновить подписку.","Free port 443 for Caddy. Change TCP below to e.g. 2443 or disable it while keeping XHTTP. Update firewall rules and refresh subscriptions.")}</div>
+      ${tags.length && !tags.includes("vless-ws") ? `<p class="hint" style="color:var(--warn)">${uiText("В списке входов сервера нет vless-ws. После публикации выберите его и синхронизируйте клиентов.","The server selection excludes vless-ws. Select it after publishing and sync clients.")}</p>`:""}
+      <p class="hint">${uiText("TLS завершается на прокси. Его оператор видит отдельный ключ WSS и данные без собственного шифрования. Используйте доверенный прокси.","TLS ends at the proxy. Its operator can see the separate WSS key and application data without its own encryption. Use a trusted proxy.")}</p>
+    </div>
+    <p id="nWsPending" class="hint" hidden>${uiText("Сохраните изменения для обновления инструкции. Xray перезапустится.","Save changes to refresh the instructions. Xray will restart.")}</p>
+    ${test||published ? `<div id="nWsSetup">
+      <details class="node-checks"><summary>${uiText("Настроить Caddy на узле","Configure Caddy on the node")}</summary>
+        <p class="hint">${uiText("Направьте DNS на узел. Добавьте этот блок в Caddyfile, проверьте конфиг и перезагрузите Caddy. При использовании CDN сохраните Host и путь, включите HTTPS до источника и отключите кеширование.","Point DNS at the node. Add the block to your Caddyfile, validate and reload Caddy. With a CDN, retain Host and path, use HTTPS to the origin and disable caching.")}</p>
+        <pre class="node-snippet" id="nWsCaddy">${esc(caddy)}</pre>
+        <button type="button" class="btn ghost sm" onclick="copy($('nWsCaddy').textContent)">${ic("i-copy","xs")}Caddyfile</button>
+      </details>
+      ${test?`<p class="hint">${uiText("Один ключ на 10 минут и 50 МиБ. Повторный выпуск заменит предыдущий ключ. Импортируйте его до отключения Wi-Fi, затем на мобильной сети откройте сайт через VPN и обновите счётчик через 30 секунд.","One key for 10 minutes and 50 MiB. Reissuing replaces the previous key. Import before disconnecting Wi-Fi. Open a site through the VPN on mobile data and refresh usage after 30 seconds.")}</p>
+        <div class="mf" id="nWsActions">
+          <button type="button" id="nWsIssue" class="btn sm" onclick="nodeWsTest('issue')">${uiText("Получить ключ","Issue key")}</button>
+          <button type="button" id="nWsStatus" class="btn ghost sm" onclick="nodeWsTest('status')">${uiText("Проверить трафик","Check traffic")}</button>
+          <button type="button" id="nWsRevoke" class="btn ghost sm" onclick="nodeWsTest('revoke')">${uiText("Отозвать","Revoke")}</button>
+        </div>
+        <div id="nWsCopy" hidden><div class="keybox"><span class="mono" id="nWsKey"></span><button class="copy" aria-label="Copy" onclick="copy($('nWsKey').textContent)">${ic("i-copy","xs")}</button></div></div>
+        <div class="hint" id="nWsResult" role="status"></div>`:""}
+    </div>`:""}
+    <details class="node-checks" id="nFee" oninput="nodeFees()"><summary>${uiText("Стоимость трафика за месяц","Monthly traffic cost")}</summary>
+      <p class="hint">${uiText("Введите условия хостера. Для безлимита по объёму укажите 0 ₽ за ГБ. Прогноз берите из биллинга с учётом оплачиваемых направлений.","Use the host’s rates. Enter 0 per GB for unmetered traffic. Include all billed directions in your forecast.")}</p>
+      <div class="two">
+        ${[["Base",uiText("Аренда и пакет, ₽","Fixed fees, ₽"),""],["Rate",uiText("Сверх пакета, ₽/ГБ","Overage, ₽/GB"),""],["Included",uiText("В пакете, ГБ","Included GB"),0],["Volume",uiText("Прогноз, ГБ","Expected GB"),10000]].map(([k,label,v])=>`<div class="field"><label for="nFee${k}">${label}</label><input id="nFee${k}" type="number" step="any" min="0" max="100000000" required value="${v}"></div>`).join("")}
+      </div>
+      <output id="nFeeTotal" aria-live="polite"></output>
+    </details>
+    <div class="mf"><button class="btn sm" id="nWsSave" type="button" onclick="nodeSave(this,false)">${ic("i-check","xs")}${uiText("Сохранить настройки узла","Save node settings")}</button></div>
+  </details>`;
+}
+function nodeFees(){
+  const fields=["Base","Rate","Included","Volume"].map(k=>$("nFee"+k));
+  const [base,rate,included,volume]=fields.map(el=>el.valueAsNumber);
+  $("nFeeTotal").textContent=fields.every(el=>el.validity.valid)?
+    (base+Math.max(0,volume-included)*rate).toLocaleString(undefined,{maximumFractionDigits:2})+uiText(" ₽ в месяц"," ₽ per month") :
+    uiText("Заполните все поля неотрицательными числами.","Enter nonnegative values in all fields.");
+}
+function nodeWsChange(){
+  const w=NODE.info.ws;
+  const dirty=w.mode!==val("nWsMode") || w.host!==val("nWsHost").toLowerCase() || w.path!==val("nWsPath");
+  $("nWsConfig").hidden=val("nWsMode")==="off";
+  $("nWsPending").hidden=!dirty;
+  if($("nWsSetup")) $("nWsSetup").hidden=dirty;
+}
+async function nodeWsTest(action){
+  const target=NODE, buttons=$("nWsActions").querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  try {
+    const r=await api(`/servers/${target.id}/node/ws-test/${action}`,{method:"POST"});
+    if(target!==NODE || !$("nWsKey") || !$("modal").classList.contains("show")) return;
+    if(action!=="status" || !r.active) $("nWsKey").textContent=r.link || "";
+    $("nWsCopy").hidden=!$("nWsKey").textContent;
+    $("nWsResult").textContent=action==="revoke" ? uiText("Ключ отозван","Key revoked") :
+      (action==="issue"||r.active ? uiText("До ","Until ")+new Date(r.expiry_ms).toLocaleTimeString() : uiText("Нет активного ключа","No active key"))+
+      (action==="status"?" · "+Number(r.used).toLocaleString()+uiText(" байт через Xray"," bytes through Xray"):"");
+  } catch(e){ fail(e); } finally { buttons.forEach(b=>b.disabled=false); }
+}
+
 async function nodeModal(id){
   const s = SERVERS.find(x => x.id === id);
   openModal(`${mh(s.name, "VPN Seller Node")}<div class="hint">${esc(t("checking"))}</div>`);
@@ -4587,6 +4669,7 @@ async function nodeModal(id){
     ${nodeSys(i.system || {})}
     ${d.outdated ? `<div class="rowtg" style="margin:4px 0 10px"><div><div class="rt">${esc(t("nodeUpdT", { v:d.latest }))}</div><div class="rs">${esc(t("nodeUpdHint"))}</div></div>
       <button class="btn sm" onclick="nodeUpdate(this)">${ic("i-sync", "xs")}${esc(t("nodeUpdBtn"))}</button></div>` : ""}
+    ${nodeWsPanel(s,i)}
     ${nodeRoutePanel(s,d)}
     <h4 style="margin:6px 0">${esc(t("nodeLookT"))}</h4>
     <div class="two"><div class="field"><label>SNI</label><input id="nSni" list="nSniList" value="${esc(tcp.sni)}">
@@ -4609,6 +4692,7 @@ async function nodeModal(id){
     `);
   nodeRouteChange(false);
   nodeCapacity();
+  if(i.ws){nodeWsChange(); nodeFees();}
   if(i.chain?.backup){
     $("nRu").disabled=true;
     $("nRu").classList.remove("on");
@@ -4644,10 +4728,25 @@ async function nodeSave(btn, newKeys){
     block_torrent:tglv("nTor"), ru_direct:i.chain?.backup ? !!i.options.ru_direct : tglv("nRu") };
   const had = { sni:tcp.sni, fp:tcp.fp, tcp_enabled:tcp.enable, tcp_port:tcp.port, xhttp_enabled:xh.enable,
     xhttp_port:xh.port, xhttp_path:xh.path, block_torrent:!!i.options.block_torrent, ru_direct:!!i.options.ru_direct };
+  if(i.ws){
+    const mode=val("nWsMode"), w=i.ws;
+    want.ws_mode=mode; had.ws_mode=w.mode;
+    if(mode!=="off"){
+      want.ws_host=val("nWsHost").toLowerCase(); had.ws_host=w.host;
+      want.ws_path=val("nWsPath") || w.path; had.ws_path=w.path;
+      if(!want.ws_host){ toast(uiText("Укажите собственный домен","Enter your domain"),true); return; }
+      if([want.tcp_enabled?want.tcp_port:0,want.xhttp_enabled?want.xhttp_port:0].some(p=>p===443 || p===10086)){
+        toast(uiText("Освободите порты 443 и 10086 для WSS","Free ports 443 and 10086 for WSS"),true);
+        return;
+      }
+    }
+  }
   const body = {};
   Object.keys(want).forEach(k => { if (want[k] !== had[k]) body[k] = want[k]; });
   if (newKeys) body.new_keys = true;
   if (!Object.keys(body).length){ toast(t("nodeNothing")); return; }
+  if(want.ws_mode==="live" && (body.ws_mode || body.ws_host || body.ws_path) &&
+      !(await ask(uiText("Опубликовать WSS? Подтвердите, что проверили доступ с телефона и условия провайдера. TLS завершается на прокси.","Publish WSS? Confirm you tested it from a phone and checked provider terms. TLS ends at the proxy.")))) return;
   btn.disabled = true;
   try { await api(`/servers/${NODE.id}/node/settings`, { method:"POST", body }); toast(t("saved")); nodeModal(NODE.id); }
   catch (e){ fail(e); } finally { btn.disabled = false; }
