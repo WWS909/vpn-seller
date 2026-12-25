@@ -1019,14 +1019,19 @@ textarea.field{resize:none;min-height:96px}
 .rv-own article + article{border-top:1px solid var(--line);margin-top:9px;padding-top:7px}
 .rv-own .rv-own-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
 .rv-own .rv-own-photo{display:block;font-size:12px}
-.rv-viewer .rv-note{color:#eee;text-align:center}
+.rv-viewer .rv-note{color:var(--txt-2);text-align:center;max-width:290px}
 .rv-count{text-align:right;margin:4px 0 12px}
 .rv-photo-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
 .rv-note{line-height:1.5;margin:6px 0}
 #rvStars button{min-width:40px;min-height:40px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #rvStars button[aria-pressed="true"] svg{animation:review-star-in .22s cubic-bezier(.22,.74,.24,1)}
+}
+@keyframes review-star-in{0%{transform:scale(.88)}60%{transform:scale(1.06)}100%{transform:none}}
 #rvImage[hidden],#rvRemove[hidden],#rvFile[hidden]{display:none}
 #rvPanel [hidden]{display:none!important}
 #rvPanel{min-width:0}
+#rvViewerStatus:empty{display:none}
 .rv-compose{margin:8px 0}
 .rv-filter{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:12px 0}
 .rv-filter label{display:grid;min-width:0;gap:4px;flex:1;font-size:12px;color:var(--txt-3)}
@@ -4671,6 +4676,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
     :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint),
   :root[data-furai-ui][data-layout="flow"] body:is(.garden-paused,:not([data-port="home"]))
     :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint){animation-play-state:paused!important}
+  body.garden-paused :is(#cloudBank *, .shore>i,.shore-view>span,.vip-loop .glint,#windScreen .sky *,#windWait .sky *){animation-play-state:paused!important}
   :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #cloudBank *{animation:none!important}
   :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #windOpen{transition:none}
 }
@@ -5860,6 +5866,11 @@ let previewTagline = null;
 let CFG = null;           // /api/app/config — public shop data
 let ME = null;            // /api/app/me — the person (only inside Telegram)
 let tg = null;
+// Telegram can minimize a Mini App while the WebView itself remains visible.
+// Keep this independent from browser visibility and the import-return logic.
+let telegramInactive=false;
+const visualSuspended=()=>document.hidden || telegramInactive;
+let syncVisualEffects=()=>{};
 let START = "";
 const $ = id => document.getElementById(id);
 
@@ -6139,7 +6150,7 @@ let tab = "home";
 
 function go(id){
   if ($("windScreen").open)closeWind();
-  if (id !== tab && (!isGarden() || isFuraiIsland())) tap("select");
+  if (id !== tab && !isGarden()) tap("select");
   if (id==="home" && isGarden() && CFG)drawFlowNetwork();
   if (id==="locs" && isGarden() && CFG)drawLocs();
   if (id === "sub" && ME && !ME.pending_checkout && !checkoutDraft()) rememberCheckout();
@@ -6219,7 +6230,7 @@ function gardenMoving(){
   return isGarden() && gardenAuto==="on" && MOTION()!=="off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 function gardenTick(){
-  if(document.hidden || !isGarden())return;
+  if(visualSuspended() || !isGarden())return;
   scheduleNetworkExpiry();
   if(tab==="home" && !$("flowHome").hidden) drawFlowNetwork();
   const d=new Date(),r=document.documentElement.dataset;
@@ -6241,7 +6252,7 @@ function gardenShift(x,y){
   el.style.setProperty("--tx",x.toFixed(1)+"px");el.style.setProperty("--ty",y.toFixed(1)+"px");
 }
 function tiltGarden(e){
-  if(!gardenTilt || !gardenMoving() || document.hidden || tab!=="home" || sheetOpen() || !Number.isFinite(e.gamma) || !Number.isFinite(e.beta))return;
+  if(!gardenTilt || !gardenMoving() || visualSuspended() || tab!=="home" || sheetOpen() || !Number.isFinite(e.gamma) || !Number.isFinite(e.beta))return;
   const clip=x=>Math.max(-1,Math.min(1,x));
   gardenShift(8*clip(e.gamma/29),6*clip((e.beta-37)/34));
 }
@@ -6268,16 +6279,24 @@ function initGarden(){
   if(!isGarden() || $("cloudBank").hasChildNodes())return;
   $("cloudBank").innerHTML=ambientMarkup();
   $("windOpen").addEventListener("pointermove",e=>{
-    if(e.pointerType!=="mouse"||!gardenMoving())return;
+    if(e.pointerType!=="mouse"||!gardenMoving()||visualSuspended())return;
     const r=e.currentTarget.getBoundingClientRect();gardenShift((e.clientX-r.left-r.width/2)*.082,(e.clientY-r.top-r.height/2)*.068);
   });
   $("windOpen").addEventListener("pointerleave",()=>gardenShift(0,0));
-  document.addEventListener("visibilitychange",()=>{
-    document.body.classList.toggle("garden-paused",document.hidden);
-    gardenTick();
-  });
   setInterval(gardenTick,60000);
 }
+function syncVisualLifecycle(){
+  const paused=visualSuspended(), was=document.body.classList.contains("garden-paused");
+  document.body.classList.toggle("garden-paused",paused);
+  windScene?.suspend(telegramInactive);
+  syncVisualEffects();
+  if(was && !paused)gardenTick();
+}
+function miniAppActivity(active){
+  telegramInactive=!active;
+  syncVisualLifecycle();
+}
+document.addEventListener("visibilitychange",syncVisualLifecycle);
 function gardenPick(group,value,b){
   if(group==="time" && gardenSky.includes(value)){
     gardenTime=value;gardenSave("time",value);
@@ -6663,7 +6682,8 @@ function openSheet(html, conversation = false){
     sh.setAttribute("aria-labelledby", title.id);
     if(!conversation && document.documentElement.dataset.layout==="flow" &&
        title.previousElementSibling?.classList.contains("sheet-x") &&
-       sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm")){
+       (sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm") ||
+        (isFuraiIsland() && sh.querySelector("#rvPanel,#stageTabs")))){
       const heading=document.createElement("div");
       heading.className="sheet-heading";
       heading.append(sh.querySelector(".grab"),sh.querySelector(".sheet-x"),title);
@@ -6701,7 +6721,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ e.preventDefault(); onBack(); return; }
   if (e.key !== "Tab") return;
   const f = [...sh.querySelectorAll('a[href],button,input,textarea,select,details>summary,[tabindex]:not([tabindex="-1"])')]
-    .filter(el => !el.disabled && el.offsetParent !== null);
+    .filter(el => !el.disabled && !el.closest("[inert]") && el.offsetParent !== null);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sh)){ e.preventDefault(); last.focus(); }
@@ -6982,7 +7002,7 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-const windScript="/assets/island.js?v=6";
+const windScript="/assets/island.js?v=7";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){
@@ -7175,7 +7195,7 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
     $("wEnter").autofocus=true;
     el.showModal();
     if (automatic) $("wEnter").blur();
-    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:isGarden() && !gardenMoving()?"off":MOTION(),night,choose,ripple,lost:unavailable});
+    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:isGarden() && !gardenMoving()?"off":MOTION(),paused:telegramInactive,night,choose,ripple,lost:unavailable});
     if(!windScene)return unavailable();
     if(automatic)try{sessionStorage.setItem("wind.intro","1");}catch{}
     syncChrome();
@@ -9626,7 +9646,9 @@ function sheetReviews(){
       </section>` : ""}
       <div id="rvViewer" class="rv-viewer" hidden role="dialog" aria-modal="true" aria-label="${rvText("Фото к отзыву","Review photo")}">
         <button id="rvViewerClose" class="btn" type="button" onclick="closeReviewImage()">${esc(t("close"))}</button>
-        <img id="rvViewerImage" alt="${rvText("Фото к отзыву","Review photo")}">
+        <p id="rvViewerStatus" class="rv-note" role="status"></p>
+        <img id="rvViewerImage" alt="${rvText("Фото к отзыву","Review photo")}" hidden>
+        <button id="rvViewerRetry" class="btn" type="button" hidden onclick="retryReviewImage()">${esc(t("retry"))}</button>
       </div>
     </div>`);
   const view={panel:$("rvPanel"), seq:0, mineSeq:0, sort:"recent", photos:false, next:0, ids:new Set(), writing:false, viewer:false, opener:null, sending:false};
@@ -9728,24 +9750,55 @@ async function loadMineReviews(){
 }
 function openReviewImage(id,opener){
   const v=reviewView;if(!reviewViewLive(v)||!Number.isSafeInteger(id)||id<1)return;
-  v.viewer=true;v.opener=opener;
+  v.viewer=true;v.opener=opener;v.imageId=id;
   $("rvRead").inert=true;$("rvViewer").hidden=false;
-  $("rvViewerImage").src="/api/app/reviews/"+id+"/photo";$("rvViewerClose").focus({preventScroll:true});
+  v.viewerHeader=$("sheet").querySelector(".sheet-heading")||$("sheet").querySelector(".sheet-x");
+  if(v.viewerHeader)v.viewerHeader.inert=true;
+  retryReviewImage();
+  $("rvViewerClose").focus({preventScroll:true});
+}
+function retryReviewImage(){
+  const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
+  const img=$("rvViewerImage"), status=$("rvViewerStatus"),retry=$("rvViewerRetry");
+  const token=v.imageToken=(v.imageToken||0)+1;
+  img.hidden=true;retry.hidden=true;status.textContent=uiText("Загружаем фото…","Loading photo…");
+  const live=()=>reviewViewLive(v)&&v.viewer&&v.imageToken===token&&$("rvViewerImage")===img;
+  img.onload=()=>{if(live()){img.hidden=false;status.textContent="";}};
+  img.onerror=()=>{if(live()){
+    status.textContent=uiText("Фото не загрузилось или больше недоступно.","Photo could not load or is no longer available.");
+    retry.hidden=false;
+  }};
+  // Revalidate on open/retry: a moderator might have withdrawn the photo
+  // since its thumbnail was loaded in this document.
+  img.removeAttribute("src");img.src="/api/app/reviews/"+v.imageId+"/photo?view="+Date.now()+"-"+token;
 }
 function closeReviewImage(){
   const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
-  v.viewer=false;$("rvViewer").hidden=true;$("rvViewerImage").removeAttribute("src");$("rvRead").inert=false;v.opener?.focus({preventScroll:true});v.opener=null;
+  v.viewer=false;v.imageToken=(v.imageToken||0)+1;
+  $("rvViewer").hidden=true;
+  const img=$("rvViewerImage");img.onload=img.onerror=null;img.removeAttribute("src");
+  $("rvRead").inert=false;if(v.viewerHeader)v.viewerHeader.inert=false;
+  v.opener?.focus({preventScroll:true});v.opener=null;
 }
 function rvLength(){ if($("rvCount")&&$("rvText")) $("rvCount").textContent=$("rvText").value.length+" / 1000"; }
 function drawStars(){
   const box = $("rvStars"); if (!box) return;
-  const focus=box.contains(document.activeElement);
-  box.innerHTML = [1,2,3,4,5].map(n => `<button class="${n <= reviewStars ? "on" : ""}" type="button"
-    onclick="pickReviewStars(${n})" aria-pressed="${n===reviewStars}" aria-label="${n} ${esc(uiText("из 5","of 5"))}">${svg("i-star",24,'fill="currentColor"')}</button>`).join("");
+  // Do not replace the five controls on every tap. Keep keyboard focus,
+  // accessibility identity and the small selected-star animation intact.
+  if(box.children.length!==5)box.innerHTML=[1,2,3,4,5].map(n=>`<button type="button"
+    onclick="pickReviewStars(${n})">${svg("i-star",24,'fill="currentColor"')}</button>`).join("");
+  [...box.children].forEach((button,i)=>{
+    const n=i+1;
+    button.classList.toggle("on",n<=reviewStars);
+    button.setAttribute("aria-pressed",String(n===reviewStars));
+    button.setAttribute("aria-label",n+" "+uiText("из 5","of 5"));
+  });
   $("rvRatingText").textContent=reviewStars?reviewStars+" / 5 · "+[uiText("Плохо","Poor"),uiText("Не очень","Fair"),uiText("Нормально","Okay"),uiText("Хорошо","Good"),uiText("Отлично","Excellent")][reviewStars-1]:uiText("Выберите оценку","Choose a rating");
-  if(focus)box.querySelector('[aria-pressed="true"]')?.focus();
 }
-function pickReviewStars(n){if(reviewView?.sending)return;reviewStars=n;drawStars();}
+function pickReviewStars(n){
+  if(reviewView?.sending || !Number.isInteger(n) || n<1 || n>5 || reviewStars===n)return;
+  reviewStars=n;drawStars();tap("select");
+}
 function clearReviewPhoto(){
   if(reviewView?.sending)return;
   ++reviewPhotoToken; reviewPhoto=""; reviewPhotoLoading=false;
@@ -11072,6 +11125,8 @@ if (window.Telegram && window.Telegram.WebApp){
     tg.onEvent("contentSafeAreaChanged", applySafeArea);
     tg.onEvent("viewportChanged", applySafeArea);
     tg.onEvent("themeChanged", applyTheme);
+    tg.onEvent("deactivated", ()=>miniAppActivity(false));
+    tg.onEvent("activated", ()=>miniAppActivity(true));
     tg.onEvent("deactivated", markImportAway);
     tg.onEvent("activated", backAgain);
   }
@@ -11079,6 +11134,7 @@ if (window.Telegram && window.Telegram.WebApp){
   if (u && u.language_code) LANG = /^(ru|uk|be|kk)/.test(u.language_code) ? "ru" : "en";
   START = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!tg.initData) tg = tg.platform === "unknown" ? null : tg;
+  if(tg?.isActive===false)miniAppActivity(false);
   initFuraiFullscreen();
 }
 try {
@@ -11282,41 +11338,64 @@ function countUp(el, ms, delay){
 setTimeout(() => { if (!entered && !$("windScreen").open && !windPending()) hideSplash(); }, 6000);   // never stuck behind the opening screen
 
 /* ============================ seasonal effect ============================ */
-let fxRun = 0;
+let fxRun=0, fxFrame=0, fxLast=0, fxPaint=null, fxResize=null;
+function fxRequest(){
+  if(!fxFrame && fxPaint && !visualSuspended())fxFrame=requestAnimationFrame(now=>{
+    fxFrame=0;
+    if(!fxPaint || visualSuspended()){fxLast=0;return;}
+    const step=fxLast?Math.min(3,Math.max(0,(now-fxLast)/16.667)):0;
+    fxLast=now;fxPaint(now,step);fxRequest();
+  });
+}
+syncVisualEffects=()=>{
+  if(visualSuspended()){
+    cancelAnimationFrame(fxFrame);fxFrame=0;fxLast=0;
+  }else{fxResize?.();fxRequest();}
+};
 function startFx(){
-  const run = ++fxRun, cv = $("fx"), ctx = cv.getContext && cv.getContext("2d");
+  const run=++fxRun;
+  cancelAnimationFrame(fxFrame);fxFrame=0;fxLast=0;fxPaint=null;
+  if(fxResize)removeEventListener("resize",fxResize);
+  fxResize=null;
+  const cv = $("fx"), ctx = cv.getContext && cv.getContext("2d");
   if (!ctx) return;
   const kind = document.documentElement.getAttribute("data-effect");
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (!["snow", "leaves", "petals", "meteors"].includes(kind) || MOTION() === "off") return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let W = 0, H = 0;
-  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-                       cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener("resize", size);
+  if (!["snow", "leaves", "petals", "meteors"].includes(kind) || MOTION() === "off" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let W=0,H=0,dpr=0;
+  const size=()=>{
+    if(visualSuspended())return;
+    const w=innerWidth,h=innerHeight,ratio=Math.min(2,window.devicePixelRatio||1);
+    if(w===W && h===H && ratio===dpr)return;
+    W=w;H=h;dpr=ratio;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    cv.style.width=W+"px";cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  size(); fxResize=size; addEventListener("resize", fxResize);
   cv.style.zIndex = kind === "meteors" ? "45" : "";              // a streak is brief: over the cards, never catching a tap
   if (kind === "meteors") return meteors(run, cv, ctx, () => [W, H]);
   // Leaves of autumn and petals of spring are fewer and larger than the snow, and they turn as they fall.
   const PAL = { leaves:["#D9822B", "#C2502A", "#E3B23C", "#9C5B2E", "#B8442E"], petals:["#F7B6C8", "#F9CFDA", "#FCE4EA", "#F29FB8"] }[kind];
-  const flakes = Array.from({ length:kind === "snow" ? 42 : 16 }, () => ({ x:Math.random() * W, y:Math.random() * H,
+  const flakes = Array.from({ length:kind === "snow" ? 42 : 16 }, () => ({ x:Math.random() * (W||innerWidth), y:Math.random() * (H||innerHeight),
     r:.8 + Math.random() * 1.9, v:.25 + Math.random() * .6, w:Math.random() * 6.28, s:.4 + Math.random() * .8,
     a:Math.random() * 6.28, spin:(Math.random() - .5) * .04, size:kind === "leaves" ? 7 + Math.random() * 6 : 4 + Math.random() * 3,
     c:PAL ? PAL[Math.floor(Math.random() * PAL.length)] : "" }));
-  const tick = () => {
+  fxPaint = (now,step) => {
     if (run !== fxRun) return;
-    if (document.visibilityState === "visible"){
+    if (!visualSuspended()){
       const light = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = light ? "rgba(120,130,150,.45)" : "rgba(255,255,255,.75)";
       for (const f of flakes){
-        f.y += f.v * (PAL ? 1.3 : 1); f.w += .012; f.x += Math.sin(f.w) * (PAL ? .7 : .35) * f.s;
+        f.y += f.v * (PAL ? 1.3 : 1)*step; f.w += .012*step; f.x += Math.sin(f.w) * (PAL ? .7 : .35) * f.s*step;
         if (f.y > H + 16){ f.y = -16; f.x = Math.random() * W; }
         if (!PAL){
           ctx.globalAlpha = .35 + f.r / 4;
           ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
           continue;
         }
-        f.a += f.spin + Math.sin(f.w) * .01;
+        f.a += (f.spin + Math.sin(f.w) * .01)*step;
         const z = f.size;
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
         ctx.scale(1, .55 + .45 * Math.abs(Math.cos(f.w * 1.7)));          // it turns over as it falls
@@ -11332,9 +11411,8 @@ function startFx(){
         ctx.restore();
       }
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  fxRequest();
 }
 
 /* Falling stars: now and then a streak crosses the top of the screen, its
@@ -11350,16 +11428,16 @@ function meteors(run, cv, ctx, size){
     live.push({ x:W * (.45 + Math.random() * .65), y:H * (.06 + Math.random() * .3), a, v:8 + Math.random() * 5,
                 len:70 + Math.random() * 70, life:0, max:30 + Math.random() * 18 });
   };
-  const tick = now => {
+  fxPaint = (now,step) => {
     if (run !== fxRun) return;
     const [W, H] = size();
-    if (document.visibilityState === "visible"){
+    if (!visualSuspended()){
       const light = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, W, H);
       if (now > next && live.length < 2){ spawn(W, H); next = now + 1600 + Math.random() * 3200; }
       for (let i = live.length - 1; i >= 0; i--){
         const m = live[i];
-        m.life++; m.x += Math.cos(m.a) * m.v; m.y += Math.sin(m.a) * m.v;
+        m.life+=step; m.x += Math.cos(m.a) * m.v*step; m.y += Math.sin(m.a) * m.v*step;
         const k = Math.sin(Math.min(1, m.life / m.max) * Math.PI);         // fades in and out
         const tx = m.x - Math.cos(m.a) * m.len, ty = m.y - Math.sin(m.a) * m.len;
         const gr = ctx.createLinearGradient(m.x, m.y, tx, ty);
@@ -11373,10 +11451,13 @@ function meteors(run, cv, ctx, size){
         if (m.life >= m.max) live.splice(i, 1);
       }
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  fxRequest();
 }
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change",()=>{
+  startFx();
+  windScene?.setMotion(gardenMoving()?MOTION():"off");
+});
 
 /* ============================ live preview in the panel ============================ */
 /* /app?preview=1 inside the panel: a demo customer, nothing is sent, and

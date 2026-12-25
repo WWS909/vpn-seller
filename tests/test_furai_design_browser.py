@@ -2,6 +2,7 @@
 import json
 import os
 
+import re
 import pytest
 
 from conftest import init_data
@@ -250,3 +251,100 @@ def test_furai_custom_icons_animation_scope_and_stable_dashboard(client, admin, 
     if os.getenv("FURAI_SCREENSHOT_DIR"):
         page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-light.png"), animations="disabled")
     assert not errors
+
+
+def test_telegram_minimize_and_browser_visibility_are_independent(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    _settings(client, admin)
+    page=mobile
+    _stub(page)
+    page.add_init_script("""(() => {
+      window.__draws=0; window.__fxDraws=0; window.__fakeHidden=false;
+      const draw=WebGLRenderingContext.prototype.drawArrays;
+      WebGLRenderingContext.prototype.drawArrays=function(...args){
+        if(this.canvas.id==="windCanvas")window.__draws++;
+        return draw.apply(this,args);
+      };
+      const clear=CanvasRenderingContext2D.prototype.clearRect;
+      CanvasRenderingContext2D.prototype.clearRect=function(...args){
+        if(this.canvas.id==="fx")window.__fxDraws++;
+        return clear.apply(this,args);
+      };
+      Object.defineProperty(document,"hidden",{configurable:true,get:()=>window.__fakeHidden});
+      Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>window.__fakeHidden?"hidden":"visible"});
+      window.__setHidden=value=>{window.__fakeHidden=value;document.dispatchEvent(new Event("visibilitychange"));};
+    })()""")
+    errors=[]
+    page.on("pageerror",lambda e: errors.append(str(e)))
+    page.goto("http://shop.test/app?preview=1&lang=ru")
+    page.wait_for_function("() => document.documentElement.hasAttribute('data-garden-ready')")
+    page.evaluate("""() => {
+      gardenAuto="on";gardenTime="night";applyTheme();
+      document.documentElement.dataset.effect="snow";startFx();
+    }""")
+    page.locator("#windOpen").click()
+    expect(page.locator("#windScreen")).to_be_visible(timeout=8000)
+    page.wait_for_function("() => window.__draws>4 && window.__fxDraws>4")
+    page.evaluate("window.__oldScene=windScene")
+    # Telegram minimized but document remains visible.
+    page.evaluate("__emitTelegram('deactivated')")
+    expect(page.locator("body")).to_have_class(re.compile("garden-paused"))
+    assert page.evaluate("document.hidden===false")
+    expect(page.locator("#windScreen .w-cloud").first).to_have_css("animation-play-state","paused")
+    paused=page.evaluate("() => [window.__draws,window.__fxDraws]")
+    page.wait_for_timeout(250)
+    assert page.evaluate("() => [window.__draws,window.__fxDraws]")==paused
+    # Visibility changes while Telegram is still minimized must not resume.
+    page.evaluate("__setHidden(true);__setHidden(false)")
+    page.wait_for_timeout(200)
+    assert page.evaluate("() => [window.__draws,window.__fxDraws]")==paused
+    # Activating while an OS switch still hides the page must also not resume.
+    page.evaluate("__setHidden(true)")
+    page.evaluate("__emitTelegram('activated')")
+    page.wait_for_timeout(200)
+    assert page.evaluate("() => [window.__draws,window.__fxDraws]")==paused
+    page.evaluate("__setHidden(false)")
+    page.wait_for_function("n=>window.__draws>n[0] && window.__fxDraws>n[1]",arg=paused)
+    expect(page.locator("body")).not_to_have_class(re.compile("garden-paused"))
+    assert page.evaluate("__oldScene===windScene")
+    expect(page.locator("#windScreen")).to_be_visible()
+    # Repeated style updates leave only one seasonal resize listener and loop.
+    page.evaluate("startFx();startFx();startFx()")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("() => fxPaint===null")
+    before=page.evaluate("window.__draws")
+    page.wait_for_timeout(250)
+    after=page.evaluate("window.__draws")
+    assert after-before<=2
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_function("n=>window.__draws>n+4",arg=after)
+    page.locator("#wEnter").click()
+    expect(page.locator("#windScreen")).to_be_hidden()
+    assert not errors
+
+
+def test_furai_long_reviews_keep_close_visible(client, admin, db, mobile):
+    from playwright.sync_api import expect
+    from app.models import Review, User, now
+
+    _settings(client, admin)
+    user=User(tg_id=714031, first_name="Тест", expires_at=now()+86400)
+    db.add(user);db.flush()
+    db.add_all([Review(user_id=user.id, text=f"Отзыв {i}: тестовая запись.", stars=5,status="published")
+                for i in range(18)])
+    db.commit()
+    _stub(mobile)
+    mobile.set_viewport_size({"width":320,"height":620})
+    mobile.goto("http://shop.test/app?lang=ru")
+    mobile.wait_for_function("() => ME?.tg_id === 714031")
+    mobile.locator("#quickRows button[onclick='sheetReviews()']").click()
+    expect(mobile.locator("#rvList .review")).to_have_count(12)
+    expect(mobile.locator("#sheet .sheet-heading")).to_be_visible()
+    mobile.locator("#sheet").evaluate("el=>el.scrollTop=el.scrollHeight")
+    expect(mobile.locator("#sheet .sheet-x")).to_be_in_viewport()
+    assert mobile.locator("#sheet").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    mobile.locator("#rvMore").click()
+    expect(mobile.locator("#rvList .review")).to_have_count(18)
+    mobile.locator("#sheet .sheet-x").click()
+    expect(mobile.locator("#sheet.on")).to_have_count(0)
