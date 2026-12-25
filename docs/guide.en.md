@@ -456,13 +456,15 @@ Changeable without a restart: free trial (under Plans), service name, welcome te
 
 Every day at the chosen hour (4:00 server time by default) the service makes an archive and sends it to the admins from `ADMIN_TELEGRAM_IDS` in Telegram. The last 7 are kept in `data/backups`. Admin → Settings → Backups: on/off, the hour, "Make and send now", download any of the kept ones. In the bot: `/backup`.
 
-The archive holds the whole database in a portable form (`db.json`, restores into SQLite or PostgreSQL), a copy of the SQLite file and the logo. It contains everything, panel passwords included — that is why it goes only to the admins.
+The archive holds the whole database in a portable form (`db.json`, restores into SQLite or PostgreSQL), the SQLite file from the same snapshot and the logo. It contains sensitive data including panel passwords, so keep a copy off the server and do not share it. The panel reports archive creation and Telegram delivery separately. A local pre-update copy does not replace scheduled delivery. If the archive grows beyond 49 MiB (including review photos), the bot sends a warning instead of the file. Download and store the verified archive off-server. If Telegram does not acknowledge delivery to every administrator, the panel warns; it does not automatically resend to everyone. Verify checks the ZIP and essential tables, plus every table row count and the file manifest for format 3, without changing the database; it is not a substitute for a trial restore into a separate installation. The `.env` file and external proxy configuration are not included; keep a separate secure copy.
 
 To restore on a new server: install with the script, then
 
 ```bash
 sudo vpn-seller restore /path/backup-….zip
 ```
+
+Restore validates the archive before stopping the shop. Make a separate fresh backup of the current database before replacing it; there is no automatic data rollback after restore. If restore fails, the installer attempts to restart the shop and reports that inspection is required.
 
 ## Updating
 
@@ -474,10 +476,12 @@ The shop watches for new versions itself. Every 6 hours it looks at the `VERSION
 
 How an update goes (the button and `sudo vpn-seller update` do the same):
 
-1. a database backup into `data/backups`;
+1. a database backup into `data/backups` and a validated previous-code archive; if either fails, the update stops before downloading code;
 2. the new code: `git pull`, or the repository archive from GitHub when the shop was not installed from git (`.env`, `data/` and the proxy settings are left alone);
 3. rebuild and restart;
-4. a check that the shop answers. **If it does not, the previous code comes back by itself**, the shop works again and the owners get a message with the reason.
+4. verify that the actual running version is the new one. On failure, the installer attempts to restore the previous code and reports the result. It does not roll back the database automatically, to avoid losing payments or newer records. Concurrent updates are blocked.
+
+When first upgrading from an older installer to 1.5.0, make and download a fresh verified archive beforehand; if automatic updates are on, prepare it before the new release is published: stopping on backup failure only takes effect after the new installer is installed.
 
 Afterwards comes "✅ The shop is updated to X" with the list of changes; the panel shows it once too. You can turn on an **automatic update at night** at the hour you choose — one try per version.
 

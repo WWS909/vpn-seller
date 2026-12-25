@@ -38,6 +38,7 @@
   --nav:62px;
   --sa-top:0px;
   --sa-bot:0px;
+  --sa-left:0px;--sa-right:0px;
   --font-d:"Unbounded","Golos Text",system-ui,sans-serif;
   --font-b:"Golos Text",system-ui,-apple-system,sans-serif;
 }
@@ -1002,6 +1003,61 @@ textarea.field{resize:none;min-height:96px}
 .review b{font-weight:500;font-size:14px}
 .review .s{color:var(--sig-txt);font-size:12px;margin-left:6px;letter-spacing:1px}
 .review p{color:var(--txt-2);font-size:13px;margin-top:5px;line-height:1.5}
+.review p{white-space:pre-wrap;overflow-wrap:anywhere}
+.rv-summary{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;margin:14px 0}
+.rv-score{display:grid;text-align:center;gap:4px;color:var(--txt-2);font-size:12px}
+.rv-score strong{font-size:34px;color:var(--txt);line-height:1}
+.rv-distribution{display:grid;gap:4px;color:var(--txt-2);font-size:12px}
+.rv-distribution > div{display:grid;grid-template-columns:22px 1fr 30px;align-items:center;gap:6px}
+.rv-distribution i{height:6px;border-radius:4px;background:var(--line-soft);overflow:hidden}
+.rv-distribution i span{display:block;height:100%;background:var(--sig);border-radius:4px}
+.rv-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rv-heading > small,.rv-count,.rv-note{font-size:12px;color:var(--txt-3)}
+.rv-photo{display:block;max-height:210px;width:auto;max-width:100%;object-fit:contain;border-radius:12px;margin:10px 0}
+.rv-own{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;font-size:13px}
+.rv-own p{display:flex;gap:8px;justify-content:space-between;margin:6px 0;color:var(--txt-2)}
+.rv-own article + article{border-top:1px solid var(--line);margin-top:9px;padding-top:7px}
+.rv-own .rv-own-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+.rv-own .rv-own-photo{display:block;font-size:12px}
+.rv-viewer .rv-note{color:var(--txt-2);text-align:center;max-width:290px}
+.rv-count{text-align:right;margin:4px 0 12px}
+.rv-photo-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rv-note{line-height:1.5;margin:6px 0}
+#rvStars button{min-width:40px;min-height:40px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #rvStars button[aria-pressed="true"] svg{animation:review-star-in .22s cubic-bezier(.22,.74,.24,1)}
+}
+@keyframes review-star-in{0%{transform:scale(.88)}60%{transform:scale(1.06)}100%{transform:none}}
+#rvImage[hidden],#rvRemove[hidden],#rvFile[hidden]{display:none}
+#rvPanel [hidden]{display:none!important}
+#rvPanel{min-width:0}
+#rvViewerStatus:empty{display:none}
+.rv-compose{margin:8px 0}
+.rv-filter{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:12px 0}
+.rv-filter label{display:grid;min-width:0;gap:4px;flex:1;font-size:12px;color:var(--txt-3)}
+.rv-filter select{min-width:0;width:100%;font:inherit;font-size:13px;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px}
+.rv-filter .chip{flex-shrink:0;min-height:40px}
+#rvResults{font-size:12px;color:var(--txt-3);min-height:0}
+#rvMore{margin-top:12px}
+.rv-thumb{display:block;text-align:left;max-width:100%;margin:8px 0 0;padding:0;overflow:hidden;border-radius:12px;color:var(--txt-2)}
+.rv-thumb .rv-photo{margin:0;max-height:180px}
+.rv-thumb span{display:block;font-size:12px;padding:4px 6px}
+.rv-status{font-size:12px;text-align:right}
+.rv-status.published{color:var(--sig-txt)}
+.rv-status.pending{color:var(--txt)}
+.rv-back{margin:4px 0 12px}
+#rvWrite label{display:block;font-size:13px;font-weight:600;margin:8px 0;color:var(--txt-2)}
+#rvWrite h4{margin-top:4px}
+#rvRatingText{margin:-6px 0 14px;font-size:13px;color:var(--sig-txt)}
+#rvWrite .rv-bonus{padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0;line-height:1.45;font-size:13px}
+#rvWrite textarea{min-height:96px;width:100%;resize:vertical}
+#rvWriteStatus:not(:empty){border-radius:9px;margin:8px 0;padding:8px;background:var(--line-soft);color:var(--txt)}
+.rv-viewer{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:12px;background:var(--ground);overflow:auto}
+.rv-viewer img{max-width:100%;max-height:70vh;min-height:0;object-fit:contain}
+@media(max-width:350px){.rv-summary{grid-template-columns:70px minmax(0,1fr);gap:8px}.rv-distribution>div{grid-template-columns:20px minmax(0,1fr) 24px;gap:3px}#rvStars{gap:4px}#rvStars button{min-width:40px}.rv-filter{gap:6px}.rv-filter .chip{padding:8px 10px}}
+
+@media(min-width:380px){#rvStars button{min-width:44px;min-height:44px}}
+
 
 .steps{list-style:none;counter-reset:s;display:grid;gap:18px;margin:4px 0 6px}
 .steps li{counter-increment:s;padding-left:38px;position:relative}
@@ -4260,6 +4316,30 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #sheet.conversation.compact .chat-foot{padding-block:6px}
 #sheet.conversation.compact .chat-welcome .garden-model{display:none}
 #sheet.conversation.compact #chatHuman{min-height:28px;margin-bottom:1px}
+/* A readable loyalty label and the existing island's optional motion. */
+:root[data-layout="flow"] #homeTier .s-lv b{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+:root[data-layout="flow"] #homeTier .lv-label{display:block;flex-basis:100%;margin-left:0;color:var(--txt-2);font-size:11px}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-layout="flow"][data-garden-ready][data-motion="lively"][data-breeze="on"] body[data-port="home"]:not(.garden-paused):not(:has(.sheet.on,#windScreen[open])) #windOpen>span{
+    animation:island-float 5.2s ease-in-out infinite;will-change:transform}
+}
+@keyframes island-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+/* In native fullscreen the OS and Telegram controls still exist, so leave
+   their full content-safe insets for the app's header, dock and dialogs. */
+:root[data-furai-fullscreen] body{padding-left:var(--sa-left);padding-right:var(--sa-right)}
+:root[data-furai-fullscreen] :is(#nav,#sheet){left:var(--sa-left);right:var(--sa-right)}
+:root[data-furai-fullscreen][data-layout="flow"][data-navbar="auto"] #nav{
+  width:calc(100% - var(--sa-left) - var(--sa-right) - 26px)}
+:root[data-furai-ui] #screenMode{width:36px;min-height:42px}
+:root[data-furai-ui] #screenMode .compress,
+:root[data-furai-ui][data-furai-fullscreen] #screenMode .expand{display:none}
+:root[data-furai-ui][data-furai-fullscreen] #screenMode .compress{display:inline}
+@media(max-width:359px){
+  :root[data-furai-ui][data-layout="flow"]:has(#screenMode:not([hidden])) .tools{margin-right:0}
+  :root[data-furai-ui][data-layout="flow"]:has(#screenMode:not([hidden])) .tools .tool{width:33px;min-height:42px}
+  :root[data-furai-ui][data-layout="flow"]:has(#screenMode:not([hidden])) .brand b{font-size:16px}
+}
+
 /* Island dashboard. The art and navigation keep their existing touch regions. */
 :root[data-layout="flow"] #flowActions .btn.pri{
   background:linear-gradient(112deg,#ffda79,#ffc347 75%,#ffb84c);
@@ -4532,6 +4612,78 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 }
 @keyframes loop-light{to{stroke-dashoffset:-86}}
 :root[data-layout="flow"][data-theme="light"] .vip-loop .glint{opacity:.45}
+
+/* FURAI motion polish: no changes to the store's existing theme variables.
+   Transform/opacity only, no layout animation or extra remote assets. */
+:root[data-furai-ui][data-layout="flow"]{
+  --fr-ease:cubic-bezier(.22,.74,.24,1);--fr-snap:cubic-bezier(.25,.81,.25,1);
+  --fr-seal:#f28772;
+}
+:root[data-furai-ui][data-layout="flow"][data-theme="light"]{--fr-seal:#bc503b}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .fr-accent{fill:var(--fr-seal)}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .fr-line-accent{stroke:var(--fr-seal)}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] :is(#quickRows,.sheet,.screen) .row .ic .furai-glyph{width:22px;height:22px;stroke-width:1.55}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .tools .furai-glyph{stroke-width:1.65}
+:root[data-furai-ui][data-layout="flow"] #quickRows .row .ic{
+  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  box-shadow:inset 0 1px color-mix(in srgb,currentColor 9%,transparent);
+}
+:root[data-furai-ui][data-layout="flow"] #quickRows .row .ch{align-self:start;margin-top:8px;opacity:.85}
+:root[data-furai-ui][data-layout="flow"] .loc .fl.illustrated{overflow:hidden}
+:root[data-furai-ui][data-layout="flow"] .loc .fl.illustrated .s-landmark{display:block}
+/* Keep the summary's existing label and count; the line artwork is
+   decorative, never a device availability or connection indicator. */
+.fr-device-illustration{display:none}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card{
+  position:relative;grid-template-columns:minmax(0,1fr) minmax(68px,32%);
+  column-gap:10px;overflow:hidden;
+}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card>.lbl{grid-area:1/1}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card>.days{grid-area:2/1}
+:root[data-furai-ui][data-layout="flow"] .fr-device-illustration{
+  display:block;grid-area:1/2/3/3;width:100%;height:auto;color:var(--ink);max-height:70px;justify-self:end;
+  pointer-events:none;user-select:none;
+}
+:root[data-furai-ui][data-layout="flow"] #flowCapacity{grid-row:3;grid-column:1/-1}
+@media (max-width:359px){
+  :root[data-furai-ui][data-layout="flow"] #s-devs>.card{grid-template-columns:minmax(0,1fr) minmax(62px,29%);gap:4px 8px;padding:14px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] .screen.on{animation:furai-page-in .26s var(--fr-ease) both}
+  :root[data-furai-ui][data-layout="flow"][data-navbar="auto"][data-motion="lively"] #nav .pill{transition-duration:.30s;transition-timing-function:var(--fr-snap)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #nav .on .ni svg{animation:furai-tab-in .24s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet{transition:transform .23s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.on{transition:transform .33s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.fresh:not(.conversation)>*:not(.grab):not(.sheet-x):not(.sheet-heading){animation:furai-sheet-content .24s var(--fr-ease) both}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.fresh:not(.conversation)>*:nth-child(n+5){animation-delay:0s}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] :is(#quickRows .row,.tool,.btn,.nav button,.loc-info,.flow-level) {
+    transition:transform .18s var(--fr-ease),opacity .18s ease,background-color .18s ease;
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] :is(#quickRows .row,.tool,.loc-info,.flow-level):active{transform:scale(.982)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #quickRows .row .ic{transition:transform .22s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #quickRows .row:active .ic{transform:scale(.90)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] .s-term i{transition:width .32s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-garden-ready][data-breeze="on"] #windOpen>span{
+    animation:island-float 5.2s ease-in-out infinite;
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-breeze="on"] #windOpen{
+    transition:transform .26s var(--fr-ease);
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-breeze="on"] #windOpen:active{
+    transform:translate(var(--tx,0px),var(--ty,0px)) scale(.97);
+  }
+  :root[data-furai-ui][data-layout="flow"]:has(#sheet.on,#windScreen[open])
+    :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint),
+  :root[data-furai-ui][data-layout="flow"] body:is(.garden-paused,:not([data-port="home"]))
+    :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint){animation-play-state:paused!important}
+  body.garden-paused :is(#cloudBank *, .shore>i,.shore-view>span,.vip-loop .glint,#windScreen .sky *,#windWait .sky *){animation-play-state:paused!important}
+  :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #cloudBank *{animation:none!important}
+  :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #windOpen{transition:none}
+}
+@keyframes furai-page-in{from{opacity:.72;transform:translate3d(calc(var(--dx,0px)*.40),0,0)}to{opacity:1;transform:none}}
+@keyframes furai-tab-in{from{transform:translateY(2px) scale(.93)}to{transform:none}}
+@keyframes furai-sheet-content{from{opacity:.76;transform:translate3d(0,4px,0)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -4993,6 +5145,29 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 <g id="i-tag"><path d="M3.6 12.4V4.6a1 1 0 0 1 1-1h7.8l8.2 8.2a1.4 1.4 0 0 1 0 2l-6.8 6.8a1.4 1.4 0 0 1-2 0z"/><circle cx="8.4" cy="8.4" r="1.4"/></g>
 <g id="i-link"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></g>
 <g id="i-key"><circle cx="8" cy="15.6" r="4.2"/><path d="m11 12.6 8.6-8.6M16.8 6.8l2.4 2.4M14.6 9l1.8 1.8"/></g>
+<!-- FURAI Island: original line glyphs with a restrained seal accent.
+     Only selected by the brand-scoped regular icon mode. -->
+<g id="fr-chat"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5.8 3.2v-3.2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".09"/><path d="M7.2 9h9.6M7.2 12.5h6.2"/><circle cx="18" cy="12.5" r="1.15" class="fr-accent" stroke="none"/></g>
+<g id="fr-shield"><path d="M12 3.1 4.6 6.2v5.5c0 4.2 3.1 7.5 7.4 9.2 4.3-1.7 7.4-5 7.4-9.2V6.2Z" fill="currentColor" fill-opacity=".09"/><path d="m8.2 12 2.4 2.5 5.2-5.3"/><path d="M12 5.9v1.5" class="fr-line-accent"/></g>
+<g id="fr-star"><path d="m12 3.4 2.6 5.5 6.1.7-4.4 4.25 1 6-5.3-2.95-5.3 2.95 1-6-4.4-4.25 6.1-.7Z" fill="currentColor" fill-opacity=".09"/><path d="M12 11.1v2.8" class="fr-line-accent" stroke-width="2.1"/></g>
+<g id="fr-gift"><rect x="4" y="9.5" width="16" height="11" rx="1.8" fill="currentColor" fill-opacity=".09"/><path d="M3 9.5h18v3H3zM12 10v10.5M12 9.2c-2-4.7-5.7-6.3-6.8-3.6C4.3 8 7.8 9.3 12 9.2c2-4.7 5.7-6.3 6.8-3.6C19.7 8 16.2 9.3 12 9.2"/><path d="M12 13v5" class="fr-line-accent"/></g>
+<g id="fr-phone"><rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.8" fill="currentColor" fill-opacity=".09"/><path d="M9.8 5.6h4.4m-5.8 5.8 2.4 2.3 4.6-4.5"/><path d="M10.7 18.4h2.6" class="fr-line-accent"/></g>
+<g id="fr-laptop"><path d="M5 5h14a1.7 1.7 0 0 1 1.7 1.7v10H3.3v-10A1.7 1.7 0 0 1 5 5ZM2 17l1.5 2h17L22 17" fill="currentColor" fill-opacity=".09"/><path d="M6.5 11.6q2.5-2.7 5.5 0t5.5 0" class="fr-line-accent"/></g>
+<g id="fr-tv"><rect x="3" y="5" width="18" height="13" rx="2.3" fill="currentColor" fill-opacity=".09"/><path d="M8 21h8M12 18v3M6.2 12q2.6-2.7 5.8 0t5.8 0" /><circle cx="18" cy="15.2" r=".75" class="fr-accent" stroke="none"/></g>
+<g id="fr-dev"><path d="M13.5 17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4h13a1.5 1.5 0 0 1 1.5 1.5V8M1.8 17l1.5 2h10" /><rect x="14" y="9" width="7.5" height="12" rx="1.8" fill="currentColor" fill-opacity=".12"/><path d="M16.8 18.5h1.7" class="fr-line-accent"/></g>
+<g id="fr-key"><circle cx="8.1" cy="15.6" r="4.3" fill="currentColor" fill-opacity=".09"/><circle cx="8.1" cy="15.6" r="1.1"/><path d="M11.1 12.5 19.6 4m-3 3 2.7 2.7m-5-0.4 2 2"/><circle cx="19.6" cy="4" r="1" class="fr-accent" stroke="none"/></g>
+<g id="fr-friends"><circle cx="8.6" cy="8" r="3.1" fill="currentColor" fill-opacity=".12"/><path d="M2.8 20v-1.2a5.8 5.8 0 0 1 11.6 0V20ZM16 5.2a3 3 0 0 1 0 5.9m1.3 3.6c2.4.4 4 2.1 4 4.7v.6"/><path d="M5.5 17.5h6.1" class="fr-line-accent" /></g>
+<g id="fr-help"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".09"/><path d="M9 8.5a3 3 0 1 1 5.1 2.1c-1.3 1-2.1 1.4-2.1 3.1"/><circle cx="12" cy="17.4" r="1.05" class="fr-accent" stroke="none"/></g>
+<g id="fr-user"><circle cx="12" cy="8" r="3.6" fill="currentColor" fill-opacity=".1"/><path d="M4.6 20v-.7a7.4 7.4 0 0 1 14.8 0v.7"/><path d="M9 20h6" class="fr-line-accent"/></g>
+<g id="fr-ref"><path d="M20.3 12a8.3 8.3 0 1 1-2.2-5.7m2.4-2.8v5.2h-5.2"/><path d="m8.4 12.3 2.4 2.3 4.8-4.9" class="fr-line-accent"/></g>
+<g id="fr-wallet"><path d="M18.5 6.8V4.5L5 7.1A2 2 0 0 0 3 9v9a2 2 0 0 0 2 2h13.5a2 2 0 0 0 2-2v-2m-17-7h15a2 2 0 0 1 2 2v1" fill="currentColor" fill-opacity=".09"/><path d="M21 12v4h-5a2 2 0 0 1 0-4Z"/><circle cx="16.5" cy="14" r=".8" class="fr-accent" stroke="none"/></g>
+<g id="fr-globe"><circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity=".08"/><path d="M3.4 12h17.2M12 3.4c3 3.6 3 13.6 0 17.2-3-3.6-3-13.6 0-17.2Z"/><circle cx="18" cy="7" r="1.5" class="fr-accent" stroke="none"/></g>
+<g id="fr-down"><path d="M12 3v12m-5-5 5 5 5-5M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/><path d="M10 20.5h4" class="fr-line-accent"/></g>
+<g id="fr-bolt"><path d="M13.7 3 5.5 13.2h6l-1.2 7.8 8.2-10.2h-6Z" fill="currentColor" fill-opacity=".12"/><path d="m13.8 3-1 5.4" class="fr-line-accent"/></g>
+<g id="fr-card"><rect x="3" y="5" width="18" height="14" rx="2.4" fill="currentColor" fill-opacity=".08"/><path d="M3.5 9.5h17M6.5 15h3.5"/><circle cx="17.2" cy="15" r="1.4" class="fr-accent" stroke="none"/></g>
+<g id="fr-qr"><rect x="3.5" y="3.5" width="6.8" height="6.8" rx="1.2"/><rect x="13.7" y="3.5" width="6.8" height="6.8" rx="1.2"/><rect x="3.5" y="13.7" width="6.8" height="6.8" rx="1.2"/><path d="M13.7 13.7h3.4v3.4h-3.4zm6.8 0v3.4m-6.8 3.4h6.8"/><rect x="15.7" y="5.5" width="2.8" height="2.8" class="fr-accent" stroke="none" rx=".5"/></g>
+<g id="fr-list"><rect x="5" y="3.4" width="14" height="17.2" rx="2.3" fill="currentColor" fill-opacity=".08"/><path d="M9 8h6m-6 4h6m-6 4h4"/><path d="M8 8h.1" class="fr-line-accent"/></g>
+<g id="fr-tag"><path d="M4 4h8.5L21 12.5l-8.5 8.5L4 12.5Z" fill="currentColor" fill-opacity=".09"/><circle cx="8" cy="8" r="1.25" class="fr-accent" stroke="none"/><path d="m11 15 4-4"/></g>
 </defs></svg>
 
 <div class="shore" aria-hidden="true"><div id="cloudBank"></div>
@@ -5020,6 +5195,12 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <svg aria-hidden="true" width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
         <path class="night" d="M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/>
         <path class="day" d="M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20"/>
+      </svg>
+    </button>
+    <button class="tool" type="button" id="screenMode" onclick="toggleFuraiFullscreen()" hidden>
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+        <path class="compress" d="M3 9h6V3m12 6h-6V3m6 12h-6v6m-12-6h6v6"/>
       </svg>
     </button>
     <button class="tool" id="btnSync" onclick="syncNow()" data-aria="refresh">
@@ -5147,6 +5328,14 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <div class="days" style="margin:10px 0 0">
         <b id="devUsed">—</b><span id="devLimit"></span>
       </div>
+      <svg class="fr-device-illustration" aria-hidden="true" viewBox="0 0 116 76" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path class="fr-device-back" d="M11 9h70a5 5 0 0 1 5 5v38H6V14a5 5 0 0 1 5-5Z" fill="currentColor" fill-opacity=".08"/>
+        <path d="M6 52 1.8 60h79" opacity=".8"/>
+        <path d="M12 38c12-12 21-9 31-4s22 7 34-8M12 43c11-8 20-7 30-1s22 8 34-5" opacity=".66"/>
+        <rect x="79" y="24" width="31" height="46" rx="6" fill="var(--card)" stroke="currentColor"/>
+        <path d="M89 30h11m-12 15 5 5 9-10" stroke="var(--fr-seal)"/>
+        <path d="M91 64h7"/>
+      </svg>
       <div id="flowCapacity"></div>
     </div>
     <p style="color:var(--txt-2);font-size:13.5px;margin:14px 2px 0" id="devLead"></p>
@@ -5664,6 +5853,7 @@ function applyStaticTexts(){
   const q = $("locQ"); if (q){ q.placeholder = t("findCountry"); q.setAttribute("aria-label", t("findCountry")); }
   $("locClear").setAttribute("aria-label",t("locClear"));
   $("locFilters").setAttribute("aria-label",t("locations"));
+  syncFuraiFullscreen();
 }
 
 /* ==========================================================
@@ -5676,6 +5866,11 @@ let previewTagline = null;
 let CFG = null;           // /api/app/config — public shop data
 let ME = null;            // /api/app/me — the person (only inside Telegram)
 let tg = null;
+// Telegram can minimize a Mini App while the WebView itself remains visible.
+// Keep this independent from browser visibility and the import-return logic.
+let telegramInactive=false;
+const visualSuspended=()=>document.hidden || telegramInactive;
+let syncVisualEffects=()=>{};
 let START = "";
 const $ = id => document.getElementById(id);
 
@@ -5960,10 +6155,11 @@ function go(id){
   if (id==="locs" && isGarden() && CFG)drawLocs();
   if (id === "sub" && ME && !ME.pending_checkout && !checkoutDraft()) rememberCheckout();
   const from = TABS.findIndex(x => x.id === tab), to = TABS.findIndex(x => x.id === id);
+  const same = id===tab && isFuraiIsland();
   tab = id;
-  document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
+  if(!same)document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
   const el = $("s-" + id);
-  if (el){
+  if (el && (!same || !el.classList.contains("on"))){
     // The new screen slides in from the side its tab is on.
     el.style.setProperty("--dx", (to > from ? 22 : to < from ? -22 : 0) + "px");
     el.classList.add("on");
@@ -5975,6 +6171,20 @@ function go(id){
 }
 /* Local presentation preferences, independent from prices or account permissions. */
 const isGarden=()=>document.documentElement.dataset.layout==="flow";
+const isFuraiIsland=()=>isGarden() && document.documentElement.hasAttribute("data-furai-ui");
+/* Keep unchanged dashboard nodes intact across polling, preserving focus and CSS animation phase. */
+function stableFuraiMarkup(el, markup){
+  const keep=isFuraiIsland();
+  if(keep && el._furaiMarkup===markup)return;
+  const actionKey=node=>node && el.contains(node) && node!==el ? node.getAttribute("onclick") : null;
+  const active=keep?actionKey(document.activeElement):null;
+  const returnTo=keep?actionKey(lastFocus):null;
+  el.innerHTML=markup;
+  el._furaiMarkup=keep?markup:undefined;
+  const match=key=>[...el.querySelectorAll("button[onclick]")].find(b=>b.getAttribute("onclick")===key);
+  if(active)match(active)?.focus({preventScroll:true});
+  if(returnTo)lastFocus=match(returnTo)||null;
+}
 const gardenSky=["clock","dawn","day","dusk","night"];
 const gardenSeasons=["auto","spring","summer","autumn","winter"];
 function gardenRead(k,allowed,fallback){
@@ -6020,7 +6230,7 @@ function gardenMoving(){
   return isGarden() && gardenAuto==="on" && MOTION()!=="off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 function gardenTick(){
-  if(document.hidden || !isGarden())return;
+  if(visualSuspended() || !isGarden())return;
   scheduleNetworkExpiry();
   if(tab==="home" && !$("flowHome").hidden) drawFlowNetwork();
   const d=new Date(),r=document.documentElement.dataset;
@@ -6042,7 +6252,7 @@ function gardenShift(x,y){
   el.style.setProperty("--tx",x.toFixed(1)+"px");el.style.setProperty("--ty",y.toFixed(1)+"px");
 }
 function tiltGarden(e){
-  if(!gardenTilt || !gardenMoving() || document.hidden || tab!=="home" || sheetOpen() || !Number.isFinite(e.gamma) || !Number.isFinite(e.beta))return;
+  if(!gardenTilt || !gardenMoving() || visualSuspended() || tab!=="home" || sheetOpen() || !Number.isFinite(e.gamma) || !Number.isFinite(e.beta))return;
   const clip=x=>Math.max(-1,Math.min(1,x));
   gardenShift(8*clip(e.gamma/29),6*clip((e.beta-37)/34));
 }
@@ -6069,13 +6279,24 @@ function initGarden(){
   if(!isGarden() || $("cloudBank").hasChildNodes())return;
   $("cloudBank").innerHTML=ambientMarkup();
   $("windOpen").addEventListener("pointermove",e=>{
-    if(e.pointerType!=="mouse"||!gardenMoving())return;
+    if(e.pointerType!=="mouse"||!gardenMoving()||visualSuspended())return;
     const r=e.currentTarget.getBoundingClientRect();gardenShift((e.clientX-r.left-r.width/2)*.082,(e.clientY-r.top-r.height/2)*.068);
   });
   $("windOpen").addEventListener("pointerleave",()=>gardenShift(0,0));
-  document.addEventListener("visibilitychange",gardenTick);
   setInterval(gardenTick,60000);
 }
+function syncVisualLifecycle(){
+  const paused=visualSuspended(), was=document.body.classList.contains("garden-paused");
+  document.body.classList.toggle("garden-paused",paused);
+  windScene?.suspend(telegramInactive);
+  syncVisualEffects();
+  if(was && !paused)gardenTick();
+}
+function miniAppActivity(active){
+  telegramInactive=!active;
+  syncVisualLifecycle();
+}
+document.addEventListener("visibilitychange",syncVisualLifecycle);
 function gardenPick(group,value,b){
   if(group==="time" && gardenSky.includes(value)){
     gardenTime=value;gardenSave("time",value);
@@ -6150,7 +6371,7 @@ function islandMember(l){
   const pct=next?Math.max(0,Math.min(100,100*(l.spent-cur.threshold)/(next.threshold-cur.threshold))):100;
   const note=next?uiText("До ","To ")+next.name+" · "+money(Math.max(0,next.threshold-l.spent)):uiText("Высший уровень","Top tier");
   return `<button class="flow-level" onclick="memberDetails()">
-   ${badgeArt(gardenStage())}<span class="s-lv"><b>${esc(cur.name)}${cur.percent?`<em>−${cur.percent}%</em>`:""}</b>
+   ${badgeArt(gardenStage())}<span class="s-lv"><b><small class="lv-label">${uiText("Лояльность","Loyalty")}</small>${esc(cur.name)}${cur.percent?`<em>−${cur.percent}%</em>`:""}</b>
    <span>${esc(note)}</span><span class="s-levelbar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>${svg("i-chev",16)}</button>`;
 }
 function showStage(i){
@@ -6248,6 +6469,12 @@ function landmark(code){
     US:'<path d="M5 34h34M11 33V19h5v13m1 0V13h4V8h3v5h3v19m3 0V23h5v10M22 3v4" fill="#8cc5b9"/><path d="M21 17v12m3-12v12"/>',
     SG:'<path d="M5 34h34M10 31l2-15h5l-1 15m5 0V16h5v15m5 0-2-15h5l3 15" fill="#9fd5d3"/><path d="M5 12q14-5 34-1l-5 5H9Z" fill="#f6c96b"/>'
   };
+  if(isFuraiIsland())Object.assign(art,{
+    GB:'<path d="M7 34h30M16 33V14h12v19M15 14l7-10 7 10M13 18h18M18 22v8m8-8v8" fill="#e7ae65"/><circle cx="22" cy="18" r="4.2" fill="#fff3d1"/><path d="M22 16v2l2 1"/>',
+    AT:'<path d="M4 34 15 16l7 10 5-18 13 26Z" fill="#94b7b9"/><path d="m21 19 6-11 7 14-7-3-3 4Z" fill="#fff7df"/><path d="M9 34V25h12v9m-14-9 8-7 8 7Z" fill="#d17a54"/><path d="M13 29h4v5"/>',
+    CH:'<path d="M4 34 20 8l5 8 5-3 10 21Z" fill="#719baf"/><path d="m14 18 6-10 6 10-6-2-3 3Z" fill="#fff4e1"/><path d="M28 34v-9h9v9m-11-9 6.5-5 6.5 5Z" fill="#d58158"/>',
+    SE:'<path d="M6 34h32M10 33V20h24v13M8 20l14-10 14 10Z" fill="#e3b467"/><path d="M13 25h5v5h-5m13-5h5v5h-5M20 33v-7h4v7" fill="#fff4cf"/><path d="M23 10V6h8" stroke="#d85e3f"/>',
+  });
   if(!Object.hasOwn(art,code))return "";
   return `<svg viewBox="0 0 44 40" class="s-landmark" aria-hidden="true" fill="none" stroke="#285357" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
   <rect width="44" height="40" rx="11" fill="#d7f1ea" stroke="none"/><circle cx="31" cy="12" r="7" fill="#ffa667" stroke="none"/>
@@ -6365,6 +6592,49 @@ function applySafeArea(){
   const r = document.documentElement.style;
   r.setProperty("--sa-top", ((s.top || 0) + (c.top || 0)) + "px");
   r.setProperty("--sa-bot", ((s.bottom || 0) + (c.bottom || 0)) + "px");
+  for(const side of ["left","right"])r.setProperty("--sa-"+side, ((s[side] || 0)+(c[side] || 0))+"px");
+}
+/* Telegram Bot API 8+. This uses the documented WebApp API, not an
+   attempt to cover, modify, or simulate Telegram's native controls. */
+function canFuraiFullscreen(){
+  return !PREVIEW && !!tg?.initData && document.documentElement.hasAttribute("data-furai-ui") &&
+    ["android","android_x","ios"].includes(tg.platform) &&
+    typeof tg.requestFullscreen==="function" && typeof tg.exitFullscreen==="function" &&
+    (typeof tg.isVersionAtLeast==="function"?tg.isVersionAtLeast("8.0"):parseFloat(tg.version)>=8);
+}
+function syncFuraiFullscreen(){
+  const b=$("screenMode"), can=canFuraiFullscreen(), full=can && !!tg.isFullscreen;
+  b.hidden=!can;
+  document.documentElement.toggleAttribute("data-furai-fullscreen",full);
+  b.setAttribute("aria-label", full?uiText("Выйти из полноэкранного режима","Exit fullscreen"):uiText("Полноэкранный режим","Fullscreen"));
+  b.setAttribute("aria-pressed",String(full));
+  applySafeArea();
+}
+function toggleFuraiFullscreen(){
+  if(!canFuraiFullscreen())return;
+  try{
+    if(tg.isFullscreen){localStorage.setItem("kv_furai_fullscreen","off");}
+    else localStorage.removeItem("kv_furai_fullscreen");
+  }catch{}
+  try{tg.isFullscreen?tg.exitFullscreen():tg.requestFullscreen();}catch{}
+  syncFuraiFullscreen();
+}
+function initFuraiFullscreen(){
+  syncFuraiFullscreen();
+  if(!canFuraiFullscreen())return;
+  let wasFull=!!tg.isFullscreen;
+  if(tg.onEvent){
+    tg.onEvent("fullscreenChanged",()=>{
+      if(wasFull && !tg.isFullscreen){try{localStorage.setItem("kv_furai_fullscreen","off");}catch{}}
+      if(tg.isFullscreen){try{localStorage.removeItem("kv_furai_fullscreen");}catch{}}
+      wasFull=!!tg.isFullscreen;
+      syncFuraiFullscreen();
+    });
+    tg.onEvent("fullscreenFailed",syncFuraiFullscreen);
+  }
+  let wanted=true;
+  try{wanted=localStorage.getItem("kv_furai_fullscreen")!=="off";}catch{}
+  if(wanted && !wasFull){try{tg.requestFullscreen();}catch{}}
 }
 
 /* ============================ sheet ============================ */
@@ -6412,7 +6682,8 @@ function openSheet(html, conversation = false){
     sh.setAttribute("aria-labelledby", title.id);
     if(!conversation && document.documentElement.dataset.layout==="flow" &&
        title.previousElementSibling?.classList.contains("sheet-x") &&
-       sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm")){
+       (sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm") ||
+        (isFuraiIsland() && sh.querySelector("#rvPanel,#stageTabs")))){
       const heading=document.createElement("div");
       heading.className="sheet-heading";
       heading.append(sh.querySelector(".grab"),sh.querySelector(".sheet-x"),title);
@@ -6450,7 +6721,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ e.preventDefault(); onBack(); return; }
   if (e.key !== "Tab") return;
   const f = [...sh.querySelectorAll('a[href],button,input,textarea,select,details>summary,[tabindex]:not([tabindex="-1"])')]
-    .filter(el => !el.disabled && el.offsetParent !== null);
+    .filter(el => !el.disabled && !el.closest("[inert]") && el.offsetParent !== null);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1];
   if (e.shiftKey && (document.activeElement === first || document.activeElement === sh)){ e.preventDefault(); last.focus(); }
@@ -6462,7 +6733,9 @@ function drawBrand(){
   const kb = window.KV_BRAND || {};
   const name = (CFG && CFG.brand) || kb.brand || "VPN";
   $("brandName").textContent = name;
+  document.documentElement.toggleAttribute("data-furai-ui", /^furai(?:\s*vpn)?$/i.test(name.trim()));
   document.title = name;
+  if(tg)syncFuraiFullscreen();
   const logo = (CFG && CFG.logo !== undefined) ? CFG.logo : kb.logo;
   const m = $("brandMark");
   if(kb.themeMark){
@@ -6729,7 +7002,7 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-const windScript="/assets/island.js?v=5";
+const windScript="/assets/island.js?v=7";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){
@@ -6922,7 +7195,7 @@ async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
     $("wEnter").autofocus=true;
     el.showModal();
     if (automatic) $("wEnter").blur();
-    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:isGarden() && !gardenMoving()?"off":MOTION(),night,choose,ripple,lost:unavailable});
+    windScene=window.createWindIsland($("windCanvas"),pins,{stage,season:document.documentElement.dataset.season,motion:isGarden() && !gardenMoving()?"off":MOTION(),paused:telegramInactive,night,choose,ripple,lost:unavailable});
     if(!windScene)return unavailable();
     if(automatic)try{sessionStorage.setItem("wind.intro","1");}catch{}
     syncChrome();
@@ -7162,12 +7435,16 @@ function drawFlow(){
   dial.setAttribute("aria-pressed",String(flowData));
   const caption = !ME && !ready ? t("loading") :
     !st.has && !st.grace && !st.tgOnly && !ME?.expires_at && !blocked ? t("letsStart") : title;
-  dial.innerHTML=usable ? `
+  const percentRemaining=!vip && !flowData && ME?.plan?.days
+    ?Math.min(100,Math.max(0,100*(st.end-observationTime())/(86400*ME.plan.days))):null;
+  stableFuraiMarkup(dial,usable ? `
     <span class="flow-active${!vip && st.left<=3?" soon":""}">${esc(top)}</span>
     ${vip?vipLoop():`<span class="flow-figure" style="--digits:${Math.max(2,String(metric).length)}">${text} <small>${esc(label)}</small></span>`}
     <span class="flow-until">${esc(bottom)}${isData?svg("flow-traffic",14):""}</span>
-    ${!vip && !flowData && ME.plan?.days ? `<i class="s-term" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,100*(st.end-observationTime())/(86400*ME.plan.days)))}%"></i></i>`:""}` :
-    `<span class="flow-empty">${esc(caption)}</span>`;
+    ${percentRemaining!==null ? `<i class="s-term" aria-hidden="true"><i></i></i>`:""}` :
+    `<span class="flow-empty">${esc(caption)}</span>`);
+  const termBar=dial.querySelector(".s-term i");
+  if(termBar){const width=percentRemaining.toFixed(2)+"%";if(termBar.style.width!==width)termBar.style.width=width;}
   if(isData) dial.setAttribute("aria-label",[top,text,label,bottom,dial.title].join(" "));
   else dial.removeAttribute("aria-label");
   $("flowNote").textContent=usable?"":info;
@@ -7177,17 +7454,17 @@ function drawFlow(){
     action=`<button class="btn pri" onclick="sheetConnect()" aria-label="${esc(t("connectDevice"))}">${esc(t("fjConnect"))}${svg("i-arr",19)}</button>`+
       (renew?`<button class="btn gho" onclick="go('sub')">${esc(t("haRenewRow"))}</button>`:"");
   }else if(!blocked && !salesPaused() && ready) action=homeMain(st);
-  $("flowActions").innerHTML=action;
+  stableFuraiMarkup($("flowActions"),action);
   const stats=$("flowStats");
   drawFlowNetwork();
   stats.hidden=!st.has || blocked;
-  if(stats.hidden){ stats.innerHTML=""; return; }
+  if(stats.hidden){ stableFuraiMarkup(stats,""); return; }
   const traffic=limited ? accountSummary(ME.traffic_used||0,ME.traffic_limit) : uiText("Безлимит","Unlimited");
   const devices=st.lim ? st.used+uiText(" из "," of ")+st.lim : st.used+" / ∞";
   const next=svg("i-chev",15);
   const percent=limited?Math.min(100,Math.max(0,100*ME.traffic_used/ME.traffic_limit)):0;
   const trafficBar=limited?`<i class="shore-meter" data-low="${percent>=90}" aria-hidden="true"><i style="width:${percent}%"></i></i>`:"";
-  stats.innerHTML=`
+  stableFuraiMarkup(stats,`
     <button onclick="go('devs')">
       ${svg("flow-devs",22)}<span>${esc(t("devices"))}</span>
       <strong>${esc(devices)}</strong>${next}${flowSlots(st.used,st.lim)}
@@ -7195,7 +7472,7 @@ function drawFlow(){
     <button onclick="flowUsage()">
       ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
       <strong>${esc(traffic)}</strong>${next}${trafficBar}
-    </button>`;
+    </button>`);
 }
 
 function drawHome(){
@@ -7220,7 +7497,7 @@ function drawHome(){
   status.hidden = !preparing;
 
   $("homeDeal").innerHTML = autoDisc().kind==="loyalty" ? "" : dealHtml();
-  $("homeTier").innerHTML = ME?.vip && !isGarden() ? "" : memberCard(true);
+  stableFuraiMarkup($("homeTier"), memberCard(true));
   const showVip=has && (ME.vip || ME.vip_style) && !ME.blocked && !ME.traffic_blocked;
   $("s-home").classList.toggle("vip-access",!!showVip);
   const daysNow = has ? Math.max(0, Math.ceil((ME.expires_at - observationTime()) / 86400)) : 0;
@@ -7319,6 +7596,8 @@ function drawHome(){
     rows.push(["sheetSupport()", "i-chat", t("support"), t("supportN")]);
   if(isGarden() && ME && (has || ME.grace_until || ME.tg_only_until))
     rows.push(["connectionHelp()", "i-shield", uiText("Диагностика","Diagnostics"),uiText("Доступ и настройки","Access and setup")]);
+  if(CFG?.reviews)rows.push(reviewHomeLink());
+  if(CFG?.android_release)rows.push(androidDownloadHomeLink());
   // Whitelist-bypass servers: their gigabytes, left and a way to top up.
   if (CFG && CFG.bypass && has){
     const left = Math.max(0, (ME.bypass_limit || 0) - (ME.bypass_used || 0));
@@ -7327,15 +7606,18 @@ function drawHome(){
   const inv = inviteRow();
   if (inv) rows.push(inv);
   rows.push(["sheetRedeem()", "i-key", t("redeemCode"), t("redeemNote")]);
-  $("quickRows").innerHTML = shortcutRows([...rows, ...extraHomeLinks()]);
+  stableFuraiMarkup($("quickRows"), shortcutRows([...rows, ...extraHomeLinks(false)]));
   drawHomeAlt();
   drawFlow();
 }
 
-function extraHomeLinks(){
+function reviewHomeLink(){return ["sheetReviews()", "i-star", t("reviews"), uiText("Оценки и ваш отзыв","Ratings and your review")];}
+function androidDownloadHomeLink(){return ["sheetAndroidDownload()", "i-phone", uiText("Скачать Android","Download Android"), uiText("Приложение · APK","App · APK")];}
+function extraHomeLinks(includeQuickLinks=true){
   const rows = [];
+  if (includeQuickLinks&&CFG?.reviews) rows.push(reviewHomeLink());
+  if (includeQuickLinks&&CFG?.android_release) rows.push(androidDownloadHomeLink());
   if (CFG?.gifts) rows.push(["sheetGift()", "i-gift", t("giftSub"), t("giftNote")]);
-  if (CFG?.reviews) rows.push(["sheetReviews()", "i-star", t("reviews"), t("reviewsN")]);
   rows.push(["sheetFaq()", "i-help", t("help"), t("faqN")]);
   return rows;
 }
@@ -8428,7 +8710,7 @@ function drawDevs(){
   const fresh = id => known && !known.has(id) && entered && MOTION() !== "off";
   SEEN.devIds = now;
   $("devLimit").textContent = has ? (ME.device_limit ? t("ofN", { n:ME.device_limit }) : t("unlimitedDev")) : t("noSub");
-  $("flowCapacity").innerHTML = has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "";
+  stableFuraiMarkup($("flowCapacity"), has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "");
   const full=has && ME.device_limit>0 && devs.length>=ME.device_limit;
   $("devLead").classList.toggle("full",!!full);
   $("devLead").textContent = full ? uiText("Все места заняты. Для нового устройства отвяжите одно из списка.",
@@ -9317,34 +9599,251 @@ async function redeem(){
 }
 
 /* ============================ reviews ============================ */
-let reviewStars = 5;
-async function sheetReviews(){
-  let data = { items:[], average:0, count:0 };
-  try { data = await API.call("/api/app/reviews"); } catch (e) {}
+let reviewStars = 0, reviewPhoto = "", reviewPhotoToken = 0, reviewPhotoLoading = false;
+let reviewView = null;
+const rvText = (ru,en) => esc(uiText(ru,en));
+function sheetReviews(){
+  reviewStars = 0; reviewPhoto = ""; reviewPhotoLoading = false; ++reviewPhotoToken;
+  const eligible = !!ME?.expires_at && !PREVIEW;
   openSheet(`<h3>${esc(t("reviews"))}<i>.</i></h3>
-    ${data.count ? `<p class="lead">${esc(t("avg", { a:data.average, n:data.count + " " + pl(data.count, "reviewsN2") }))}</p>` : ""}
-    <div class="rows">${data.items.length ? data.items.map(r => `<div class="review">
-        <b>${esc(r.name)}</b><span class="s">${"★".repeat(r.stars)}</span><p>${esc(r.text)}</p></div>`).join("")
-      : `<div class="empty">${svg("i-star", 26)}<b>${esc(t("noReviews"))}</b></div>`}</div>
-    ${ME && !ME.expires_at ? `<p class="lead" style="margin-top:14px">${esc(t("reviewCustomers"))}</p>` : ""}
-    ${ME && ME.expires_at && ME.review_bonus ? `<p class="lead" style="margin-top:14px">${esc(t("reviewBonus", { n:ME.review_bonus + " " + pl(ME.review_bonus, "dN") }))}</p>` : ""}
-    ${ME && ME.expires_at ? `<h4>${esc(t("writeReview"))}</h4>
-    <div class="stars" id="rvStars"></div>
-    <textarea class="field" id="rvText" maxlength="1000" placeholder="${esc(t("reviewPh"))}"></textarea>
-    <button class="btn pri wide" style="margin-top:10px" onclick="sendReview()">${esc(t("send"))}</button>` : ""}`);
+    <div id="rvPanel">
+      <section id="rvRead">
+        ${eligible ? `<button id="rvCompose" type="button" class="btn pri wide rv-compose" onclick="showReviewComposer(true)">${esc(t("writeReview"))}</button>` :
+           ME&&!ME.expires_at ? `<p class="rv-note">${esc(t("reviewCustomers"))}</p>` : ""}
+        <div id="rvSummary" aria-live="polite"></div>
+        <div id="rvMine" aria-live="polite"></div>
+        <div class="rv-filter">
+          <label><span>${rvText("Сортировка","Sort")}</span><select id="rvSort" onchange="refreshReviewList()">
+            <option value="recent">${rvText("Сначала новые","Newest first")}</option>
+            <option value="highest">${rvText("Высокая оценка","Highest rated")}</option>
+            <option value="lowest">${rvText("Низкая оценка","Lowest rated")}</option>
+          </select></label>
+          <button type="button" id="rvOnlyPhotos" class="chip" aria-pressed="false" onclick="toggleReviewPhotos()">${rvText("С фото","With photos")}</button>
+        </div>
+        <div id="rvResults" aria-live="polite"></div>
+        <div class="rows" id="rvList" aria-busy="true"></div>
+        <button class="btn wide" id="rvMore" type="button" hidden onclick="loadReviews(true)">${rvText("Показать ещё","Show more")}</button>
+      </section>
+      ${eligible ? `<section id="rvWrite" hidden>
+        <button class="btn rv-back" type="button" onclick="showReviewComposer(false)">← ${rvText("Все отзывы","All reviews")}</button>
+        <h4>${esc(t("writeReview"))}</h4>
+        ${ME.review_bonus ? `<p class="rv-bonus">${esc(t("reviewBonus", { n:ME.review_bonus+" "+pl(ME.review_bonus,"dN") }))}</p>` : ""}
+        <label id="rvRatingLabel">${rvText("Ваша оценка","Your rating")}</label>
+        <div class="stars" id="rvStars" role="group" aria-labelledby="rvRatingLabel"></div>
+        <p id="rvRatingText" aria-live="polite"></p>
+        <label for="rvText">${rvText("Ваш отзыв","Your review")}</label>
+        <textarea class="field" id="rvText" maxlength="1000" oninput="rvLength()" placeholder="${esc(t("reviewPh"))}"></textarea>
+        <p class="rv-count" id="rvCount">0 / 1000</p>
+        <div class="rv-photo-controls">
+          <button class="btn" type="button" onclick="$('rvFile').click()">${rvText("Добавить фото","Add photo")}</button>
+          <button class="btn" type="button" id="rvRemove" hidden onclick="clearReviewPhoto()">${rvText("Убрать","Remove")}</button>
+          <input id="rvFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="readReviewPhoto(this)">
+        </div>
+        <img id="rvImage" class="rv-photo" alt="${rvText("Выбранное фото","Selected photo")}" hidden>
+        <p class="rv-note">${rvText("JPEG, PNG или WebP до 2 МБ. Уберите QR-коды, ссылки подписки и личные данные. Текст и фото могут быть опубликованы только после проверки.","JPEG, PNG or WebP up to 2 MB. Remove QR codes, subscription links and personal information. Text and photos may be published only after moderation.")}</p>
+        <p id="rvWriteStatus" class="rv-note" aria-live="polite"></p>
+        <button class="btn pri wide" type="button" id="rvSubmit" onclick="sendReview()">${rvText("Отправить отзыв","Submit review")}</button>
+      </section>` : ""}
+      <div id="rvViewer" class="rv-viewer" hidden role="dialog" aria-modal="true" aria-label="${rvText("Фото к отзыву","Review photo")}">
+        <button id="rvViewerClose" class="btn" type="button" onclick="closeReviewImage()">${esc(t("close"))}</button>
+        <p id="rvViewerStatus" class="rv-note" role="status"></p>
+        <img id="rvViewerImage" alt="${rvText("Фото к отзыву","Review photo")}" hidden>
+        <button id="rvViewerRetry" class="btn" type="button" hidden onclick="retryReviewImage()">${esc(t("retry"))}</button>
+      </div>
+    </div>`);
+  const view={panel:$("rvPanel"), seq:0, mineSeq:0, sort:"recent", photos:false, next:0, ids:new Set(), writing:false, viewer:false, opener:null, sending:false};
+  reviewView=view;
+  onSheetClose=()=>{ if(reviewView===view){ reviewView=null; ++reviewPhotoToken; } };
+  onSheetBack=()=>{if(view.viewer)closeReviewImage();else if(view.writing)showReviewComposer(false);else closeSheet();};
   drawStars();
+  loadReviews();loadMineReviews();
 }
+function reviewViewLive(view){ return !!view && view===reviewView && view.panel===$("rvPanel") && $("sheet").classList.contains("on"); }
+function showReviewComposer(on){
+  const v=reviewView;
+  if(!reviewViewLive(v)||!$("rvWrite")||v.sending)return;
+  v.writing=!!on; $("rvWrite").hidden=!on; $("rvRead").hidden=!!on;
+  $("sheet").scrollTop=0;
+  (on?$("rvStars")?.querySelector('[aria-pressed="true"],button'):$("rvCompose"))?.focus({preventScroll:true});
+}
+function reviewStarsText(value,max=5){
+  const n=Math.max(0,Math.min(max,Math.round(Number(value)||0)));
+  return "★".repeat(n)+"☆".repeat(max-n);
+}
+function reviewSummary(data){
+  const count=Number(data.count)||0;
+  if(!count)return "";
+  const ratings=Array.isArray(data.ratings)?data.ratings:[];
+  return `<div class="rv-summary">
+    <div class="rv-score"><strong>${esc(String(data.average))}</strong><span aria-hidden="true">${reviewStarsText(data.average)}</span>
+      <span>${esc(count+" "+pl(count,"reviewsN2"))}</span></div>
+    <div class="rv-distribution">${[5,4,3,2,1].map(rank=>{
+      const n=Math.max(0,Number(ratings[rank-1])||0);
+      return `<div><span>${rank} ★</span><i><span style="width:${Math.min(100,n/count*100)}%"></span></i><span>${n}</span></div>`;
+    }).join("")}</div></div>`;
+}
+function reviewCard(r){
+  const id=Number(r.photo_id);
+  return `<article class="review">
+    <div class="rv-heading"><div><b>${esc(r.name)}</b><span class="s" aria-label="${Number(r.stars)||0} ${rvText("из 5","of 5")}">${reviewStarsText(r.stars)}</span></div>
+    <small>${r.at?esc(dateStr(r.at)):""}</small></div><p>${esc(r.text)}</p>
+    ${Number.isSafeInteger(id)&&id>0?`<button type="button" class="rv-thumb" onclick="openReviewImage(${id},this)" aria-label="${rvText("Открыть фото","Open photo")}">
+      <img class="rv-photo" src="/api/app/reviews/${id}/photo" loading="lazy" decoding="async" alt="${rvText("Фото к отзыву","Review photo")}">
+      <span>${rvText("Увеличить фото","Enlarge photo")}</span></button>`:""}</article>`;
+}
+function refreshReviewList(){
+  const v=reviewView;if(!reviewViewLive(v))return;
+  v.sort=$("rvSort").value;v.next=0;v.ids.clear();loadReviews();
+}
+function toggleReviewPhotos(){
+  const v=reviewView;if(!reviewViewLive(v))return;
+  v.photos=!v.photos;
+  $("rvOnlyPhotos").setAttribute("aria-pressed",String(v.photos));
+  $("rvOnlyPhotos").classList.toggle("on",v.photos);refreshReviewList();
+}
+async function loadReviews(append=false){
+  const v=reviewView;if(!reviewViewLive(v)||append&&v.next===null)return;
+  const seq=++v.seq, list=$("rvList"), more=$("rvMore"), results=$("rvResults");
+  const offset=append?v.next:0;
+  list.setAttribute("aria-busy","true");more.disabled=true;
+  if(!append){v.ids.clear();list.replaceChildren();more.hidden=true;results.textContent=uiText("Загружаем отзывы…","Loading reviews…");}
+  if(PREVIEW){list.setAttribute("aria-busy","false");results.textContent=uiText("Отзывы появятся в действующем магазине.","Reviews appear in the live shop.");return;}
+  try{
+    const params=new URLSearchParams({sort:v.sort,photos:String(v.photos),limit:"12",offset:String(offset)});
+    const data=await API.call("/api/app/reviews?"+params.toString());
+    if(!reviewViewLive(v)||seq!==v.seq)return;
+    const items=Array.isArray(data.items)?data.items:[];
+    $("rvSummary").innerHTML=reviewSummary(data);
+    results.textContent=data.count ? (v.photos?uiText("С фото: ","With photos: ")+Number(data.matching||0):uiText("Отзывы клиентов","Customer reviews")) : "";
+    if(!append&&!items.length){
+      list.innerHTML=`<div class="empty">${svg("i-star",26)}<b>${esc(v.photos?uiText("Пока нет отзывов с фото","No reviews with photos yet"):t("noReviews"))}</b></div>`;
+    }else{
+      const fresh=items.filter(r=>!v.ids.has(r.id));
+      for(const row of fresh){v.ids.add(row.id);}
+      list.insertAdjacentHTML("beforeend",fresh.map(reviewCard).join(""));
+    }
+    v.next=Number.isSafeInteger(data.next_offset)&&data.next_offset>offset?data.next_offset:null;
+    more.hidden=v.next===null;
+    more.textContent=uiText("Показать ещё","Show more");
+  }catch(e){
+    if(!reviewViewLive(v)||seq!==v.seq)return;
+    results.textContent=uiText("Не удалось загрузить отзывы.","Could not load reviews.");
+    if(append){more.hidden=false;more.textContent=t("retry");}
+    else list.innerHTML=`<button type="button" class="btn wide" onclick="loadReviews()">${esc(t("retry"))}</button>`;
+  }finally{if(reviewViewLive(v)&&seq===v.seq){list.setAttribute("aria-busy","false");more.disabled=false;}}
+}
+async function loadMineReviews(){
+  const v=reviewView;if(!reviewViewLive(v)||PREVIEW||!ME||!tg?.initData)return;
+  const seq=++v.mineSeq;
+  const statusLabel={pending:uiText("На проверке","Pending"),
+    published:uiText("Опубликован","Published"),rejected:uiText("Не опубликован","Not published")};
+  try{
+    const mine=await API.call("/api/app/reviews/mine");
+    if(!reviewViewLive(v)||seq!==v.mineSeq)return;
+    $("rvMine").innerHTML=mine.items?.length?`<div class="rv-own"><b>${rvText("Мои отзывы","My reviews")}</b>
+      ${mine.items.map(r=>`<article><p><span>${esc(dateStr(r.at))} · ${Number(r.stars)||0} ★</span><span class="rv-status ${r.status==="published"?"published":r.status==="pending"?"pending":""}">${esc(statusLabel[r.status]||"—")}</span></p>
+        ${r.text?`<p class="rv-own-text">${esc(r.text)}</p>`:""}
+        ${r.has_photo?`<p class="rv-own-photo">${r.photo_published?rvText("Фото опубликовано","Photo published"):rvText("Фото не опубликовано","Photo not published")}</p>`:""}</article>`).join("")}</div>`:"";
+  }catch(e){
+    if(reviewViewLive(v)&&seq===v.mineSeq)$("rvMine").innerHTML=`<p class="rv-note">${rvText("Не удалось получить статус ваших отзывов.","Could not load your review status.")} <button type="button" class="chip" onclick="loadMineReviews()">${esc(t("retry"))}</button></p>`;
+  }
+}
+function openReviewImage(id,opener){
+  const v=reviewView;if(!reviewViewLive(v)||!Number.isSafeInteger(id)||id<1)return;
+  v.viewer=true;v.opener=opener;v.imageId=id;
+  $("rvRead").inert=true;$("rvViewer").hidden=false;
+  v.viewerHeader=$("sheet").querySelector(".sheet-heading")||$("sheet").querySelector(".sheet-x");
+  if(v.viewerHeader)v.viewerHeader.inert=true;
+  retryReviewImage();
+  $("rvViewerClose").focus({preventScroll:true});
+}
+function retryReviewImage(){
+  const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
+  const img=$("rvViewerImage"), status=$("rvViewerStatus"),retry=$("rvViewerRetry");
+  const token=v.imageToken=(v.imageToken||0)+1;
+  img.hidden=true;retry.hidden=true;status.textContent=uiText("Загружаем фото…","Loading photo…");
+  const live=()=>reviewViewLive(v)&&v.viewer&&v.imageToken===token&&$("rvViewerImage")===img;
+  img.onload=()=>{if(live()){img.hidden=false;status.textContent="";}};
+  img.onerror=()=>{if(live()){
+    status.textContent=uiText("Фото не загрузилось или больше недоступно.","Photo could not load or is no longer available.");
+    retry.hidden=false;
+  }};
+  // Revalidate on open/retry: a moderator might have withdrawn the photo
+  // since its thumbnail was loaded in this document.
+  img.removeAttribute("src");img.src="/api/app/reviews/"+v.imageId+"/photo?view="+Date.now()+"-"+token;
+}
+function closeReviewImage(){
+  const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
+  v.viewer=false;v.imageToken=(v.imageToken||0)+1;
+  $("rvViewer").hidden=true;
+  const img=$("rvViewerImage");img.onload=img.onerror=null;img.removeAttribute("src");
+  $("rvRead").inert=false;if(v.viewerHeader)v.viewerHeader.inert=false;
+  v.opener?.focus({preventScroll:true});v.opener=null;
+}
+function rvLength(){ if($("rvCount")&&$("rvText")) $("rvCount").textContent=$("rvText").value.length+" / 1000"; }
 function drawStars(){
   const box = $("rvStars"); if (!box) return;
-  box.innerHTML = [1, 2, 3, 4, 5].map(n => `<button class="${n <= reviewStars ? "on" : ""}"
-    onclick="reviewStars=${n};drawStars()" aria-label="${n}">${svg("i-star", 24, 'fill="currentColor"')}</button>`).join("");
+  // Do not replace the five controls on every tap. Keep keyboard focus,
+  // accessibility identity and the small selected-star animation intact.
+  if(box.children.length!==5)box.innerHTML=[1,2,3,4,5].map(n=>`<button type="button"
+    onclick="pickReviewStars(${n})">${svg("i-star",24,'fill="currentColor"')}</button>`).join("");
+  [...box.children].forEach((button,i)=>{
+    const n=i+1;
+    button.classList.toggle("on",n<=reviewStars);
+    button.setAttribute("aria-pressed",String(n===reviewStars));
+    button.setAttribute("aria-label",n+" "+uiText("из 5","of 5"));
+  });
+  $("rvRatingText").textContent=reviewStars?reviewStars+" / 5 · "+[uiText("Плохо","Poor"),uiText("Не очень","Fair"),uiText("Нормально","Okay"),uiText("Хорошо","Good"),uiText("Отлично","Excellent")][reviewStars-1]:uiText("Выберите оценку","Choose a rating");
+}
+function pickReviewStars(n){
+  if(reviewView?.sending || !Number.isInteger(n) || n<1 || n>5 || reviewStars===n)return;
+  reviewStars=n;drawStars();tap("select");
+}
+function clearReviewPhoto(){
+  if(reviewView?.sending)return;
+  ++reviewPhotoToken; reviewPhoto=""; reviewPhotoLoading=false;
+  if($("rvFile")) $("rvFile").value="";
+  if($("rvImage")){ $("rvImage").removeAttribute("src"); $("rvImage").hidden=true; }
+  if($("rvRemove")) $("rvRemove").hidden=true;
+  if($("rvSubmit")) $("rvSubmit").disabled=false;
+}
+function readReviewPhoto(input){
+  const file=input.files?.[0];
+  if(!file||reviewView?.sending) return;
+  clearReviewPhoto();
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2*1024*1024){
+    toast(uiText("Выберите JPEG, PNG или WebP до 2 МБ","Choose JPEG, PNG or WebP up to 2 MB"),"bad"); return;
+  }
+  const token=reviewPhotoToken, image=$("rvImage"), reader=new FileReader();
+  reviewPhotoLoading=true; $("rvSubmit").disabled=true;
+  const failed=()=>{
+    if(token!==reviewPhotoToken||$("rvImage")!==image)return;
+    clearReviewPhoto(); toast(uiText("Не удалось прочитать фото","Could not read the photo"),"bad");
+  };
+  reader.onerror=failed; reader.onabort=failed;
+  reader.onload=()=>{
+    if(token!==reviewPhotoToken||$("rvImage")!==image)return;
+    const value=String(reader.result||"").split(",")[1];
+    if(!value) return failed();
+    reviewPhoto=value; reviewPhotoLoading=false; image.src=String(reader.result);
+    image.hidden=false; $("rvRemove").hidden=false; $("rvSubmit").disabled=false;
+  };
+  reader.readAsDataURL(file);
 }
 async function sendReview(){
-  const text = ($("rvText").value || "").trim();
+  const view=reviewView,field=$("rvText"),btn=$("rvSubmit");
+  if(!reviewViewLive(view)||view.sending||!field||!btn||btn.disabled||reviewPhotoLoading)return;
+  if(!reviewStars){toast(uiText("Выберите оценку","Choose a rating"),"bad");$("rvStars")?.querySelector("button")?.focus();return;}
+  const text=(field.value||"").trim();
+  if(text.length<3){ toast(uiText("Напишите хотя бы пару слов","Write at least a few words"),"bad");field.focus();return; }
+  view.sending=true; $("rvWrite").inert=true;btn.disabled=true; $("rvWriteStatus").textContent=uiText("Отправляем отзыв…","Submitting review…");
   try {
-    await API.call("/api/app/reviews", { method:"POST", body:{ stars:reviewStars, text }});
-    closeSheet(); toast(t("reviewSent"));
-  } catch (e){ toast(apiError(e), "bad"); }
+    await API.call("/api/app/reviews", { method:"POST", body:{ stars:reviewStars, text, photo:reviewPhoto }});
+    if(!reviewViewLive(view)||$("rvSubmit")!==btn)return;
+    view.sending=false;$("rvWrite").inert=false;clearReviewPhoto();field.value="";$("rvWriteStatus").textContent="";rvLength();reviewStars=0;drawStars();showReviewComposer(false);
+    loadMineReviews();toast(t("reviewSent"));
+  } catch (e){ if(reviewViewLive(view)&&$("rvSubmit")===btn){$("rvWriteStatus").textContent=apiError(e);toast(apiError(e),"bad");} }
+  finally {if(reviewViewLive(view)&&$("rvSubmit")===btn){view.sending=false;$("rvWrite").inert=false;btn.disabled=false;}}
 }
 
 /* ============================ profile ============================ */
@@ -10114,6 +10613,24 @@ function nativeCheck(){
     <small>${uiText("Связь на этом телефоне · версия 0.9.0+","Test this phone · app version 0.9.0+")}</small></span>
     ${svg("i-arr",18)}</button>`;
 }
+function sheetAndroidDownload(){
+  const app=CFG?.android_release;
+  if (!app) return;
+  openSheet(`<h3>${uiText("Приложение Android","Android app")}<i>.</i></h3>
+    <p class="lead">${uiText("Версия","Version")} ${esc(app.version)}${app.size ? " · "+Math.round(app.size/1048576)+" MB" : ""}</p>
+    ${app.telegram ? `<button id="apkTelegram" class="btn pri wide" onclick="openAndroidDownload(true)">${uiText("Получить APK в боте","Get APK in bot")}</button>` : ""}
+    ${app.url ? `<button id="apkWebsite" class="btn ${app.telegram?"gho":"pri"} wide" onclick="openAndroidDownload(false)">${uiText("Скачать с сайта","Download from website")}</button>` : ""}
+    <p class="lead" style="margin-top:12px">${uiText("Устанавливайте только оригинальный подписанный APK владельца сервиса. Не удаляйте прежнюю версию, если хотите сохранить данные.","Install only the original signed APK from the service owner. Do not remove the previous version if you want to keep its data.")}</p>`);
+}
+function openAndroidDownload(viaBot){
+  const app=CFG?.android_release;
+  if (!app || PREVIEW) return;
+  const url=viaBot?app.telegram:app.url;
+  if (!url || !url.startsWith("https://")) return;
+  if (viaBot && tg?.openTelegramLink && /^https:\/\/t\.me\/[A-Za-z0-9_]+\?start=android_app$/.test(url)) tg.openTelegramLink(url);
+  else if (tg?.openLink) tg.openLink(url);
+  else window.open(url,"_blank","noopener,noreferrer");
+}
 function nativeSetup(){
   return `<div class="furai-card">
     <strong>FURAI <i>//</i></strong>
@@ -10122,6 +10639,7 @@ function nativeSetup(){
     <p class="after-import">${uiText("Если в FURAI уже появился список серверов, повторный вход не нужен.",
       "If your servers are listed in FURAI, you don’t need to sign in again.")}</p>
     <button id="furaiOpen" onclick="importSub()">${uiText("Открыть FURAI","Open FURAI")} ${svg("i-arr",18)}</button>
+    ${CFG?.android_release ? `<button type="button" class="btn gho wide" id="nativeApkDownload" onclick="sheetAndroidDownload()" style="margin-top:8px">${uiText("Скачать приложение","Download app")} ${svg("i-arr",16)}</button>` : ""}
     <small>${uiText("После входа вернитесь сюда, чтобы проверить получение настроек.",
      "After signing in, return here to check the settings download.")}</small>
     <details id="legacyFurai" ontoggle="legacySetup(this)">
@@ -10607,6 +11125,8 @@ if (window.Telegram && window.Telegram.WebApp){
     tg.onEvent("contentSafeAreaChanged", applySafeArea);
     tg.onEvent("viewportChanged", applySafeArea);
     tg.onEvent("themeChanged", applyTheme);
+    tg.onEvent("deactivated", ()=>miniAppActivity(false));
+    tg.onEvent("activated", ()=>miniAppActivity(true));
     tg.onEvent("deactivated", markImportAway);
     tg.onEvent("activated", backAgain);
   }
@@ -10614,6 +11134,8 @@ if (window.Telegram && window.Telegram.WebApp){
   if (u && u.language_code) LANG = /^(ru|uk|be|kk)/.test(u.language_code) ? "ru" : "en";
   START = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
   if (!tg.initData) tg = tg.platform === "unknown" ? null : tg;
+  if(tg?.isActive===false)miniAppActivity(false);
+  initFuraiFullscreen();
 }
 try {
   const saved = localStorage.getItem("kv_lang");
@@ -10731,7 +11253,7 @@ function drawSkeleton(){
   $("heroBody").innerHTML = sk("sk-days") + sk("sk-line") + sk("sk-btn");
   ["tDev", "tLoc"].forEach(id => { $(id).innerHTML = sk(); });
   ["tDevN", "tLocN"].forEach(id => { $(id).innerHTML = sk(); });
-  $("quickRows").innerHTML = rows(3);
+  $("quickRows")._furaiMarkup=undefined; $("quickRows").innerHTML = rows(3);
   $("locList").innerHTML = `<div class="rows">${rows(3)}</div>`;
   $("devList").innerHTML = rows(2);
   $("subBody").innerHTML = sk("sk-plan") + sk("sk-plan") + sk("sk-plan");
@@ -10816,41 +11338,64 @@ function countUp(el, ms, delay){
 setTimeout(() => { if (!entered && !$("windScreen").open && !windPending()) hideSplash(); }, 6000);   // never stuck behind the opening screen
 
 /* ============================ seasonal effect ============================ */
-let fxRun = 0;
+let fxRun=0, fxFrame=0, fxLast=0, fxPaint=null, fxResize=null;
+function fxRequest(){
+  if(!fxFrame && fxPaint && !visualSuspended())fxFrame=requestAnimationFrame(now=>{
+    fxFrame=0;
+    if(!fxPaint || visualSuspended()){fxLast=0;return;}
+    const step=fxLast?Math.min(3,Math.max(0,(now-fxLast)/16.667)):0;
+    fxLast=now;fxPaint(now,step);fxRequest();
+  });
+}
+syncVisualEffects=()=>{
+  if(visualSuspended()){
+    cancelAnimationFrame(fxFrame);fxFrame=0;fxLast=0;
+  }else{fxResize?.();fxRequest();}
+};
 function startFx(){
-  const run = ++fxRun, cv = $("fx"), ctx = cv.getContext && cv.getContext("2d");
+  const run=++fxRun;
+  cancelAnimationFrame(fxFrame);fxFrame=0;fxLast=0;fxPaint=null;
+  if(fxResize)removeEventListener("resize",fxResize);
+  fxResize=null;
+  const cv = $("fx"), ctx = cv.getContext && cv.getContext("2d");
   if (!ctx) return;
   const kind = document.documentElement.getAttribute("data-effect");
   ctx.clearRect(0, 0, cv.width, cv.height);
-  if (!["snow", "leaves", "petals", "meteors"].includes(kind) || MOTION() === "off") return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  let W = 0, H = 0;
-  const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-                       cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener("resize", size);
+  if (!["snow", "leaves", "petals", "meteors"].includes(kind) || MOTION() === "off" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let W=0,H=0,dpr=0;
+  const size=()=>{
+    if(visualSuspended())return;
+    const w=innerWidth,h=innerHeight,ratio=Math.min(2,window.devicePixelRatio||1);
+    if(w===W && h===H && ratio===dpr)return;
+    W=w;H=h;dpr=ratio;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    cv.style.width=W+"px";cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  size(); fxResize=size; addEventListener("resize", fxResize);
   cv.style.zIndex = kind === "meteors" ? "45" : "";              // a streak is brief: over the cards, never catching a tap
   if (kind === "meteors") return meteors(run, cv, ctx, () => [W, H]);
   // Leaves of autumn and petals of spring are fewer and larger than the snow, and they turn as they fall.
   const PAL = { leaves:["#D9822B", "#C2502A", "#E3B23C", "#9C5B2E", "#B8442E"], petals:["#F7B6C8", "#F9CFDA", "#FCE4EA", "#F29FB8"] }[kind];
-  const flakes = Array.from({ length:kind === "snow" ? 42 : 16 }, () => ({ x:Math.random() * W, y:Math.random() * H,
+  const flakes = Array.from({ length:kind === "snow" ? 42 : 16 }, () => ({ x:Math.random() * (W||innerWidth), y:Math.random() * (H||innerHeight),
     r:.8 + Math.random() * 1.9, v:.25 + Math.random() * .6, w:Math.random() * 6.28, s:.4 + Math.random() * .8,
     a:Math.random() * 6.28, spin:(Math.random() - .5) * .04, size:kind === "leaves" ? 7 + Math.random() * 6 : 4 + Math.random() * 3,
     c:PAL ? PAL[Math.floor(Math.random() * PAL.length)] : "" }));
-  const tick = () => {
+  fxPaint = (now,step) => {
     if (run !== fxRun) return;
-    if (document.visibilityState === "visible"){
+    if (!visualSuspended()){
       const light = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = light ? "rgba(120,130,150,.45)" : "rgba(255,255,255,.75)";
       for (const f of flakes){
-        f.y += f.v * (PAL ? 1.3 : 1); f.w += .012; f.x += Math.sin(f.w) * (PAL ? .7 : .35) * f.s;
+        f.y += f.v * (PAL ? 1.3 : 1)*step; f.w += .012*step; f.x += Math.sin(f.w) * (PAL ? .7 : .35) * f.s*step;
         if (f.y > H + 16){ f.y = -16; f.x = Math.random() * W; }
         if (!PAL){
           ctx.globalAlpha = .35 + f.r / 4;
           ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
           continue;
         }
-        f.a += f.spin + Math.sin(f.w) * .01;
+        f.a += (f.spin + Math.sin(f.w) * .01)*step;
         const z = f.size;
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
         ctx.scale(1, .55 + .45 * Math.abs(Math.cos(f.w * 1.7)));          // it turns over as it falls
@@ -10866,9 +11411,8 @@ function startFx(){
         ctx.restore();
       }
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  fxRequest();
 }
 
 /* Falling stars: now and then a streak crosses the top of the screen, its
@@ -10884,16 +11428,16 @@ function meteors(run, cv, ctx, size){
     live.push({ x:W * (.45 + Math.random() * .65), y:H * (.06 + Math.random() * .3), a, v:8 + Math.random() * 5,
                 len:70 + Math.random() * 70, life:0, max:30 + Math.random() * 18 });
   };
-  const tick = now => {
+  fxPaint = (now,step) => {
     if (run !== fxRun) return;
     const [W, H] = size();
-    if (document.visibilityState === "visible"){
+    if (!visualSuspended()){
       const light = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, W, H);
       if (now > next && live.length < 2){ spawn(W, H); next = now + 1600 + Math.random() * 3200; }
       for (let i = live.length - 1; i >= 0; i--){
         const m = live[i];
-        m.life++; m.x += Math.cos(m.a) * m.v; m.y += Math.sin(m.a) * m.v;
+        m.life+=step; m.x += Math.cos(m.a) * m.v*step; m.y += Math.sin(m.a) * m.v*step;
         const k = Math.sin(Math.min(1, m.life / m.max) * Math.PI);         // fades in and out
         const tx = m.x - Math.cos(m.a) * m.len, ty = m.y - Math.sin(m.a) * m.len;
         const gr = ctx.createLinearGradient(m.x, m.y, tx, ty);
@@ -10907,10 +11451,13 @@ function meteors(run, cv, ctx, size){
         if (m.life >= m.max) live.splice(i, 1);
       }
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
+  fxRequest();
 }
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change",()=>{
+  startFx();
+  windScene?.setMotion(gardenMoving()?MOTION():"off");
+});
 
 /* ============================ live preview in the panel ============================ */
 /* /app?preview=1 inside the panel: a demo customer, nothing is sent, and
@@ -11042,7 +11589,10 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
   // .stars: the rating is told by colour (chosen / not), a colour picture would light all five
   const SKIP = ".loc-star,.btn,.chip,.sheet-x,.stepper,.promo,.chat-in,.banner,.deal,.brand,#splash,.emb,.stars";
   const root = document.documentElement;
-  const pre = () => SET[root.getAttribute("data-icons")] || "";
+  const FR=new Set(["chat","shield","star","gift","phone","laptop","tv","dev","key","friends","help","user","ref","wallet","globe","down","bolt","card","qr","list","tag"]);
+  const FR_PLACES=".row .ic,.tools .tool,.empty,.ha-row,.tile .t";
+  const pre = () => root.hasAttribute("data-furai-ui") && root.dataset.layout==="flow" &&
+    root.dataset.icons==="regular" ? "fr-" : SET[root.getAttribute("data-icons")] || "";
   function apply(scope){
     const want = pre();
     const list = scope.tagName === "use" ? [scope] : scope.querySelectorAll ? scope.querySelectorAll("use") : [];
@@ -11051,13 +11601,17 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
       if (u.closest("symbol")) continue;
       const s = u.ownerSVGElement; if (!s) continue;
       let h = u.getAttribute("href") || "";
-      const m = /^#(c|n|p|q|x|o|f|pu)-(.+)$/.exec(h);
+      const m = /^#(c|n|p|q|x|o|f|pu|fr)-(.+)$/.exec(h);
       if (m && (m[1] + "-") !== want && !(m[1] === "q" && want === "p-")){   // another set: back to the line icon
-        h = "#i-" + m[2]; u.setAttribute("href", h); s.classList.remove("c3d", "c-" + m[2], "pxg");
+        h = "#i-" + m[2]; u.setAttribute("href", h); s.classList.remove("c3d", "c-" + m[2], "pxg", "furai-glyph");
       }
       if (want && h.startsWith("#i-")){
         const name = h.slice(3);
-        if (HAS.has(name) && !s.closest(SKIP)){
+        if(want==="fr-"){
+          if(FR.has(name) && s.closest(FR_PLACES) && !s.closest(SKIP)){
+            u.setAttribute("href","#fr-"+name);s.classList.add("furai-glyph");
+          }
+        } else if (HAS.has(name) && !s.closest(SKIP)){
           u.setAttribute("href", "#" + want + name);
           s.classList.add("c3d", "c-" + name);
         } else if (want === "p-" && MONO.has(name)){
@@ -11072,7 +11626,7 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
     if (!pre()) return;
     for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) apply(n);
   }).observe(document.body, { childList:true, subtree:true });
-  new MutationObserver(() => apply(document)).observe(root, { attributes:true, attributeFilter:["data-icons"] });
+  new MutationObserver(() => apply(document)).observe(root, { attributes:true, attributeFilter:["data-icons","data-furai-ui","data-layout"] });
   apply(document);
 })();
 

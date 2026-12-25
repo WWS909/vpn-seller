@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 import re
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
-from .. import access, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
+from .. import access, android_release, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
+from .. import reviews as reviews_mod
 from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
@@ -122,6 +124,7 @@ def config(db: Session = Depends(get_db), source: str = ""):
         "source_offer": sources.offer(db, source) if source else None,
         "brand": theme.app_name(db),
         "furai_android": android_links.enabled(),
+        "android_release": android_release.public(db),
         "server_time": now(),
         "currency": env.currency,
         "symbol": env.currency_symbol,
@@ -725,23 +728,72 @@ def any_code(body: CodeBody, tg: dict = Depends(tg_user), db: Session = Depends(
 class ReviewBody(BaseModel):
     stars: int = 5
     text: str = Field("", max_length=1000)
+    photo: str = Field("", max_length=reviews_mod.MAX_PHOTO_B64)
 
 
 @router.get("/reviews")
-def reviews(db: Session = Depends(get_db)):
+def reviews(sort: str = Query("recent", pattern="^(recent|highest|lowest)$"),
+            photos: bool = False, limit: int = Query(50, ge=1, le=50),
+            offset: int = Query(0, ge=0, le=1_000_000), db: Session = Depends(get_db)):
     if core.get(db, "reviews_enabled") != "1":
-        return {"average": 0, "count": 0, "items": []}
-    return _reviews_summary(db)
+        return {"average": 0, "count": 0, "items": [], "ratings": [0] * 5,
+                "matching": 0, "next_offset": None}
+    return _reviews_summary(db, limit=limit, offset=offset, sort=sort, photos=photos)
 
 
-def _reviews_summary(db: Session, limit: int = 50) -> dict:
-    rows = (db.query(Review).filter(Review.status == "published")
-            .order_by(Review.id.desc()).limit(limit).all())
-    total = db.query(Review).filter(Review.status == "published").count()
-    stars = db.query(func.avg(Review.stars)).filter(Review.status == "published").scalar()
-    return {"average": round(float(stars), 1) if stars else 0, "count": total,
-            "items": [{"name": (r.user.first_name or r.user.username or "—")[:32],
-                       "stars": r.stars, "text": r.text, "at": r.created_at} for r in rows]}
+def _reviews_summary(db: Session, limit: int = 50, offset: int = 0,
+                     sort: str = "recent", photos: bool = False) -> dict:
+    has_photo = func.coalesce(Review.photo, "") != ""
+    # Do not materialize the customer record or the photo in a public listing.
+    # Calculate the count from the narrow review query.
+    q = db.query(Review.id).filter(Review.status == "published")
+    if photos:
+        q = q.filter(Review.photo_published.is_(True), has_photo)
+    matching = q.count()
+    order = {"highest": (Review.stars.desc(), Review.id.desc()),
+             "lowest": (Review.stars.asc(), Review.id.desc())}.get(sort, (Review.id.desc(),))
+    rows = (q.add_columns(Review.stars, Review.text, Review.created_at,
+                          User.first_name, has_photo.label("has_photo"), Review.photo_published)
+            .outerjoin(User, User.id == Review.user_id)
+            .order_by(*order).offset(offset).limit(limit).all())
+    counts = dict(db.query(Review.stars, func.count(Review.id))
+                  .filter(Review.status == "published").group_by(Review.stars).all())
+    total = sum(counts.values())
+    stars = sum(n * rank for rank, n in counts.items()) / total if total else 0
+    return {"average": round(stars, 1), "count": total,
+            "ratings": [counts.get(rank, 0) for rank in range(1, 6)],
+            "matching": matching,
+            "next_offset": offset + len(rows) if rows and offset + len(rows) < matching else None,
+            "items": [{"id": r.id, "name": (r.first_name or "—")[:32],
+                       "stars": r.stars, "text": r.text, "at": r.created_at,
+                       "photo_id": r.id if r.has_photo and r.photo_published else None}
+                      for r in rows]}
+
+
+@router.get("/reviews/mine")
+def my_reviews(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Only the author sees their submission and its moderation status."""
+    user = current_user(db, tg)
+    if core.get(db, "reviews_enabled") != "1":
+        return {"items": []}
+    rows = (db.query(Review.id, Review.stars, Review.status, Review.created_at, Review.text,
+                     (func.coalesce(Review.photo, "") != "").label("has_photo"), Review.photo_published)
+            .filter(Review.user_id == user.id).order_by(Review.id.desc()).limit(5).all())
+    return {"items": [{"id": r.id, "stars": r.stars, "status": r.status,
+                       "at": r.created_at, "text": r.text,
+                       "has_photo": bool(r.has_photo),
+                       "photo_published": bool(r.has_photo and r.status == "published" and r.photo_published)}
+                      for r in rows]}
+
+
+@router.get("/reviews/{review_id}/photo")
+def review_photo(review_id: int, db: Session = Depends(get_db)):
+    r = db.get(Review, review_id)
+    if (core.get(db, "reviews_enabled") != "1" or not r or
+            r.status != "published" or not r.photo_published or not r.photo):
+        raise HTTPException(404, "photo not found")
+    return Response(base64.b64decode(r.photo), media_type="image/jpeg",
+                    headers={"Cache-Control": "no-store"})
 
 
 def _review_bonus(db: Session, user: User) -> int:
@@ -764,7 +816,11 @@ def add_review(body: ReviewBody, tg: dict = Depends(tg_user), db: Session = Depe
                                       Review.created_at > now() - 86400).count())
     if recent >= 3:
         fail(user, "too_many", 429)
+    try:
+        photo = reviews_mod.normalize_photo(body.photo)
+    except ValueError:
+        fail(user, "review_photo")
     db.add(Review(user_id=user.id, stars=max(1, min(5, int(body.stars))),
-                  text=body.text.strip()[:1000]))
+                  text=body.text.strip()[:1000], photo=photo))
     db.commit()
     return {"ok": True, "status": "pending"}

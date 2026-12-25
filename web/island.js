@@ -422,7 +422,9 @@ window.createWindIsland = function(canvas, anchors, options) {
   }
   const loc=name=>gl.getUniformLocation(program,name);
   const angle=loc("angle"),scale=loc("scale"),pan=loc("pan"),clock=loc("clock"),dusk=loc("dusk");
-  const still=options.motion==="off", gentle=options.motion!=="lively";
+  let still=options.motion==="off", gentle=options.motion!=="lively";
+  let externalPause=!!options.paused;
+  const suspended=()=>externalPause||document.hidden;
   const pins=[
     {id:"locs",x:-2.11,y:2.43,z:1.32,center:1.28,r:.98},
     {id:"sub",x:2.08,y:stage<2?2.62:skyCity?5.13:4.33,z:-.65,center:stage<2?1.2:2.13,r:1.1},
@@ -437,21 +439,29 @@ window.createWindIsland = function(canvas, anchors, options) {
   const events=new AbortController();
   const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal:events.signal});
   function resize(){
-    W=canvas.clientWidth; H=canvas.clientHeight;
+    if(closed)return;
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h||suspended())return;
+    const dpr=Math.min(2.5,window.devicePixelRatio||1,1480/Math.max(w,h));
+    const pixelsWide=Math.round(w*dpr),pixelsHigh=Math.round(h*dpr);
+    // A native fullscreen/safe-area event can repeat without changing the
+    // canvas dimensions. Avoid clearing the GPU framebuffer on those events.
+    if(W===w && H===h && canvas.width===pixelsWide && canvas.height===pixelsHigh)return;
+    W=w; H=h;
     base=Math.min(W*.089,H*.045,62);
-    const dpr=Math.min(2.5,window.devicePixelRatio||1,1480/Math.max(W,H));
-    canvas.width=Math.round(W*dpr);
-    canvas.height=Math.round(H*dpr);
+    canvas.width=pixelsWide;
+    canvas.height=pixelsHigh;
     gl.viewport(0,0,canvas.width,canvas.height);
-    // Resizing clears the canvas. Draw it in this same turn, including on first open.
-    cancelAnimationFrame(frame);
+    // Resizing clears the canvas. Draw once in this same turn.
+    cancelAnimationFrame(frame);frame=0;last=0;
     paint(performance.now());
   }
   function request(){
-    if(!frame && !closed && !document.hidden)frame=requestAnimationFrame(paint);
+    if(!frame && !closed && !suspended() && W>0 && H>0)frame=requestAnimationFrame(paint);
   }
   function paint(now){
     frame=0;
+    if(closed||suspended()||W<=0||H<=0){last=0;return;}
     const dt=last?clamp((now-last)/1000,0,.082):0;
     last=now;elapsed+=dt;
     if(!pointers.size){
@@ -492,25 +502,29 @@ window.createWindIsland = function(canvas, anchors, options) {
       if(active.has(p.id)||p.depth< -1.36 || p.X<19 || p.X>W-19 || p.Y<H*.23 || p.Y>H*.775 ||
          targets.some(t=>hypot(t.X-p.X,t.Y-p.Y)<48))continue;
       const button=anchors[p.id];
-      button.style.transform="translate3d("+(p.X-22)+"px,"+(p.Y-22)+"px,0)";
+      const transform="translate3d("+(p.X-22).toFixed(2)+"px,"+(p.Y-22).toFixed(2)+"px,0)";
+      if(button._windTransform!==transform){button.style.transform=transform;button._windTransform=transform;}
       active.add(p.id);
       targets.push(p);
     }
-    for(const [id,el] of Object.entries(anchors))el.hidden=!active.has(id);
-    if(!gentle || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001)request();
+    for(const [id,el] of Object.entries(anchors)){
+      const hidden=!active.has(id);if(el.hidden!==hidden)el.hidden=hidden;
+    }
+    if(!gentle || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001) request();
+    else last=0;
   }
   function distance(){
     const [a,b]=pointers.values();
     return Math.max(10,hypot(b.x-a.x,b.y-a.y));
   }
   function start(e){
-    if(e.button!==0 || pointers.size>=2)return;
+    if(e.button!==0 || pointers.size>=2 || base<=0 || suspended())return;
     pending=null;
     pin=e.target.closest("[data-route]")?.dataset.route;
     canvas.setPointerCapture(e.pointerId);
     const p={x:e.clientX,y:e.clientY};
     pointers.set(e.pointerId,p);
-    if(pointers.size===2){span=distance();moved=true;}
+    if(pointers.size===2){span=distance();moved=true;pin=null;spin=0;}
     else{down=p;moved=false;}
     lastMove=e.timeStamp;
     spin=0;hold=elapsed+4;
@@ -539,7 +553,13 @@ window.createWindIsland = function(canvas, anchors, options) {
   }
   function up(e){
     if(!pointers.delete(e.pointerId))return;
-    if(hypot(e.clientX-down.x,e.clientY-down.y)>7)moved=true;
+    if(down && hypot(e.clientX-down.x,e.clientY-down.y)>7)moved=true;
+    if(pointers.size){
+      // A pinch becoming a one-finger drag must not inherit the previous
+      // pointer's origin or fling velocity, and must never turn into a tap.
+      down=[...pointers.values()][0];moved=true;pin=null;spin=0;lastMove=e.timeStamp;
+      hold=elapsed+4;request();return;
+    }
     if(e.type!=="pointerup" || e.timeStamp-lastMove>100)spin=0;
     if(!pointers.size && !moved && e.type==="pointerup"){
       const x=e.clientX,y=e.clientY;
@@ -556,7 +576,7 @@ window.createWindIsland = function(canvas, anchors, options) {
   // Dismiss only on click. Removing the dialog at pointerup may retarget a
   // touchscreen's subsequent synthetic click to a control on the next tab.
   listen(canvas.parentElement,"click",e=>{
-    if(!pending || !e.detail || (e.target!==canvas && e.target!==canvas.parentElement &&
+    if(suspended() || !pending || !e.detail || (e.target!==canvas && e.target!==canvas.parentElement &&
        !e.target.closest("[data-route]")))return;
     const id=pending;
     pending=null;
@@ -565,17 +585,33 @@ window.createWindIsland = function(canvas, anchors, options) {
   for(const el of Object.values(anchors))listen(el,"pointerdown",start);
   listen(canvas,"pointerdown",start);listen(canvas,"pointermove",move);
   for(const k of ["pointerup","pointercancel","lostpointercapture"])listen(canvas,k,up);
-  listen(canvas,"wheel",e=>{e.preventDefault();goal=clamp(goal-e.deltaY*.0015,.72,1.64);request();});
+  listen(canvas,"wheel",e=>{e.preventDefault();if(suspended())return;goal=clamp(goal-e.deltaY*.0015,.72,1.64);request();});
   listen(window,"resize",resize);
-  listen(document,"visibilitychange",()=>{last=0;request();});
+  // Telegram may resize the canvas's parent without a window resize event.
+  const canvasObserver=window.ResizeObserver?new ResizeObserver(resize):null;
+  canvasObserver?.observe(canvas);
+  function syncPlayback(){
+    last=0;
+    if(suspended()){
+      cancelAnimationFrame(frame);frame=0;spin=0;pending=null;pointers.clear();down=null;pin=null;
+      return;
+    }
+    resize();request();
+  }
+  listen(document,"visibilitychange",syncPlayback);
   listen(canvas,"webglcontextlost",()=>options.lost());
   resize();
   return {
+    suspend(value){if(externalPause!==!!value){externalPause=!!value;syncPlayback();}},
+    setMotion(value){
+      still=value==="off";gentle=value!=="lively";
+      if(gentle)spin=0;last=0;request();
+    },
     lighting(value){dark=value?1:0;request();},
     rotate(step){yaw+=step;hold=elapsed+4;request();},
     reset(){yaw=-.07;pitch=dest=.37;spin=0;zoom=goal=1;hold=elapsed+2;request();},
     dispose(){
-      closed=true;events.abort();
+      closed=true;events.abort();canvasObserver?.disconnect();
       cancelAnimationFrame(frame);
       gl.deleteBuffer(mesh);gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();

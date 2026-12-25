@@ -7,8 +7,9 @@ import html
 import json
 import re
 import threading
+from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, exists, func, or_, update
 from sqlalchemy.orm import Session
@@ -599,6 +600,13 @@ def _problems(db: Session) -> list[dict]:
         out.append({"code": "crypto_keys",
                     "text": f"CRYPTO_GATEWAY={env.crypto_gateway}, but its keys are not set.",
                     "arg": env.crypto_gateway})
+    delivery = core.get_json(db, "backup_delivery_json", {})
+    if core.get(db, "backup_enabled") == "1" and isinstance(delivery, dict):
+        try:
+            if int(delivery.get("targets") or 0) > int(delivery.get("sent") or 0):
+                out.append({"code": "backup_delivery", "text": "Delivery of the latest backup to every administrator is not confirmed. Check Backups in Settings."})
+        except (TypeError, ValueError):
+            pass
     return out
 
 
@@ -2146,10 +2154,68 @@ def reviews(status: str = "", db: Session = Depends(get_db), _=A):
     q = db.query(Review)
     if status:
         q = q.filter(Review.status == status)
+    rows = q.add_columns((Review.photo != "").label("has_photo")).order_by(Review.id.desc()).limit(200)
     return [{"id": r.id, "stars": r.stars, "text": r.text, "status": r.status,
              "created_at": r.created_at, "tg_id": r.user.tg_id if r.user else None,
-             "name": (r.user.username or r.user.first_name) if r.user else ""}
-            for r in q.order_by(Review.id.desc()).limit(200).all()]
+             "name": (r.user.username or r.user.first_name) if r.user else "",
+             "has_photo": bool(has_photo), "photo_published": bool(r.photo_published)}
+            for r, has_photo in rows.all()]
+
+
+@router.get("/reviews/page")
+def review_page(request: Request, status: Literal["", "pending", "published", "rejected"] = "pending",
+                q: str = Query("", max_length=120), stars: int = Query(0, ge=0, le=5),
+                photos: Literal["all", "with", "without"] = "all",
+                sort: Literal["newest", "oldest"] = "newest",
+                page: int = Query(1, ge=1, le=1_000_000),
+                limit: int = Query(25, ge=1, le=100), db: Session = Depends(get_db), _=A):
+    """Moderation queue, independent of the unrelated system/settings section."""
+    from .. import reviews as reviews_mod
+
+    counts = {k: 0 for k in ("pending", "published", "rejected")}
+    for key, count in db.query(Review.status, func.count(Review.id)).group_by(Review.status).all():
+        if key in counts:
+            counts[key] = count
+    has_photo = func.coalesce(Review.photo, "") != ""
+    rows = db.query(Review.id, Review.stars, Review.text, Review.status, Review.created_at,
+                    User.tg_id, User.username, User.first_name,
+                    has_photo.label("has_photo"), Review.photo_published
+                    ).outerjoin(User, User.id == Review.user_id)
+    if status:
+        rows = rows.filter(Review.status == status)
+    if stars:
+        rows = rows.filter(Review.stars == stars)
+    if photos != "all":
+        rows = rows.filter(has_photo if photos == "with" else ~has_photo)
+    term = q.strip()
+    if term:
+        name = term[1:] if term.startswith("@") and len(term) > 1 else term
+        matches = [contains_text(db, Review.text, term), contains_text(db, User.username, name),
+                   contains_text(db, User.first_name, name)]
+        if term.isascii() and term.isdecimal() and len(term) <= 19 and int(term) <= 2**63 - 1:
+            matches.append(User.tg_id == int(term))
+        rows = rows.filter(or_(*matches))
+    total = int(rows.with_entities(func.count(Review.id)).scalar() or 0)
+    page = min(page, max(1, (total + limit - 1) // limit))
+    direction = Review.id.asc() if sort == "oldest" else Review.id.desc()
+    items = [{"id": r.id, "stars": r.stars, "text": r.text, "status": r.status,
+              "created_at": r.created_at, "tg_id": r.tg_id, "name": r.username or r.first_name or "",
+              "has_photo": bool(r.has_photo), "photo_published": bool(r.photo_published)}
+             for r in rows.order_by(direction).offset((page - 1) * limit).limit(limit).all()]
+    sections = request.state.sections
+    return {"items": items, "total": total, "page": page, "limit": limit, "counts": counts,
+            "reward_days": reviews_mod.reward_days(db),
+            "can_edit_reward": sections is None or "system" in sections}
+
+
+@router.get("/reviews/{review_id}/photo")
+def moderation_photo(review_id: int, db: Session = Depends(get_db), _=A):
+    """Admin-only; a pending photo cannot be fetched through the public route."""
+    r = db.get(Review, review_id)
+    if not r or not r.photo:
+        raise HTTPException(404, "photo not found")
+    return Response(json.dumps({"photo": r.photo}), media_type="application/json",
+                    headers={"Cache-Control": "no-store"})
 
 
 @router.post("/reviews/{review_id}/{decision}")
@@ -2157,18 +2223,24 @@ def moderate(review_id: int, decision: str, db: Session = Depends(get_db), admin
     r = db.get(Review, review_id)
     if not r:
         raise HTTPException(404, "review not found")
+    if decision in ("published", "published_with_photo"):
+        with_photo = decision == "published_with_photo"
+        if with_photo and not r.photo:
+            raise HTTPException(400, "no photo")
+        from .. import reviews as reviews_mod
+        days = reviews_mod.publish(db, r, with_photo=with_photo)
+        return {"ok": True, "reward_days": days}
     if decision == "delete":
         db.delete(r)
-    elif decision in ("published", "rejected", "pending"):
+    elif decision == "hide_photo":
+        r.photo_published = False
+    elif decision in ("rejected", "pending"):
         r.status = decision
+        r.photo_published = False
     else:
         raise HTTPException(400, "unknown decision")
     db.commit()
-    days = 0
-    if decision == "published":
-        from .. import reviews as reviews_mod
-        days = reviews_mod.reward(db, r)
-    return {"ok": True, "reward_days": days}
+    return {"ok": True, "reward_days": 0}
 
 
 # ================================================================ broadcasts
@@ -2256,6 +2328,33 @@ def cancel_broadcast(cast_id: int, db: Session = Depends(get_db), admin=A):
         {"status": "cancelled"}, synchronize_session=False)
     db.commit()
     return {"ok": True}
+
+
+# ================================================================ Android APK (owner only)
+class AndroidReleaseBody(BaseModel):
+    version: str = Field("", max_length=32)
+    url: str = Field("", max_length=1024)
+
+
+@router.get("/android-release")
+def android_release_status(db: Session = Depends(get_db), _=A):
+    from .. import android_release
+    return android_release.status(db)
+
+
+@router.post("/android-release")
+def android_release_save(body: AndroidReleaseBody, db: Session = Depends(get_db), admin=A):
+    from .. import android_release
+    try:
+        return android_release.set_url(db, body.version, body.url, admin)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.delete("/android-release")
+def android_release_disable(db: Session = Depends(get_db), admin=A):
+    from .. import android_release
+    return android_release.disable(db, admin)
 
 
 # ================================================================ settings
@@ -2699,7 +2798,8 @@ def theme_preview(body: dict, _=A):
 def backups(db: Session = Depends(get_db), _=A):
     from .. import backup
     return {"items": backup.listing(), "last": core.get_int(db, "backup_last", 0),
-            "admins": len(env.admin_telegram_ids)}
+            "admins": len(env.admin_telegram_ids), "enabled": core.get(db, "backup_enabled") == "1",
+            "delivery": core.get_json(db, "backup_delivery_json", {})}
 
 
 @router.post("/backups")
@@ -2707,9 +2807,23 @@ def make_backup(db: Session = Depends(get_db), admin=A):
     """Make an archive now and send it to the admins."""
     from .. import backup
     path = backup.make(db)
-    sent = backup.send(db, path) if env.bot_token else 0
+    sent = backup.send(db, path)
     core.audit(db, "Backup on demand", admin, f"{path.name}, sent to {sent}")
     return {"name": path.name, "size": path.stat().st_size, "sent": sent}
+
+
+@router.post("/backups/{name}/verify")
+def verify_backup(name: str, _=A):
+    """Check a stored archive without loading it into the shop database."""
+    import zipfile
+    from .. import backup
+    path = backup.file_of(name)
+    if not path:
+        raise HTTPException(404, "no such backup")
+    try:
+        return backup.verify_archive(path)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, zipfile.BadZipFile) as exc:
+        raise HTTPException(400, "Backup integrity or table check failed") from exc
 
 
 @router.get("/backups/{name}")

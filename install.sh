@@ -767,11 +767,13 @@ load_env() {  # read the saved answers back (update, status, menu)
 
 # ------------------------------------------------------------------ start + checks
 app_healthy() {
-  compose exec -T app python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)" >/dev/null 2>&1
+  # The old container can answer during a restart. For updates, additionally
+  # require the expected version to be the one serving the health endpoint.
+  compose exec -T app python -c "import urllib.request,sys,json; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); expected=sys.argv[1]; sys.exit(0 if r.status == 200 and (not expected or json.load(r).get('version') == expected) else 1)" "${1:-}" >/dev/null 2>&1
 }
 wait_app() {
   local i
-  for i in $(seq 1 "${VPN_SHOP_WAIT_TRIES:-60}"); do app_healthy && return 0; sleep 2; done
+  for i in $(seq 1 "${VPN_SHOP_WAIT_TRIES:-60}"); do app_healthy "${1:-}" && return 0; sleep 2; done
   return 1
 }
 tunnel_url() {
@@ -1174,15 +1176,25 @@ repo_slug() {  # owner/name the new code comes from, or "" when not set
 # Keep the code as it is now, to put it back if the new version does not start.
 snapshot_code() {
   PREV_REV="" PREV_TGZ="$DIR/data/update-prev.tgz"
+  local pending
   if [ -d "$DIR/.git" ]; then PREV_REV=$(git -C "$DIR" rev-parse HEAD 2>/dev/null || true); fi
-  tar -czf "$PREV_TGZ" -C "$DIR" --exclude=./data --exclude=./.env --exclude=./.git \
-    --exclude=./docker-compose.override.yml --exclude=./docs . 2>> "$LOG"
+  pending=$(mktemp "$DIR/data/.update-prev.XXXXXX") || return 1
+  if tar -czf "$pending" -C "$DIR" --exclude=./data --exclude=./.env --exclude=./.git \
+       --exclude=./docker-compose.override.yml --exclude=./docs . 2>> "$LOG" \
+     && tar -tzf "$pending" >/dev/null 2>> "$LOG" \
+     && mv -f "$pending" "$PREV_TGZ"; then
+    return 0
+  fi
+  rm -f "$pending"
+  return 1
 }
 restore_code() {
-  if [ -n "${PREV_REV:-}" ]; then git -C "$DIR" reset -q --hard "$PREV_REV" >> "$LOG" 2>&1 || true; fi
-  # tar puts a new file in place of each old one: a script that is running keeps reading its own copy
-  if [ -f "${PREV_TGZ:-}" ]; then tar -xzf "$PREV_TGZ" -C "$DIR" 2>> "$LOG" || true; fi
-  return 0
+  [ -f "${PREV_TGZ:-}" ] || return 1
+  # Validate the archive before changing any code. Never report a successful
+  # rollback if restoring the files failed.
+  tar -tzf "$PREV_TGZ" >/dev/null 2>> "$LOG" || return 1
+  if [ -n "${PREV_REV:-}" ]; then git -C "$DIR" reset -q --hard "$PREV_REV" >> "$LOG" 2>&1 || return 1; fi
+  tar -xzf "$PREV_TGZ" -C "$DIR" 2>> "$LOG"
 }
 
 # The archive of the repository from GitHub, over the code in $DIR
@@ -1278,24 +1290,47 @@ remove_updater() {
 rollback() {  # rollback "why"
   warn "$1"
   info "$(t "возвращаю версию" "going back to") ${FROM_VER:-?}"
-  restore_code
+  if ! restore_code; then
+    local reason
+    reason=$(t "не удалось восстановить прежний код; данные не откатывались" "could not restore the previous code; data was not rolled back")
+    upd_status failed "$1; $reason"
+    die "$reason. $(t "Журнал" "Log"): $LOG"
+  fi
   if spin "$(t "Запускаю прежнюю версию" "Starting the previous version")" compose up -d --build --remove-orphans \
-     && spin "$(t "Жду ответа" "Waiting for an answer")" wait_app; then
+     && spin "$(t "Жду ответа" "Waiting for an answer")" wait_app "${FROM_VER:-}"; then
     upd_status failed "$1"
-    die "$(t "обновление не удалось — вернул версию ${FROM_VER:-?}, магазин работает. Подробности: $LOG" \
-             "the update failed — back on ${FROM_VER:-?}, the shop works. Details: $LOG")"
+    die "$(t "обновление не удалось — вернул версию ${FROM_VER:-?}, она отвечает. Подробности: $LOG" \
+             "the update failed — back on ${FROM_VER:-?}, it responds. Details: $LOG")"
   fi
   upd_status failed "$1; $(t "прежняя версия тоже не отвечает" "the previous version does not answer either")"
   die "$(t "обновление не удалось, и прежняя версия не отвечает. Журнал: $LOG" \
            "the update failed and the previous version does not answer. Log: $LOG")"
 }
 
+update_database_backup() {
+  # A stopped or unhealthy app must still be recoverable. Use a short-lived
+  # container on the existing data volume, not a restart or an unguarded update.
+  if app_healthy; then
+    compose exec -T -u app app python -m app.backup make
+  else
+    compose run --rm app python -m app.backup make
+  fi
+}
+
 cmd_update() {
   need_root; installed || die "$(t "не установлено в" "not installed in") $DIR"
+  # The admin panel and a manual CLI invocation share this lock. A second
+  # caller must not consume the request or overwrite the first one's status.
+  local update_lock
+  mkdir -p "$DIR/data"
+  exec {update_lock}>>"$DIR/data/update.lock"
+  command -v flock >/dev/null || die "$(t "для безопасного обновления нужен flock (util-linux)" "safe updates require flock (util-linux)")"
+  flock -n "$update_lock" || die "$(t "другое обновление уже выполняется" "another update is already running")"
   # The panel's database page asks through the same unit as the Update button.
   if [ "$FROM_PANEL" = 1 ] && grep -qs '"action": *"postgres"' "$DIR/data/update.request"; then
     rm -f "$DIR/data/update.request"
     cmd_db_postgres
+    flock -u "$update_lock"; exec {update_lock}>&-
     return
   fi
   load_env
@@ -1306,10 +1341,18 @@ cmd_update() {
   TO_VER=$(sed -n 's/.*"to": *"\([0-9.]*\)".*/\1/p' "$DIR/data/update.request" 2>/dev/null | head -1 || true)
   rm -f "$DIR/data/update.request"
   upd_status running
-  spin "$(t "Резервная копия базы" "Database backup")" compose exec -T -u app app python -m app.backup make \
-    || warn "$(t "копия не получилась — продолжаю" "the backup failed — continuing")"
-  snapshot_code || warn "$(t "не удалось сохранить прежний код — откат будет невозможен" \
-                             "could not keep the previous code — no rollback possible")"
+  # Fail closed: before fetching or restarting anything, require both a
+  # completed database backup and a readable rollback-code archive.
+  if ! spin "$(t "Резервная копия базы" "Database backup")" update_database_backup; then
+    UPD_REASON=$(t "резервная копия не создана — обновление остановлено, магазин не менялся" "backup failed — update stopped, the shop was not changed")
+    rm -f "$UPD_REASON_FILE"
+    upd_status failed "$UPD_REASON"; die "$UPD_REASON"
+  fi
+  if ! snapshot_code; then
+    UPD_REASON=$(t "копия прежнего кода не создана — обновление остановлено, магазин не менялся" "previous code backup failed — update stopped, the shop was not changed")
+    rm -f "$UPD_REASON_FILE"
+    upd_status failed "$UPD_REASON"; die "$UPD_REASON"
+  fi
   local rc=0
   if [ -d "$DIR/.git" ]; then
     spin "$(t "Скачиваю новую версию (git)" "Downloading the new version (git)")" fetch_code || rc=$?
@@ -1336,14 +1379,15 @@ cmd_update() {
   grep -q '^COMPOSE_PROFILES=' "$DIR/.env" || { [ "$MODE" = caddy ] && set_profiles caddy || set_profiles ""; }
   spin "$(t "Пересобираю и перезапускаю" "Rebuilding and restarting")" compose up -d --build --remove-orphans \
     || rollback "$(t "новая версия не собралась" "the new version did not build")"
-  spin "$(t "Жду ответа" "Waiting for an answer")" wait_app \
-    || rollback "$(t "новая версия не отвечает" "the new version does not answer")"
+  spin "$(t "Жду ответа новой версии" "Waiting for the new version")" wait_app "$TO_VER" \
+    || rollback "$(t "новая версия не отвечает или версия не совпадает" "the new version does not answer or reports the wrong version")"
   docker image prune -f >> "$LOG" 2>&1 || true
   rm -f "${PREV_TGZ:-}"
   link_command
   install_updater
   upd_status ok
   ok "$(t "обновлено" "updated")${TO_VER:+ — $TO_VER}"
+  flock -u "$update_lock"; exec {update_lock}>&-
 }
 
 # ------------------------------------------------------------------ SQLite → PostgreSQL
@@ -1480,17 +1524,44 @@ cmd_status() {
 
 cmd_restore() {
   need_root
-  local file=${1:-}
+  local file=${1:-} restore_lock staged container_file
   [ -f "$file" ] || die "vpn-seller restore <backup-….zip>"
   confirm "$(t "Заменить текущую базу архивом" "Replace the current database with") $(basename "$file")?" n || die "$(t "остановлено" "stopped")"
   mkdir -p "$DIR/data"
-  cp "$file" "$DIR/data/restore.zip"
-  compose stop app
-  if [ "$(db_kind)" = postgres ]; then compose up -d db && pg_ready || die "$(t "PostgreSQL не отвечает" "PostgreSQL does not answer")"; fi
-  compose run --rm app python -m app.backup restore /app/data/restore.zip --force
-  compose start app
-  rm -f "$DIR/data/restore.zip"
+  exec {restore_lock}>>"$DIR/data/update.lock"
+  command -v flock >/dev/null || die "$(t "для безопасного восстановления нужен flock (util-linux)" "safe restores require flock (util-linux)")"
+  flock -n "$restore_lock" || die "$(t "обновление или восстановление уже выполняется" "an update or restore is already running")"
+  staged=$(mktemp "$DIR/data/.restore.XXXXXX") || die "$(t "не удалось подготовить архив" "could not stage the archive")"
+  if ! cp "$file" "$staged"; then rm -f "$staged"; die "$(t "не удалось скопировать архив" "could not copy the archive")"; fi
+  container_file="/app/data/$(basename "$staged")"
+  # The verifier does not connect to the shop DB. Reject incomplete archives
+  # before stopping the app; the original supplied file is never changed.
+  if ! compose run --rm --no-deps app python -m app.backup verify "$container_file"; then
+    rm -f "$staged"
+    die "$(t "проверка архива не прошла — магазин не остановлен" "archive verification failed — shop not stopped")"
+  fi
+  if ! compose stop app; then rm -f "$staged"; die "$(t "не удалось остановить магазин" "could not stop the shop")"; fi
+  if [ "$(db_kind)" = postgres ]; then
+    if ! { compose up -d db && pg_ready; }; then
+      compose start app || true
+      rm -f "$staged"
+      die "$(t "PostgreSQL не отвечает; попытался запустить магазин обратно" "PostgreSQL does not answer; attempted to restart the shop")"
+    fi
+  fi
+  if ! compose run --rm app python -m app.backup restore "$container_file" --force; then
+    # Do not silently leave a stopped shop if a restore raises. The operator
+    # must inspect the result; a failure after DB commit is also possible.
+    compose start app || true
+    rm -f "$staged"
+    die "$(t "восстановление не удалось; запуск магазина запрошен, проверьте данные и журнал" "restore failed; shop restart requested, check data and logs")"
+  fi
+  if ! compose start app || ! wait_app; then
+    rm -f "$staged"
+    die "$(t "архив восстановлен, но магазин не отвечает; проверьте журнал" "archive restored but the shop is not answering; check logs")"
+  fi
+  rm -f "$staged"
   ok "$(t "восстановлено" "restored")"
+  flock -u "$restore_lock"; exec {restore_lock}>&-
 }
 
 cmd_uninstall() {

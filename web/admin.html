@@ -640,6 +640,23 @@ a.alert{color:var(--txt);text-decoration:none}a.alert:hover{border-color:var(--a
 .review:first-child{border-top:0}
 .review .s{color:var(--accent);letter-spacing:1px}
 .review p{margin:6px 0 9px;color:var(--muted);line-height:1.5}
+.review p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.apk-state{display:grid;gap:8px;padding:12px;border:1px solid var(--brd);border-radius:12px;margin-bottom:12px}.apk-state .hrow{gap:8px;flex-wrap:wrap}.apk-state .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}.apk-state b{overflow-wrap:anywhere}.rw-filters{display:grid;gap:12px}
+.rw-tabs{flex-wrap:wrap;width:fit-content;max-width:100%}
+.rw-tabs button{white-space:nowrap}
+.rw-filter-grid{display:grid;grid-template-columns:minmax(180px,2fr) repeat(3,minmax(100px,1fr)) auto;gap:10px;align-items:end}
+.rw-filter-grid .field{min-width:0;margin:0}
+.rw-filter-actions{display:flex;gap:6px;flex-wrap:wrap}
+.rw-result-head,.rw-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rw-result-head{justify-content:space-between;padding-bottom:8px}
+.rw-row-head .s{margin-left:auto}
+#rwList p{overflow-wrap:anywhere}
+@media(max-width:900px){.rw-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rw-search,.rw-filter-actions{grid-column:1/-1}}
+@media(max-width:480px){.rw-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:3px}.rw-tabs button{white-space:normal}.rw-filter-actions .btn{flex:1}.rw-row-head .s{margin-left:0}}
+.review-photobox{margin:8px 0}
+.review-photobox img{display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:10px;margin-bottom:8px}
+
 
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.side{width:58px;flex-basis:58px}.logo div,.nav a span.tx,.nav .sep,.who .info,.langs{display:none}
@@ -1437,7 +1454,7 @@ ru: {
   st_warm:"Настройте напоминания и акции", st_warm_ok:"Напоминания и акции настроены", st_warm_d:"Скидки после пробного периода, возврат ушедших клиентов, распродажи. Всё со скидками выключено, пока вы не включите.",
   st_domain:"Подключите свой домен", st_domain_ok:"Постоянный адрес", st_domain_d:"Нужен адрес https:// — без него Telegram не откроет приложение.",
   st_domain_tunnel:"Сейчас работает временный адрес Cloudflare — он меняется при перезапуске. На сервере: vpn-seller → «Сменить адрес».",
-  st_backup:"Включите резервные копии", st_backup_ok:"Резервные копии приходят в Telegram", st_backup_d:"Архив базы каждый день приходит админам — если сервер сломается, ничего не потеряется.",
+  st_backup:"Включите резервные копии", st_backup_ok:"Автокопирование включено", st_backup_d:"Ежедневный архив помогает восстановить данные на момент копии. Проверяйте целостность и храните копию отдельно от сервера.",
   saleDay:"День продажи", saleSummary:"Заказов за день · {n}", saleTime:"По времени магазина", clearScope:"Все заказы",
   qTitle:"Требуют внимания", qReceipts:"Проверить чеки", qServers:"Сбои серверов", qSync:"Ошибки синхронизации",
   qWaiting:"Без ответа", qPayout:"Заявки на выплату", qDay:"Заказы за день", qDate:"Продажи за {date}", qCustomer:"Заказы клиента {id}",
@@ -1833,6 +1850,7 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   pr_test_mode:"Включён PAYMENTS_TEST_MODE — все заказы бесплатны.",
   pr_no_servers:"Нет ни одного включённого сервера — продавать нечего. Добавьте панель 3x-ui, Marzban или Remnawave.",
   pr_no_methods:"Не настроен ни один способ оплаты.",
+  pr_backup_delivery:"Доставка последнего архива всем администраторам не подтверждена. Проверьте резервные копии в настройках.",
   pr_bot_hook:"Бот не подключён к магазину: Telegram отправляет его сообщения не сюда. На сервере: vpn-seller → «Состояние».",
   pr_bot_hook_err:"Telegram не может доставить сообщения в магазин: {g}",
   pr_card_keys:"CARD_GATEWAY={g}, но ключи этой кассы не заданы.",
@@ -1966,7 +1984,7 @@ en: {
   st_warm:"Set up reminders and offers", st_warm_ok:"Reminders and offers are set up", st_warm_d:"Discounts after the trial, bringing customers back, sales. Everything with a discount is off until you turn it on.",
   st_domain:"Connect your domain", st_domain_ok:"A permanent address", st_domain_d:"An https:// address is needed — Telegram opens the app only over it.",
   st_domain_tunnel:"A temporary Cloudflare address is in use — it changes on restart. On the server: vpn-seller → Change address.",
-  st_backup:"Turn on backups", st_backup_ok:"Backups come to Telegram", st_backup_d:"A database archive comes to the admins daily — if the server breaks, nothing is lost.",
+  st_backup:"Turn on backups", st_backup_ok:"Daily backups enabled", st_backup_d:"A daily archive helps restore data up to the time of the backup. Check its integrity and keep a copy off the server.",
   saleDay:"Sale date", saleSummary:"Orders for day · {n}", saleTime:"Shop time", clearScope:"All orders",
   qTitle:"Needs attention", qReceipts:"Check receipts", qServers:"Server issues", qSync:"Sync issues",
   qWaiting:"Unanswered", qPayout:"Payout requests", qDay:"Orders for day", qDate:"Sales on {date}", qCustomer:"Orders for customer {id}",
@@ -2362,6 +2380,7 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   pr_test_mode:"PAYMENTS_TEST_MODE is on — every order is free.",
   pr_no_servers:"No server is enabled — nothing to sell. Add a 3x-ui, Marzban or Remnawave panel.",
   pr_no_methods:"No payment method is set up.",
+  pr_backup_delivery:"Delivery of the latest backup to every administrator is not confirmed. Check Backups in Settings.",
   pr_bot_hook:"The bot is not connected to the shop: Telegram sends its messages elsewhere. On the server: vpn-seller → Status.",
   pr_bot_hook_err:"Telegram cannot deliver messages to the shop: {g}",
   pr_card_keys:"CARD_GATEWAY={g}, but this gateway's keys are not set.",
@@ -2507,6 +2526,7 @@ function showLogin(){
   resetInbox(); supportDrafts.clear(); sendingReplies.clear(); orderScope = {};
   $("jumpQ").value = ""; $("jumpList").replaceChildren();
   badges = {}; uq = {q:"",status:"",offset:0}; orderSearch = ""; oStatus = ""; orderOffset = 0;
+  rFilter = {status:"pending",q:"",stars:"0",photos:"all",sort:"newest",page:1}; rBusy.clear();
   TOKEN = ""; WHO = null; try { sessionStorage.removeItem("kn_admin"); } catch (e) {}
   $("layout").inert = true;
   $("loginBox").hidden = false; $("loginPass").focus();
@@ -5132,33 +5152,139 @@ async function startCast(btn){
 async function stopCast(id){ try { await api(`/broadcasts/${id}/cancel`, { method:"POST" }); pCasts(); } catch (e){ fail(e); } }
 
 /* ============================ reviews ============================ */
-let rStatus = "pending";
-async function pReviews(){
+let rFilter = {status:"pending",q:"",stars:"0",photos:"all",sort:"newest",page:1}, rSeq=0;
+const rBusy = new Set();
+const reviewStatuses = ["pending","published","rejected",""];
+function reviewStatusLabel(k){ return t(k || "all"); }
+function reviewOptions(items,current){return items.map(([k,label])=>`<option value="${esc(k)}" ${String(k)===String(current)?"selected":""}>${esc(label)}</option>`).join("");}
+function pReviews(){
   head(t("reviews"), t("reviewsSub"));
-  let d, st;
-  try { [d, st] = await Promise.all([api("/reviews?status=" + rStatus), api("/settings")]); } catch (e){ return fail(e); }
-  badges.reviews = rStatus === "pending" ? d.length : badges.reviews; drawNav();
-  $("content").innerHTML = `<div class="card"><h3>${esc(t("rwT"))}</h3>
-      <div class="inrow" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
-        <div class="field" style="margin:0;flex:0 1 220px"><label>${esc(t("rwDays"))}</label>
-          <input id="rwDays" type="number" min="0" max="365" value="${esc(st.values.review_reward_days || "0")}"></div>
-        <button class="btn sm" onclick="saveReviewReward(this)">${ic("i-check", "xs")}${esc(t("save"))}</button></div>
-      <div class="hint" style="margin-top:8px">${esc(t("rwHint"))}</div></div>
-    <div class="filters"><div class="tabs">${["pending", "published", "rejected"].map(k =>
-    `<button class="${rStatus === k ? "on" : ""}" onclick="rStatus='${k}';pReviews()">${esc(t(k))}</button>`).join("")}</div></div>
-    <div class="card">${d.length ? d.map(r => `<div class="review"><b>${esc(r.name || r.tg_id)}</b> <span class="s">${"★".repeat(r.stars)}</span>
-      <span class="usub">${dtime(r.created_at)}</span><p>${esc(r.text)}</p>
-      <div class="acts-grid">${r.status !== "published" ? `<button class="btn ok sm" onclick="modReview(${r.id},'published')">${esc(t("publish"))}</button>` : ""}
-        ${r.status !== "rejected" ? `<button class="btn ghost sm" onclick="modReview(${r.id},'rejected')">${esc(t("reject"))}</button>` : ""}
-        <button class="btn danger sm" onclick="modReview(${r.id},'delete')">${esc(t("delete"))}</button></div></div>`).join("")
-      : `<div class="empty">${ic("i-star", "")}${esc(t("noReviews"))}</div>`}</div>`;
+  $("content").innerHTML = `<div class="card" id="rwReward"><h3>${esc(t("rwT"))}</h3><div class="hint">${esc(uiText("Загрузка…","Loading…"))}</div></div>
+    <div class="card rw-filters">
+      <div class="tabs rw-tabs" id="rwTabs" role="group" aria-label="${esc(t("status"))}">${reviewStatuses.map(k=>
+        `<button data-rstatus="${k}" class="${rFilter.status===k?"on":""}" aria-pressed="${rFilter.status===k}" onclick="selectReviewStatus('${k}')">${esc(reviewStatusLabel(k))}</button>`).join("")}</div>
+      <form id="rwFilters" class="rw-filter-grid" onsubmit="event.preventDefault();applyReviewFilters()">
+        <div class="field rw-search"><label for="rwQuery">${esc(uiText("Поиск по отзывам","Search reviews"))}</label>
+          <input id="rwQuery" type="search" maxlength="120" value="${esc(rFilter.q)}" placeholder="${esc(uiText("Текст, имя, @username, ID","Text, name, @username, ID"))}"></div>
+        <div class="field"><label for="rwStars">${esc(uiText("Оценка","Rating"))}</label><select id="rwStars" onchange="applyReviewFilters()">
+          ${reviewOptions([[0,t("all")], ...[5,4,3,2,1].map(n=>[n,"★".repeat(n)])],rFilter.stars)}</select></div>
+        <div class="field"><label for="rwPhotos">${esc(uiText("Фото","Photos"))}</label><select id="rwPhotos" onchange="applyReviewFilters()">
+          ${reviewOptions([["all",t("all")],["with",uiText("С фото","With photos")],["without",uiText("Без фото","Without photos")]],rFilter.photos)}</select></div>
+        <div class="field"><label for="rwSort">${esc(uiText("Порядок","Order"))}</label><select id="rwSort" onchange="applyReviewFilters()">
+          ${reviewOptions([["newest",uiText("Сначала новые","Newest first")],["oldest",uiText("Сначала старые","Oldest first")]],rFilter.sort)}</select></div>
+        <div class="rw-filter-actions"><button type="submit" class="btn sm">${esc(uiText("Найти","Search"))}</button>
+        <button type="button" class="btn ghost sm" onclick="resetReviewFilters()">${esc(uiText("Сбросить","Reset"))}</button></div>
+      </form>
+    </div><div class="card" id="rwList" aria-live="polite"></div>`;
+  loadAdminReviews();
 }
-async function modReview(id, d){
-  try {
-    const r = await api(`/reviews/${id}/${d}`, { method:"POST" });
-    if (r.reward_days) toast(t("rwGiven", { n:r.reward_days }));
-    pReviews();
-  } catch (e){ fail(e); }
+function readReviewFilters(){
+  rFilter.q=$("rwQuery").value.trim();
+  rFilter.stars=$("rwStars").value;
+  rFilter.photos=$("rwPhotos").value;
+  rFilter.sort=$("rwSort").value;
+  rFilter.page=1;
+}
+function applyReviewFilters(){readReviewFilters();loadAdminReviews();}
+function selectReviewStatus(status){if(!reviewStatuses.includes(status))return;rFilter.status=status;applyReviewFilters();}
+function resetReviewFilters(){
+  $("rwQuery").value="";$("rwStars").value="0";$("rwPhotos").value="all";$("rwSort").value="newest";
+  applyReviewFilters();
+}
+function reviewPager(pageNum){
+  rFilter.page=Math.max(1,pageNum);loadAdminReviews();
+}
+function drawReviewReward(d){
+  const box=$("rwReward");
+  // A list refresh must not discard an unsaved reward edit.
+  if(d.can_edit_reward && box.dataset.edit==="true")return;
+  box.dataset.edit=String(d.can_edit_reward);
+  box.innerHTML=`<h3>${esc(t("rwT"))}</h3>${d.can_edit_reward?`
+    <div class="inrow" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="margin:0;flex:0 1 220px"><label for="rwDays">${esc(t("rwDays"))}</label>
+        <input id="rwDays" type="number" min="0" max="365" value="${Number(d.reward_days)||0}"></div>
+      <button class="btn sm" onclick="saveReviewReward(this)">${ic("i-check", "xs")}${esc(t("save"))}</button></div>`:
+    `<div class="hint">${esc(t("rwDays"))}: <b>${Number(d.reward_days)||0}</b> · ${esc(uiText("Настройки меняет администратор с доступом к системе","Changes require access to system settings"))}</div>`}
+    <div class="hint" style="margin-top:8px">${esc(t("rwHint"))}</div>`;
+}
+async function loadAdminReviews(){
+  const seq=++rSeq,routeSeq=ROUTE_SEQ,list=$("rwList");
+  if(!list||page!=="reviews")return;
+  for(const tab of $("rwTabs").querySelectorAll("button")){
+    const on=tab.dataset.rstatus===rFilter.status;tab.classList.toggle("on",on);tab.setAttribute("aria-pressed",String(on));
+  }
+  list.setAttribute("aria-busy","true");list.innerHTML=`<div class="empty">${esc(uiText("Загрузка…","Loading…"))}</div>`;
+  let result;
+  try{result=await api("/reviews/page?"+new URLSearchParams(rFilter));}
+  catch(e){
+    if(seq===rSeq&&routeSeq===ROUTE_SEQ&&list.isConnected){list.removeAttribute("aria-busy");list.innerHTML=`<div class="empty"><p>${esc(t("error"))}</p><button class="btn ghost sm" onclick="loadAdminReviews()">${esc(uiText("Повторить","Retry"))}</button></div>`;fail(e);}
+    return;
+  }
+  if(seq!==rSeq||routeSeq!==ROUTE_SEQ||!list.isConnected)return;
+  list.removeAttribute("aria-busy");
+  rFilter.page=result.page;badges.reviews=Number(result.counts.pending)||0;drawNav();
+  const total=Object.values(result.counts).reduce((a,b)=>a+Number(b),0);
+  for(const tab of $("rwTabs").querySelectorAll("button")){
+    const k=tab.dataset.rstatus;tab.textContent=reviewStatusLabel(k)+" · "+(k?result.counts[k]:total);
+  }
+  drawReviewReward(result);
+  const d=result.items, offset=(result.page-1)*result.limit;
+  list.innerHTML=`<div class="rw-result-head"><b>${esc(uiText("Отзывы","Reviews"))}</b><span class="usub">${esc(t("shown",{a:d.length?offset+1:0,b:offset+d.length,n:result.total}))}</span></div>`
+    +(d.length?d.map(r=>`<div class="review" data-review-id="${r.id}"><div class="rw-row-head"><b>${esc(r.name||r.tg_id||"—")}</b>
+      <span class="s">${"★".repeat(Math.max(0,Math.min(5,Number(r.stars)||0)))}</span><span class="tag ${r.status==="published"?"g":r.status==="pending"?"y":"m"}">${esc(t(r.status))}</span></div>
+      <span class="usub">${r.tg_id?esc(String(r.tg_id))+" · ":""}${dtime(r.created_at)}</span><p>${esc(r.text)}</p>
+      ${r.has_photo?`<div class="review-photobox" id="rwPhoto${r.id}">
+        <button class="btn ghost sm" onclick="previewReviewPhoto(${r.id},this,${!!r.photo_published})">${esc(uiText("Посмотреть фото","View photo"))}</button>
+        ${r.photo_published?`<span class="hint">${esc(uiText("Фото опубликовано","Photo published"))}</span>`:
+        `<span class="hint">${esc(uiText("Фото скрыто от клиентов","Photo hidden from customers"))}</span>`}</div>`:""}
+      <div class="acts-grid" data-rw-actions>${r.status!=="published"?`<button class="btn ok sm" ${rBusy.has(r.id)?"disabled":""} onclick="modReview(${r.id},'published')">${esc(r.has_photo?uiText("Только текст","Text only"):t("publish"))}</button>`:""}
+        ${r.status!=="rejected"?`<button class="btn ghost sm" ${rBusy.has(r.id)?"disabled":""} onclick="modReview(${r.id},'rejected')">${esc(t("reject"))}</button>`:""}
+        ${r.status!=="pending"?`<button class="btn ghost sm" ${rBusy.has(r.id)?"disabled":""} onclick="modReview(${r.id},'pending')">${esc(uiText("На проверку","Back to moderation"))}</button>`:""}
+        <button class="btn danger sm" ${rBusy.has(r.id)?"disabled":""} onclick="modReview(${r.id},'delete')">${esc(t("delete"))}</button></div></div>`).join("")
+      :`<div class="empty">${ic("i-star", "")}${esc(t("noReviews"))}</div>`)
+    +`<div class="pager"><span>${esc(uiText("Страница","Page"))} ${result.page} / ${Math.max(1,Math.ceil(result.total/result.limit))}</span>
+      <button type="button" class="btn ghost sm" id="rwPrev" aria-label="${esc(t("userPrev"))}" ${result.page>1?"":"disabled"} onclick="reviewPager(${result.page-1})">←</button>
+      <button type="button" class="btn ghost sm" id="rwNext" aria-label="${esc(t("userNext"))}" ${offset+d.length<result.total?"":"disabled"} onclick="reviewPager(${result.page+1})">→</button></div>`;
+}
+async function previewReviewPhoto(id,btn,isPublished){
+  btn.disabled=true;
+  const box=$("rwPhoto"+id);
+  try{
+    const d=await api(`/reviews/${id}/photo`);
+    if($("rwPhoto"+id)!==box)return;
+    if(typeof d.photo!=="string"||!d.photo){btn.disabled=false;return;}
+    const image=document.createElement("img");
+    image.alt=LANG==="ru"?"Фото к отзыву":"Review photo";
+    image.src="data:image/jpeg;base64,"+d.photo;
+    box.prepend(image);
+    const publish=document.createElement("button");
+    publish.className="btn ok sm";
+    publish.textContent=LANG==="ru"?"Опубликовать с фото":"Publish with photo";
+    publish.onclick=()=>modReview(id,"published_with_photo");
+    const hide=document.createElement("button");
+    hide.className="btn ghost sm";
+    hide.textContent=LANG==="ru"?"Скрыть фото":"Hide photo";
+    hide.onclick=()=>modReview(id,"hide_photo");
+    const note=document.createElement("p");note.className="hint";
+    note.textContent=LANG==="ru"?"Перед публикацией проверьте, что на фото нет QR-кодов подключения, ссылок подписки и личных данных.":"Before publishing, check for connection QR codes, subscription links and personal information.";
+    box.append(note,isPublished?hide:publish);btn.remove();
+  } catch(e){ fail(e); if(btn.isConnected)btn.disabled=false; }
+}
+async function modReview(id,d){
+  if(rBusy.has(id))return;
+  const seq=ROUTE_SEQ;
+  rBusy.add(id);
+  const setBusy=on=>document.querySelectorAll(`[data-review-id="${id}"] [data-rw-actions] button,[data-review-id="${id}"] .review-photobox button`).forEach(b=>b.disabled=on);
+  setBusy(true);
+  try{
+    if(d==="published_with_photo"&&!await ask(uiText("Проверили фото на личные данные и QR-коды? Опубликовать отзыв вместе с фото?","Checked for personal information and QR codes? Publish the review with its photo?")))return;
+    if(d==="delete"&&!await ask(uiText("Удалить отзыв и его фото?","Delete the review and its photo?")))return;
+    if(seq!==ROUTE_SEQ||page!=="reviews")return;
+    const r=await api(`/reviews/${id}/${d}`,{method:"POST"});
+    if(r.reward_days)toast(t("rwGiven",{n:r.reward_days}));
+    if(page==="reviews"&&seq===ROUTE_SEQ)loadAdminReviews();
+  }catch(e){fail(e);}
+  finally{rBusy.delete(id);if(page==="reviews")setBusy(false);}
 }
 async function saveReviewReward(btn){
   btn.disabled = true;
@@ -5445,6 +5571,7 @@ async function pSettings(){
       <div class="hint" style="margin-bottom:6px">${esc(t("apHint"))}</div>
       <input type="hidden" data-k="connect_apps" id="appsVal" value="${esc(v.connect_apps)}">
       <div id="appsList"></div></div>
+    ${WHO?.owner ? `<div class="card" id="androidReleaseCard"><h3>${uiText("Приложение Android","Android app")}</h3></div>` : ""}
     <div class="card"><h3>${esc(t("stEnv"))}<span class="mini">${esc(t("envHint"))}</span></h3>
       ${e.test_mode ? `<div class="alert r">${ic("i-alert")}<span>${esc(t("testMode"))}</span></div>` : ""}
       <div class="hrow"><span>${esc(t("publicUrl"))}</span><span></span><b>${esc(e.public_url)}</b></div>
@@ -5477,7 +5604,60 @@ async function pSettings(){
       ${e.nalog.on ? `<button class="btn ghost sm" onclick="checkNalog(this)">${ic("i-check2", "xs")}${esc(t("rcCheck"))}</button>
         <span id="rcRes" class="usub" style="margin-left:8px"></span>` : ""}
     </div></div></div>`;
-  APPS_ALL = d.apps || []; drawApps(); chLoad(v); loadBackups(); loadBlacklist();
+  APPS_ALL = d.apps || []; drawApps(); chLoad(v); loadBackups(); loadBlacklist(); loadAndroidRelease();
+}
+let apkRequestSeq=0;
+async function loadAndroidRelease(keepDraft=false){
+  const box=$("androidReleaseCard"); if(!box)return;
+  const seq=++apkRequestSeq;
+  try{
+    const d=await api("/android-release"); if(!box.isConnected||seq!==apkRequestSeq)return;
+    const draft=keepDraft&&$("apkVersion")?{version:$("apkVersion").value,url:$("apkUrl").value}:null;
+    const state=d.telegram_state;
+    const stateText={
+      ready:uiText("Документ зарегистрирован в Telegram","Document registered in Telegram"),
+      waiting_identity:uiText("Документ зарегистрирован. Ожидаем данные бота для кнопки Mini App","Document registered. Waiting for bot identity for the Mini App action"),
+      needs_reupload:uiText("Документ нужно повторно отправить текущему боту","Send the document again to the current bot"),
+      not_configured:uiText("Документ ещё не зарегистрирован","No document registered")
+    }[state]||uiText("Статус неизвестен","Unknown status");
+    box.innerHTML=`<h3>${uiText("Приложение Android","Android app")}</h3>
+      <div class="apk-state" id="apkState"><div class="hrow"><span>${uiText("Telegram","Telegram")}</span>
+        <span class="tag ${state==="ready"?"g":state==="not_configured"?"m":"y"}">${esc(stateText)}</span></div>
+        <div class="hrow"><span>Mini App</span><b>${esc(d.mini_app?uiText("Скачивание доступно","Download available"):uiText("Кнопка скрыта","Action hidden"))}</b></div>
+        ${d.file?`<div class="hrow"><span>${uiText("Файл Telegram","Telegram file")}</span><b>${esc(d.file)} · ${(Number(d.size)/1048576).toFixed(1)} ${uiText("МиБ","MiB")}</b></div>`:""}
+        ${d.url?`<div class="hrow"><span>HTTPS</span><b>${uiText("Ссылка настроена","Link configured")}</b></div>`:""}
+        <div class="hint">${uiText("Статус показывает настройку, а не проверку подписи или фактической доставки. Проверьте /android_app в Telegram.","Status shows configuration, not signature or actual delivery verification. Check /android_app in Telegram.")}</div>
+        <div class="acts-grid"><button class="btn ghost sm" type="button" onclick="loadAndroidRelease(true)">${uiText("Обновить статус","Refresh status")}</button>
+        ${d.telegram_url?`<a class="btn ghost sm" href="${esc(d.telegram_url)}" target="_blank" rel="noopener noreferrer">${uiText("Проверить в боте","Check in bot")}</a>`:""}</div>
+      </div>
+      <p class="hint">${uiText("Для выдачи APK в Telegram пришлите боту оригинальный подписанный файл до 50 МиБ с подписью /apk_publish 0.8.0 (укажите реальную версию). Бот хранит только ID документа и не проверяет подпись файла.","To deliver the APK in Telegram, send the bot the original signed file up to 50 MiB with caption /apk_publish 0.8.0 (use the actual version). The bot stores only a document ID and does not check the signature.")}</p>
+      <div class="field"><label for="apkVersion">${uiText("Версия APK","APK version")}</label><input id="apkVersion" value="${esc(draft?.version??d.version)}" maxlength="32" placeholder="0.8.0"></div>
+      <div class="field"><label for="apkUrl">${uiText("Официальная HTTPS ссылка (.apk)","Official HTTPS link (.apk)")}</label><input id="apkUrl" type="url" value="${esc(draft?.url??d.url)}" maxlength="1024" placeholder="https://example.com/app.apk"></div>
+      <div class="acts-grid"><button class="btn ghost sm" onclick="saveAndroidRelease(this)">${uiText("Сохранить ссылку","Save link")}</button>
+      <button class="btn ghost sm" onclick="copyApkCommand()">${uiText("Копировать команду APK","Copy APK command")}</button>
+      ${(d.file||d.url||state==="needs_reupload")?`<button class="btn ghost sm" onclick="disableAndroidRelease(this)">${uiText("Отключить скачивание","Disable download")}</button>`:""}</div>`;
+  }catch(e){if(box.isConnected&&seq===apkRequestSeq){if(!$("apkVersion"))box.innerHTML=`<h3>${uiText("Приложение Android","Android app")}</h3><div class="hint">${uiText("Не удалось загрузить параметры","Could not load settings")}</div><button class="btn ghost sm" onclick="loadAndroidRelease()">${uiText("Повторить","Retry")}</button>`;else fail(e);}}
+}
+function copyApkCommand(){
+  const version=$("apkVersion").value.trim();
+  if(!/^[0-9][0-9A-Za-z._+-]{0,31}$/.test(version)){toast(uiText("Укажите реальную версию APK","Enter the actual APK version"),true);$("apkVersion").focus();return;}
+  copy("/apk_publish "+version);
+}
+async function saveAndroidRelease(btn){
+  const box=$("androidReleaseCard"), body={version:$("apkVersion").value.trim(),url:$("apkUrl").value.trim()};
+  btn.disabled=true;
+  try{
+    await api("/android-release",{method:"POST",body});toast(t("saved"));
+    if(box.isConnected)loadAndroidRelease($("apkVersion").value.trim()!==body.version||$("apkUrl").value.trim()!==body.url);
+  }catch(e){fail(e);}finally{btn.disabled=false;}
+}
+async function disableAndroidRelease(btn){
+  const box=$("androidReleaseCard"),seq=ROUTE_SEQ;
+  btn.disabled=true;
+  try{
+    if(!await ask(uiText("Отключить выдачу APK всем клиентам?","Disable APK delivery for all customers?"))||!box.isConnected||seq!==ROUTE_SEQ)return;
+    await api("/android-release",{method:"DELETE"});toast(t("saved"));if(box.isConnected)loadAndroidRelease();
+  }catch(e){fail(e);}finally{btn.disabled=false;}
 }
 async function loadBlacklist(){
   let d; try { d = await api("/blacklist"); } catch (e){ return; }
@@ -5564,8 +5744,18 @@ async function loadBackups(){
   $("bkLast").textContent = d.last ? t("bkLastAt", { d:dtime(d.last) }) : t("bkNever");
   $("bkList").innerHTML = d.items.length ? d.items.map(b => `<div class="keybox" style="margin-bottom:6px">
       <span><b style="color:var(--txt)">${esc(dtime(b.at))}</b> · ${(b.size / 1024).toFixed(0)} KB</span>
-      <button class="copy" onclick="downloadBackup('${jsq(b.name)}', this)" aria-label="download">${ic("i-upload", "xs")}</button></div>`).join("")
+      <div style="display:flex;gap:6px;flex-shrink:0"><button type="button" class="copy" onclick="verifyBackup('${jsq(b.name)}', this)" title="${esc(uiText("Проверить архив","Verify archive"))}" aria-label="${esc(uiText("Проверить архив","Verify archive"))}">${ic("i-check", "xs")} ${esc(uiText("Проверить","Verify"))}</button>
+      <button class="copy" onclick="downloadBackup('${jsq(b.name)}', this)" aria-label="${esc(uiText("Скачать архив","Download archive"))}">${ic("i-upload", "xs")}</button></div></div>`).join("")
     : `<div class="hint">${esc(t("bkNone"))}</div>`;
+  const delivery=d.delivery;
+  if(delivery?.at){
+    const newest = d.items[0]?.name === delivery.name;
+    const report = (delivery.state === "pending" ? uiText("Отправка в Telegram: результат не подтверждён","Telegram delivery: result not confirmed") : uiText("Отправка в Telegram: ","Telegram delivery: ") + (Number(delivery.sent)||0) + " / " + (Number(delivery.targets)||0)) + " · " + dtime(delivery.at);
+    $("bkList").insertAdjacentHTML("afterbegin", `<div class="hint" style="margin-bottom:8px;${delivery.sent<delivery.targets?'color:var(--danger)':''}">${esc(report)}${newest?'':" · "+esc(uiText("предыдущий архив","previous archive"))}</div>`);
+  }
+  if (d.enabled && (!d.items.length || !d.last || Date.now()/1000-d.last>48*3600)){
+    $("bkList").insertAdjacentHTML("afterbegin", `<div class="hint" style="margin-bottom:8px;color:var(--danger)">${esc(uiText("Автокопирование включено, но свежего архива нет. Сделайте копию и проверьте журнал.","Automatic backup is enabled but there is no recent archive. Make a backup and check the log."))}</div>`);
+  }
   if (!d.admins) $("bkList").insertAdjacentHTML("afterbegin", `<div class="hint" style="margin-bottom:8px;color:var(--danger)">${esc(t("bkNoAdmins"))}</div>`);
 }
 async function sendReport(btn){
@@ -5577,6 +5767,16 @@ async function makeBackup(btn){
   btn.disabled = true;
   try { const r = await api("/backups", { method:"POST" }); toast(t("bkDone", { n:r.sent })); loadBackups(); }
   catch (e){ fail(e); } finally { btn.disabled = false; }
+}
+async function verifyBackup(name, btn){
+  btn.disabled = true;
+  try {
+    const r = await api("/backups/" + encodeURIComponent(name) + "/verify", { method:"POST" });
+    const msg = r.format >= 3
+      ? uiText("Архив читается, таблицы и список файлов сверены. Клиентов: ","Archive readable; table and file manifests checked. Customers: ")
+      : uiText("Архив читается, базовая проверка старого формата. Клиентов: ","Archive readable; basic legacy-format check. Customers: ");
+    toast(msg+r.users);
+  } catch (e){ fail(e); } finally { btn.disabled = false; }
 }
 async function downloadBackup(name, btn){
   btn.disabled = true;
