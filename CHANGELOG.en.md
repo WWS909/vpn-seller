@@ -2,6 +2,7 @@
 
 ## 1.5.0 — 2026-12-25
 
+- FURAI Island: 21 handcrafted vector icons in regular icon mode, additional country illustrations and a device drawing. Palette, branding, navigation and existing settings are preserved. Faster tab and sheet transitions, unchanged dashboard blocks retain their DOM, and scenery pauses behind sheets and off the active screen. The 3D island avoids redundant framebuffer resets and smoothly continues from a two-finger pinch into a one-finger drag.
 - New backups also check the file manifest and row counts for every table; incomplete exports are rejected even with valid ZIP CRCs. Older formats remain readable.
 - My reviews now shows your submitted text and separate photo publication status; the public list selects only the fields it displays, not the entire customer record.
 - Before the first upgrade from 1.4.0, verify a fresh readable off-server backup and auto-update settings: the installed legacy updater does not yet contain the new checks.

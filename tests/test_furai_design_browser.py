@@ -119,12 +119,13 @@ def test_furai_original_theme_loyalty_motion_and_devices(client, admin, mobile):
         page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"],"loyalty.png"),animations="disabled")
     page.evaluate("closeSheet(); ME.vip=false; drawAll(); go('devs')")
     expect(page.locator("#s-devs > .card")).to_be_visible()
+    expect(page.locator(".fr-device-illustration")).to_be_visible()
     assert page.locator(".flow-device-art").count() == 0
     assert page.evaluate("""() => {
       const root=document.documentElement;
       const style=()=>[...["--ground","--card","--ink","--accent"].map(k=>getComputedStyle(root).getPropertyValue(k)),
         ...["#flowActions .pri","#nav .on .ni svg","#s-devs > .card"].map(sel=>{
-          const cs=getComputedStyle(document.querySelector(sel));return [cs.background,cs.color,cs.gridTemplateColumns];
+          const cs=getComputedStyle(document.querySelector(sel));return [cs.background,cs.color];
         })];
       const branded=JSON.stringify(style());root.removeAttribute("data-furai-ui");
       const original=JSON.stringify(style());root.setAttribute("data-furai-ui","");
@@ -145,3 +146,107 @@ def test_furai_original_theme_loyalty_motion_and_devices(client, admin, mobile):
         page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"],"home-light.png"),animations="disabled")
     page.evaluate("ME.loyalty=null; drawAll()")
     expect(page.locator("#homeTier")).to_be_empty()
+
+
+def test_furai_custom_icons_animation_scope_and_stable_dashboard(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    _settings(client, admin)
+    page = mobile
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto("http://shop.test/app?preview=1&lang=ru")
+    page.evaluate("""() => {
+      CFG.support_chat=true; CFG.reviews=true; CFG.gifts=true;
+      const until=Date.now()/1000+1200;
+      CFG.servers=[
+        {id:101,name:"Токио",country:"JP",vpn_verified_until:until,load_until:until,load:{share:.12,level:"low"}},
+        {id:102,name:"Амстердам",country:"NL",vpn_verified_until:until,load_until:until,load:{share:.55,level:"mid"}},
+        {id:103,name:"Вена",country:"AT",vpn_verified_until:until,load_until:until,load:{share:.27,level:"low"}},
+        {id:104,name:"Лондон",country:"GB",vpn_verified_until:until,load_until:until,load:{share:.18,level:"low"}},
+        {id:105,name:"Берлин",country:"DE",vpn_verified_until:until,load_until:until,load:{share:.39,level:"mid"}}];
+      ME.location_ids=CFG.servers.map(s=>s.id);
+      ME.vip=true; gardenTime="night"; gardenAuto="on";
+      applyTheme(); drawAll();
+    }""")
+    page.wait_for_function("() => document.documentElement.hasAttribute('data-garden-ready')")
+    review = page.locator("#quickRows button[onclick='sheetReviews()']")
+    support = page.locator("#quickRows button[onclick='sheetSupport()']")
+    expect(support.locator("use").first).to_have_attribute("href", "#fr-chat")
+    expect(review.locator("use").first).to_have_attribute("href", "#fr-star")
+    expect(page.locator("#btnSync use")).to_have_attribute("href", "#fr-ref")
+    expect(page.locator("#nav button[data-tab='home'] use")).to_have_attribute("href", "#flow-home")
+    assert page.evaluate("() => ['GB','AT','CH','SE'].every(x=>landmark(x).includes('s-landmark'))")
+
+    # A refresh of identical data must not replace the focused button or
+    # restart the island/metric animation.
+    assert page.evaluate("""() => {
+      const row=document.querySelector("#quickRows button[onclick='sheetReviews()']");
+      const ribbon=document.querySelector("#flowValue .vip-loop");
+      const action=document.querySelector("#flowActions button");
+      row.focus({preventScroll:true}); drawHome();
+      return row===document.querySelector("#quickRows button[onclick='sheetReviews()']")
+        && document.activeElement===row && ribbon===document.querySelector("#flowValue .vip-loop")
+        && action===document.querySelector("#flowActions button");
+    }""")
+    expect(page.locator("#flowValue .vip-loop")).to_be_visible()
+    page.evaluate("document.activeElement.blur();window.scrollTo(0,0)")
+    page.wait_for_timeout(350)
+    if os.getenv("FURAI_SCREENSHOT_DIR"):
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-home.png"), animations="disabled")
+        review.scroll_into_view_if_needed()
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-actions.png"), animations="disabled")
+    review.click()
+    expect(page.locator("#rvPanel")).to_be_visible()
+    expect(page.locator("#windOpen > span")).to_have_css("animation-name", "island-float")
+    expect(page.locator("#windOpen > span")).to_have_css("animation-play-state", "paused")
+    page.locator("#sheet .sheet-x").click()
+    expect(page.locator("#sheet.on")).to_have_count(0)
+    page.locator("#nav button[data-tab='locs']").click()
+    expect(page.locator("#s-locs")).to_be_visible()
+    expect(page.locator("#locList .s-landmark")).to_have_count(5)
+    assert page.locator("#s-locs").evaluate("el=>getComputedStyle(el).animationName") == "furai-page-in"
+    page.wait_for_timeout(350)
+    if os.getenv("FURAI_SCREENSHOT_DIR"):
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-locations.png"), animations="disabled")
+    # Repeat selection keeps existing tab and does not replay its animation.
+    page.evaluate("window.__samePage = document.querySelector('#s-locs'); window.__sameAnim = __samePage.getAnimations()[0]; go('locs')")
+    assert page.evaluate("() => __samePage===document.querySelector('#s-locs') && __samePage.getAnimations()[0]===__sameAnim")
+    page.locator("#nav button[data-tab='devs']").click()
+    expect(page.locator("#s-devs")).to_be_visible()
+    expect(page.locator("#devList .row .ic use").first).to_have_attribute("href", "#fr-phone")
+    expect(page.locator(".fr-device-illustration")).to_be_visible()
+    for width in (320,390,430):
+        page.set_viewport_size({"width":width,"height":844})
+        assert page.locator("#s-devs > .card").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    page.set_viewport_size({"width":390,"height":844})
+    page.wait_for_timeout(350)
+    if os.getenv("FURAI_SCREENSHOT_DIR"):
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-devices.png"), animations="disabled")
+    page.locator("#nav button[data-tab='sub']").click()
+    expect(page.locator("#s-sub")).to_be_visible()
+    page.wait_for_timeout(350)
+    if os.getenv("FURAI_SCREENSHOT_DIR"):
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-subscription.png"), animations="disabled")
+    page.evaluate("go('home'); document.documentElement.dataset.icons='thin'")
+    expect(review.locator("use").first).to_have_attribute("href", "#i-star")
+    page.evaluate("document.documentElement.dataset.icons='regular'")
+    expect(review.locator("use").first).to_have_attribute("href", "#fr-star")
+    page.evaluate("document.documentElement.removeAttribute('data-furai-ui')")
+    expect(review.locator("use").first).to_have_attribute("href", "#i-star")
+    expect(page.locator(".fr-device-illustration")).to_be_hidden()
+    assert page.evaluate("() => landmark('GB') === ''")
+    page.evaluate("document.documentElement.setAttribute('data-furai-ui','')")
+    expect(review.locator("use").first).to_have_attribute("href", "#fr-star")
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator("#windOpen > span").evaluate("e=>!e.getAnimations().some(a=>a.animationName==='island-float')")
+    page.emulate_media(reduced_motion="no-preference")
+    page.evaluate("document.documentElement.dataset.motion='off'")
+    assert page.locator("#s-home").evaluate("e=>getComputedStyle(e).animationName")=="none"
+    page.evaluate("document.documentElement.dataset.motion='lively'; gardenTime='day'; THEME_PREF='light'; applyTheme(); drawAll()")
+    expect(page.locator("html")).to_have_attribute("data-theme","light")
+    page.evaluate("window.scrollTo(0,0)")
+    page.wait_for_timeout(300)
+    if os.getenv("FURAI_SCREENSHOT_DIR"):
+        page.screenshot(path=os.path.join(os.environ["FURAI_SCREENSHOT_DIR"], "polished-light.png"), animations="disabled")
+    assert not errors

@@ -4607,6 +4607,77 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 }
 @keyframes loop-light{to{stroke-dashoffset:-86}}
 :root[data-layout="flow"][data-theme="light"] .vip-loop .glint{opacity:.45}
+
+/* FURAI motion polish: no changes to the store's existing theme variables.
+   Transform/opacity only, no layout animation or extra remote assets. */
+:root[data-furai-ui][data-layout="flow"]{
+  --fr-ease:cubic-bezier(.22,.74,.24,1);--fr-snap:cubic-bezier(.25,.81,.25,1);
+  --fr-seal:#f28772;
+}
+:root[data-furai-ui][data-layout="flow"][data-theme="light"]{--fr-seal:#bc503b}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .fr-accent{fill:var(--fr-seal)}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .fr-line-accent{stroke:var(--fr-seal)}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] :is(#quickRows,.sheet,.screen) .row .ic .furai-glyph{width:22px;height:22px;stroke-width:1.55}
+:root[data-furai-ui][data-layout="flow"][data-icons="regular"] .tools .furai-glyph{stroke-width:1.65}
+:root[data-furai-ui][data-layout="flow"] #quickRows .row .ic{
+  border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  box-shadow:inset 0 1px color-mix(in srgb,currentColor 9%,transparent);
+}
+:root[data-furai-ui][data-layout="flow"] #quickRows .row .ch{align-self:start;margin-top:8px;opacity:.85}
+:root[data-furai-ui][data-layout="flow"] .loc .fl.illustrated{overflow:hidden}
+:root[data-furai-ui][data-layout="flow"] .loc .fl.illustrated .s-landmark{display:block}
+/* Keep the summary's existing label and count; the line artwork is
+   decorative, never a device availability or connection indicator. */
+.fr-device-illustration{display:none}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card{
+  position:relative;grid-template-columns:minmax(0,1fr) minmax(68px,32%);
+  column-gap:10px;overflow:hidden;
+}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card>.lbl{grid-area:1/1}
+:root[data-furai-ui][data-layout="flow"] #s-devs>.card>.days{grid-area:2/1}
+:root[data-furai-ui][data-layout="flow"] .fr-device-illustration{
+  display:block;grid-area:1/2/3/3;width:100%;height:auto;color:var(--ink);max-height:70px;justify-self:end;
+  pointer-events:none;user-select:none;
+}
+:root[data-furai-ui][data-layout="flow"] #flowCapacity{grid-row:3;grid-column:1/-1}
+@media (max-width:359px){
+  :root[data-furai-ui][data-layout="flow"] #s-devs>.card{grid-template-columns:minmax(0,1fr) minmax(62px,29%);gap:4px 8px;padding:14px}
+}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] .screen.on{animation:furai-page-in .26s var(--fr-ease) both}
+  :root[data-furai-ui][data-layout="flow"][data-navbar="auto"][data-motion="lively"] #nav .pill{transition-duration:.30s;transition-timing-function:var(--fr-snap)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #nav .on .ni svg{animation:furai-tab-in .24s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet{transition:transform .23s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.on{transition:transform .33s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.fresh:not(.conversation)>*:not(.grab):not(.sheet-x):not(.sheet-heading){animation:furai-sheet-content .24s var(--fr-ease) both}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #sheet.fresh:not(.conversation)>*:nth-child(n+5){animation-delay:0s}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] :is(#quickRows .row,.tool,.btn,.nav button,.loc-info,.flow-level) {
+    transition:transform .18s var(--fr-ease),opacity .18s ease,background-color .18s ease;
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] :is(#quickRows .row,.tool,.loc-info,.flow-level):active{transform:scale(.982)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #quickRows .row .ic{transition:transform .22s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] #quickRows .row:active .ic{transform:scale(.90)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"] .s-term i{transition:width .32s var(--fr-ease)}
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-garden-ready][data-breeze="on"] #windOpen>span{
+    animation:island-float 5.2s ease-in-out infinite;
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-breeze="on"] #windOpen{
+    transition:transform .26s var(--fr-ease);
+  }
+  :root[data-furai-ui][data-layout="flow"][data-motion="lively"][data-breeze="on"] #windOpen:active{
+    transform:translate(var(--tx,0px),var(--ty,0px)) scale(.97);
+  }
+  :root[data-furai-ui][data-layout="flow"]:has(#sheet.on,#windScreen[open])
+    :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint),
+  :root[data-furai-ui][data-layout="flow"] body:is(.garden-paused,:not([data-port="home"]))
+    :is(#cloudBank *, .shore>i,#windOpen>span,.vip-loop .glint){animation-play-state:paused!important}
+  :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #cloudBank *{animation:none!important}
+  :root[data-furai-ui][data-layout="flow"][data-breeze="off"] #windOpen{transition:none}
+}
+@keyframes furai-page-in{from{opacity:.72;transform:translate3d(calc(var(--dx,0px)*.40),0,0)}to{opacity:1;transform:none}}
+@keyframes furai-tab-in{from{transform:translateY(2px) scale(.93)}to{transform:none}}
+@keyframes furai-sheet-content{from{opacity:.76;transform:translate3d(0,4px,0)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -5068,6 +5139,29 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 <g id="i-tag"><path d="M3.6 12.4V4.6a1 1 0 0 1 1-1h7.8l8.2 8.2a1.4 1.4 0 0 1 0 2l-6.8 6.8a1.4 1.4 0 0 1-2 0z"/><circle cx="8.4" cy="8.4" r="1.4"/></g>
 <g id="i-link"><path d="M10 14a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1"/><path d="M14 10a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1"/></g>
 <g id="i-key"><circle cx="8" cy="15.6" r="4.2"/><path d="m11 12.6 8.6-8.6M16.8 6.8l2.4 2.4M14.6 9l1.8 1.8"/></g>
+<!-- FURAI Island: original line glyphs with a restrained seal accent.
+     Only selected by the brand-scoped regular icon mode. -->
+<g id="fr-chat"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5.8 3.2v-3.2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".09"/><path d="M7.2 9h9.6M7.2 12.5h6.2"/><circle cx="18" cy="12.5" r="1.15" class="fr-accent" stroke="none"/></g>
+<g id="fr-shield"><path d="M12 3.1 4.6 6.2v5.5c0 4.2 3.1 7.5 7.4 9.2 4.3-1.7 7.4-5 7.4-9.2V6.2Z" fill="currentColor" fill-opacity=".09"/><path d="m8.2 12 2.4 2.5 5.2-5.3"/><path d="M12 5.9v1.5" class="fr-line-accent"/></g>
+<g id="fr-star"><path d="m12 3.4 2.6 5.5 6.1.7-4.4 4.25 1 6-5.3-2.95-5.3 2.95 1-6-4.4-4.25 6.1-.7Z" fill="currentColor" fill-opacity=".09"/><path d="M12 11.1v2.8" class="fr-line-accent" stroke-width="2.1"/></g>
+<g id="fr-gift"><rect x="4" y="9.5" width="16" height="11" rx="1.8" fill="currentColor" fill-opacity=".09"/><path d="M3 9.5h18v3H3zM12 10v10.5M12 9.2c-2-4.7-5.7-6.3-6.8-3.6C4.3 8 7.8 9.3 12 9.2c2-4.7 5.7-6.3 6.8-3.6C19.7 8 16.2 9.3 12 9.2"/><path d="M12 13v5" class="fr-line-accent"/></g>
+<g id="fr-phone"><rect x="6.2" y="2.8" width="11.6" height="18.4" rx="2.8" fill="currentColor" fill-opacity=".09"/><path d="M9.8 5.6h4.4m-5.8 5.8 2.4 2.3 4.6-4.5"/><path d="M10.7 18.4h2.6" class="fr-line-accent"/></g>
+<g id="fr-laptop"><path d="M5 5h14a1.7 1.7 0 0 1 1.7 1.7v10H3.3v-10A1.7 1.7 0 0 1 5 5ZM2 17l1.5 2h17L22 17" fill="currentColor" fill-opacity=".09"/><path d="M6.5 11.6q2.5-2.7 5.5 0t5.5 0" class="fr-line-accent"/></g>
+<g id="fr-tv"><rect x="3" y="5" width="18" height="13" rx="2.3" fill="currentColor" fill-opacity=".09"/><path d="M8 21h8M12 18v3M6.2 12q2.6-2.7 5.8 0t5.8 0" /><circle cx="18" cy="15.2" r=".75" class="fr-accent" stroke="none"/></g>
+<g id="fr-dev"><path d="M13.5 17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4h13a1.5 1.5 0 0 1 1.5 1.5V8M1.8 17l1.5 2h10" /><rect x="14" y="9" width="7.5" height="12" rx="1.8" fill="currentColor" fill-opacity=".12"/><path d="M16.8 18.5h1.7" class="fr-line-accent"/></g>
+<g id="fr-key"><circle cx="8.1" cy="15.6" r="4.3" fill="currentColor" fill-opacity=".09"/><circle cx="8.1" cy="15.6" r="1.1"/><path d="M11.1 12.5 19.6 4m-3 3 2.7 2.7m-5-0.4 2 2"/><circle cx="19.6" cy="4" r="1" class="fr-accent" stroke="none"/></g>
+<g id="fr-friends"><circle cx="8.6" cy="8" r="3.1" fill="currentColor" fill-opacity=".12"/><path d="M2.8 20v-1.2a5.8 5.8 0 0 1 11.6 0V20ZM16 5.2a3 3 0 0 1 0 5.9m1.3 3.6c2.4.4 4 2.1 4 4.7v.6"/><path d="M5.5 17.5h6.1" class="fr-line-accent" /></g>
+<g id="fr-help"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".09"/><path d="M9 8.5a3 3 0 1 1 5.1 2.1c-1.3 1-2.1 1.4-2.1 3.1"/><circle cx="12" cy="17.4" r="1.05" class="fr-accent" stroke="none"/></g>
+<g id="fr-user"><circle cx="12" cy="8" r="3.6" fill="currentColor" fill-opacity=".1"/><path d="M4.6 20v-.7a7.4 7.4 0 0 1 14.8 0v.7"/><path d="M9 20h6" class="fr-line-accent"/></g>
+<g id="fr-ref"><path d="M20.3 12a8.3 8.3 0 1 1-2.2-5.7m2.4-2.8v5.2h-5.2"/><path d="m8.4 12.3 2.4 2.3 4.8-4.9" class="fr-line-accent"/></g>
+<g id="fr-wallet"><path d="M18.5 6.8V4.5L5 7.1A2 2 0 0 0 3 9v9a2 2 0 0 0 2 2h13.5a2 2 0 0 0 2-2v-2m-17-7h15a2 2 0 0 1 2 2v1" fill="currentColor" fill-opacity=".09"/><path d="M21 12v4h-5a2 2 0 0 1 0-4Z"/><circle cx="16.5" cy="14" r=".8" class="fr-accent" stroke="none"/></g>
+<g id="fr-globe"><circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity=".08"/><path d="M3.4 12h17.2M12 3.4c3 3.6 3 13.6 0 17.2-3-3.6-3-13.6 0-17.2Z"/><circle cx="18" cy="7" r="1.5" class="fr-accent" stroke="none"/></g>
+<g id="fr-down"><path d="M12 3v12m-5-5 5 5 5-5M4 17v2a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-2"/><path d="M10 20.5h4" class="fr-line-accent"/></g>
+<g id="fr-bolt"><path d="M13.7 3 5.5 13.2h6l-1.2 7.8 8.2-10.2h-6Z" fill="currentColor" fill-opacity=".12"/><path d="m13.8 3-1 5.4" class="fr-line-accent"/></g>
+<g id="fr-card"><rect x="3" y="5" width="18" height="14" rx="2.4" fill="currentColor" fill-opacity=".08"/><path d="M3.5 9.5h17M6.5 15h3.5"/><circle cx="17.2" cy="15" r="1.4" class="fr-accent" stroke="none"/></g>
+<g id="fr-qr"><rect x="3.5" y="3.5" width="6.8" height="6.8" rx="1.2"/><rect x="13.7" y="3.5" width="6.8" height="6.8" rx="1.2"/><rect x="3.5" y="13.7" width="6.8" height="6.8" rx="1.2"/><path d="M13.7 13.7h3.4v3.4h-3.4zm6.8 0v3.4m-6.8 3.4h6.8"/><rect x="15.7" y="5.5" width="2.8" height="2.8" class="fr-accent" stroke="none" rx=".5"/></g>
+<g id="fr-list"><rect x="5" y="3.4" width="14" height="17.2" rx="2.3" fill="currentColor" fill-opacity=".08"/><path d="M9 8h6m-6 4h6m-6 4h4"/><path d="M8 8h.1" class="fr-line-accent"/></g>
+<g id="fr-tag"><path d="M4 4h8.5L21 12.5l-8.5 8.5L4 12.5Z" fill="currentColor" fill-opacity=".09"/><circle cx="8" cy="8" r="1.25" class="fr-accent" stroke="none"/><path d="m11 15 4-4"/></g>
 </defs></svg>
 
 <div class="shore" aria-hidden="true"><div id="cloudBank"></div>
@@ -5228,6 +5322,14 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
       <div class="days" style="margin:10px 0 0">
         <b id="devUsed">—</b><span id="devLimit"></span>
       </div>
+      <svg class="fr-device-illustration" aria-hidden="true" viewBox="0 0 116 76" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path class="fr-device-back" d="M11 9h70a5 5 0 0 1 5 5v38H6V14a5 5 0 0 1 5-5Z" fill="currentColor" fill-opacity=".08"/>
+        <path d="M6 52 1.8 60h79" opacity=".8"/>
+        <path d="M12 38c12-12 21-9 31-4s22 7 34-8M12 43c11-8 20-7 30-1s22 8 34-5" opacity=".66"/>
+        <rect x="79" y="24" width="31" height="46" rx="6" fill="var(--card)" stroke="currentColor"/>
+        <path d="M89 30h11m-12 15 5 5 9-10" stroke="var(--fr-seal)"/>
+        <path d="M91 64h7"/>
+      </svg>
       <div id="flowCapacity"></div>
     </div>
     <p style="color:var(--txt-2);font-size:13.5px;margin:14px 2px 0" id="devLead"></p>
@@ -6037,15 +6139,16 @@ let tab = "home";
 
 function go(id){
   if ($("windScreen").open)closeWind();
-  if (id !== tab && !isGarden()) tap("select");
+  if (id !== tab && (!isGarden() || isFuraiIsland())) tap("select");
   if (id==="home" && isGarden() && CFG)drawFlowNetwork();
   if (id==="locs" && isGarden() && CFG)drawLocs();
   if (id === "sub" && ME && !ME.pending_checkout && !checkoutDraft()) rememberCheckout();
   const from = TABS.findIndex(x => x.id === tab), to = TABS.findIndex(x => x.id === id);
+  const same = id===tab && isFuraiIsland();
   tab = id;
-  document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
+  if(!same)document.querySelectorAll(".screen").forEach(el => el.classList.remove("on"));
   const el = $("s-" + id);
-  if (el){
+  if (el && (!same || !el.classList.contains("on"))){
     // The new screen slides in from the side its tab is on.
     el.style.setProperty("--dx", (to > from ? 22 : to < from ? -22 : 0) + "px");
     el.classList.add("on");
@@ -6057,6 +6160,20 @@ function go(id){
 }
 /* Local presentation preferences, independent from prices or account permissions. */
 const isGarden=()=>document.documentElement.dataset.layout==="flow";
+const isFuraiIsland=()=>isGarden() && document.documentElement.hasAttribute("data-furai-ui");
+/* Keep unchanged dashboard nodes intact across polling, preserving focus and CSS animation phase. */
+function stableFuraiMarkup(el, markup){
+  const keep=isFuraiIsland();
+  if(keep && el._furaiMarkup===markup)return;
+  const actionKey=node=>node && el.contains(node) && node!==el ? node.getAttribute("onclick") : null;
+  const active=keep?actionKey(document.activeElement):null;
+  const returnTo=keep?actionKey(lastFocus):null;
+  el.innerHTML=markup;
+  el._furaiMarkup=keep?markup:undefined;
+  const match=key=>[...el.querySelectorAll("button[onclick]")].find(b=>b.getAttribute("onclick")===key);
+  if(active)match(active)?.focus({preventScroll:true});
+  if(returnTo)lastFocus=match(returnTo)||null;
+}
 const gardenSky=["clock","dawn","day","dusk","night"];
 const gardenSeasons=["auto","spring","summer","autumn","winter"];
 function gardenRead(k,allowed,fallback){
@@ -6333,6 +6450,12 @@ function landmark(code){
     US:'<path d="M5 34h34M11 33V19h5v13m1 0V13h4V8h3v5h3v19m3 0V23h5v10M22 3v4" fill="#8cc5b9"/><path d="M21 17v12m3-12v12"/>',
     SG:'<path d="M5 34h34M10 31l2-15h5l-1 15m5 0V16h5v15m5 0-2-15h5l3 15" fill="#9fd5d3"/><path d="M5 12q14-5 34-1l-5 5H9Z" fill="#f6c96b"/>'
   };
+  if(isFuraiIsland())Object.assign(art,{
+    GB:'<path d="M7 34h30M16 33V14h12v19M15 14l7-10 7 10M13 18h18M18 22v8m8-8v8" fill="#e7ae65"/><circle cx="22" cy="18" r="4.2" fill="#fff3d1"/><path d="M22 16v2l2 1"/>',
+    AT:'<path d="M4 34 15 16l7 10 5-18 13 26Z" fill="#94b7b9"/><path d="m21 19 6-11 7 14-7-3-3 4Z" fill="#fff7df"/><path d="M9 34V25h12v9m-14-9 8-7 8 7Z" fill="#d17a54"/><path d="M13 29h4v5"/>',
+    CH:'<path d="M4 34 20 8l5 8 5-3 10 21Z" fill="#719baf"/><path d="m14 18 6-10 6 10-6-2-3 3Z" fill="#fff4e1"/><path d="M28 34v-9h9v9m-11-9 6.5-5 6.5 5Z" fill="#d58158"/>',
+    SE:'<path d="M6 34h32M10 33V20h24v13M8 20l14-10 14 10Z" fill="#e3b467"/><path d="M13 25h5v5h-5m13-5h5v5h-5M20 33v-7h4v7" fill="#fff4cf"/><path d="M23 10V6h8" stroke="#d85e3f"/>',
+  });
   if(!Object.hasOwn(art,code))return "";
   return `<svg viewBox="0 0 44 40" class="s-landmark" aria-hidden="true" fill="none" stroke="#285357" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
   <rect width="44" height="40" rx="11" fill="#d7f1ea" stroke="none"/><circle cx="31" cy="12" r="7" fill="#ffa667" stroke="none"/>
@@ -6859,7 +6982,7 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-const windScript="/assets/island.js?v=5";
+const windScript="/assets/island.js?v=6";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){
@@ -7292,12 +7415,16 @@ function drawFlow(){
   dial.setAttribute("aria-pressed",String(flowData));
   const caption = !ME && !ready ? t("loading") :
     !st.has && !st.grace && !st.tgOnly && !ME?.expires_at && !blocked ? t("letsStart") : title;
-  dial.innerHTML=usable ? `
+  const percentRemaining=!vip && !flowData && ME?.plan?.days
+    ?Math.min(100,Math.max(0,100*(st.end-observationTime())/(86400*ME.plan.days))):null;
+  stableFuraiMarkup(dial,usable ? `
     <span class="flow-active${!vip && st.left<=3?" soon":""}">${esc(top)}</span>
     ${vip?vipLoop():`<span class="flow-figure" style="--digits:${Math.max(2,String(metric).length)}">${text} <small>${esc(label)}</small></span>`}
     <span class="flow-until">${esc(bottom)}${isData?svg("flow-traffic",14):""}</span>
-    ${!vip && !flowData && ME.plan?.days ? `<i class="s-term" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,100*(st.end-observationTime())/(86400*ME.plan.days)))}%"></i></i>`:""}` :
-    `<span class="flow-empty">${esc(caption)}</span>`;
+    ${percentRemaining!==null ? `<i class="s-term" aria-hidden="true"><i></i></i>`:""}` :
+    `<span class="flow-empty">${esc(caption)}</span>`);
+  const termBar=dial.querySelector(".s-term i");
+  if(termBar){const width=percentRemaining.toFixed(2)+"%";if(termBar.style.width!==width)termBar.style.width=width;}
   if(isData) dial.setAttribute("aria-label",[top,text,label,bottom,dial.title].join(" "));
   else dial.removeAttribute("aria-label");
   $("flowNote").textContent=usable?"":info;
@@ -7307,17 +7434,17 @@ function drawFlow(){
     action=`<button class="btn pri" onclick="sheetConnect()" aria-label="${esc(t("connectDevice"))}">${esc(t("fjConnect"))}${svg("i-arr",19)}</button>`+
       (renew?`<button class="btn gho" onclick="go('sub')">${esc(t("haRenewRow"))}</button>`:"");
   }else if(!blocked && !salesPaused() && ready) action=homeMain(st);
-  $("flowActions").innerHTML=action;
+  stableFuraiMarkup($("flowActions"),action);
   const stats=$("flowStats");
   drawFlowNetwork();
   stats.hidden=!st.has || blocked;
-  if(stats.hidden){ stats.innerHTML=""; return; }
+  if(stats.hidden){ stableFuraiMarkup(stats,""); return; }
   const traffic=limited ? accountSummary(ME.traffic_used||0,ME.traffic_limit) : uiText("Безлимит","Unlimited");
   const devices=st.lim ? st.used+uiText(" из "," of ")+st.lim : st.used+" / ∞";
   const next=svg("i-chev",15);
   const percent=limited?Math.min(100,Math.max(0,100*ME.traffic_used/ME.traffic_limit)):0;
   const trafficBar=limited?`<i class="shore-meter" data-low="${percent>=90}" aria-hidden="true"><i style="width:${percent}%"></i></i>`:"";
-  stats.innerHTML=`
+  stableFuraiMarkup(stats,`
     <button onclick="go('devs')">
       ${svg("flow-devs",22)}<span>${esc(t("devices"))}</span>
       <strong>${esc(devices)}</strong>${next}${flowSlots(st.used,st.lim)}
@@ -7325,7 +7452,7 @@ function drawFlow(){
     <button onclick="flowUsage()">
       ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
       <strong>${esc(traffic)}</strong>${next}${trafficBar}
-    </button>`;
+    </button>`);
 }
 
 function drawHome(){
@@ -7350,7 +7477,7 @@ function drawHome(){
   status.hidden = !preparing;
 
   $("homeDeal").innerHTML = autoDisc().kind==="loyalty" ? "" : dealHtml();
-  $("homeTier").innerHTML = memberCard(true);
+  stableFuraiMarkup($("homeTier"), memberCard(true));
   const showVip=has && (ME.vip || ME.vip_style) && !ME.blocked && !ME.traffic_blocked;
   $("s-home").classList.toggle("vip-access",!!showVip);
   const daysNow = has ? Math.max(0, Math.ceil((ME.expires_at - observationTime()) / 86400)) : 0;
@@ -7459,7 +7586,7 @@ function drawHome(){
   const inv = inviteRow();
   if (inv) rows.push(inv);
   rows.push(["sheetRedeem()", "i-key", t("redeemCode"), t("redeemNote")]);
-  $("quickRows").innerHTML = shortcutRows([...rows, ...extraHomeLinks(false)]);
+  stableFuraiMarkup($("quickRows"), shortcutRows([...rows, ...extraHomeLinks(false)]));
   drawHomeAlt();
   drawFlow();
 }
@@ -8563,7 +8690,7 @@ function drawDevs(){
   const fresh = id => known && !known.has(id) && entered && MOTION() !== "off";
   SEEN.devIds = now;
   $("devLimit").textContent = has ? (ME.device_limit ? t("ofN", { n:ME.device_limit }) : t("unlimitedDev")) : t("noSub");
-  $("flowCapacity").innerHTML = has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "";
+  stableFuraiMarkup($("flowCapacity"), has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "");
   const full=has && ME.device_limit>0 && devs.length>=ME.device_limit;
   $("devLead").classList.toggle("full",!!full);
   $("devLead").textContent = full ? uiText("Все места заняты. Для нового устройства отвяжите одно из списка.",
@@ -11070,7 +11197,7 @@ function drawSkeleton(){
   $("heroBody").innerHTML = sk("sk-days") + sk("sk-line") + sk("sk-btn");
   ["tDev", "tLoc"].forEach(id => { $(id).innerHTML = sk(); });
   ["tDevN", "tLocN"].forEach(id => { $(id).innerHTML = sk(); });
-  $("quickRows").innerHTML = rows(3);
+  $("quickRows")._furaiMarkup=undefined; $("quickRows").innerHTML = rows(3);
   $("locList").innerHTML = `<div class="rows">${rows(3)}</div>`;
   $("devList").innerHTML = rows(2);
   $("subBody").innerHTML = sk("sk-plan") + sk("sk-plan") + sk("sk-plan");
@@ -11381,7 +11508,10 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
   // .stars: the rating is told by colour (chosen / not), a colour picture would light all five
   const SKIP = ".loc-star,.btn,.chip,.sheet-x,.stepper,.promo,.chat-in,.banner,.deal,.brand,#splash,.emb,.stars";
   const root = document.documentElement;
-  const pre = () => SET[root.getAttribute("data-icons")] || "";
+  const FR=new Set(["chat","shield","star","gift","phone","laptop","tv","dev","key","friends","help","user","ref","wallet","globe","down","bolt","card","qr","list","tag"]);
+  const FR_PLACES=".row .ic,.tools .tool,.empty,.ha-row,.tile .t";
+  const pre = () => root.hasAttribute("data-furai-ui") && root.dataset.layout==="flow" &&
+    root.dataset.icons==="regular" ? "fr-" : SET[root.getAttribute("data-icons")] || "";
   function apply(scope){
     const want = pre();
     const list = scope.tagName === "use" ? [scope] : scope.querySelectorAll ? scope.querySelectorAll("use") : [];
@@ -11390,13 +11520,17 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
       if (u.closest("symbol")) continue;
       const s = u.ownerSVGElement; if (!s) continue;
       let h = u.getAttribute("href") || "";
-      const m = /^#(c|n|p|q|x|o|f|pu)-(.+)$/.exec(h);
+      const m = /^#(c|n|p|q|x|o|f|pu|fr)-(.+)$/.exec(h);
       if (m && (m[1] + "-") !== want && !(m[1] === "q" && want === "p-")){   // another set: back to the line icon
-        h = "#i-" + m[2]; u.setAttribute("href", h); s.classList.remove("c3d", "c-" + m[2], "pxg");
+        h = "#i-" + m[2]; u.setAttribute("href", h); s.classList.remove("c3d", "c-" + m[2], "pxg", "furai-glyph");
       }
       if (want && h.startsWith("#i-")){
         const name = h.slice(3);
-        if (HAS.has(name) && !s.closest(SKIP)){
+        if(want==="fr-"){
+          if(FR.has(name) && s.closest(FR_PLACES) && !s.closest(SKIP)){
+            u.setAttribute("href","#fr-"+name);s.classList.add("furai-glyph");
+          }
+        } else if (HAS.has(name) && !s.closest(SKIP)){
           u.setAttribute("href", "#" + want + name);
           s.classList.add("c3d", "c-" + name);
         } else if (want === "p-" && MONO.has(name)){
@@ -11411,7 +11545,7 @@ if (PREVIEW && !BOT_THEME_PREVIEW){
     if (!pre()) return;
     for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) apply(n);
   }).observe(document.body, { childList:true, subtree:true });
-  new MutationObserver(() => apply(document)).observe(root, { attributes:true, attributeFilter:["data-icons"] });
+  new MutationObserver(() => apply(document)).observe(root, { attributes:true, attributeFilter:["data-icons","data-furai-ui","data-layout"] });
   apply(document);
 })();
 
