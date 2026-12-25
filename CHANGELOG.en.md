@@ -1,5 +1,19 @@
 # Release notes
 
+## 1.5.0 — 2026-12-25
+
+- New backups also check the file manifest and row counts for every table; incomplete exports are rejected even with valid ZIP CRCs. Older formats remain readable.
+- My reviews now shows your submitted text and separate photo publication status; the public list selects only the fields it displays, not the entire customer record.
+- Before the first upgrade from 1.4.0, verify a fresh readable off-server backup and auto-update settings: the installed legacy updater does not yet contain the new checks.
+
+- FURAI Island: subtle island animation respecting motion settings; original theme, colours and appearance retained.
+- Compatible mobile Telegram clients can open fullscreen with safe areas and an exit control.
+- An accessible loyalty card, including for VIP when loyalty is enabled, preserves existing tiers and discount rules.
+- Reviews: separate rating composer, sorting, photo filter, pagination, personal moderation status and a separate approval for public photos. Review publication, bonus days and the once-only reward marker are committed atomically. The admin review queue has exact status counts, search, rating/photo filters, sorting, pagination and undo-to-pending. People staff can moderate without opening system settings.
+- The owner can activate an already signed Android APK in the Telegram bot; customers can request the file from the bot or Mini App. An official HTTPS release URL can serve as a fallback. The download action recovers after a temporary Telegram identity lookup failure, including for custom-named shops. The owner sees document registration and Mini App availability, can refresh status without losing a draft, open the bot and copy the publish caption.
+- Backups: validate ZIP before publishing the archive, use one SQLite snapshot for the database and portable JSON, track Telegram delivery separately, and verify archives from the admin panel. A local pre-update copy no longer suppresses the scheduled Telegram delivery; missing or undelivered archives are flagged.
+- Updates stop before downloading code if the database or previous-code backup fails. Concurrent updates are blocked; the actual running version is checked. Incomplete archives cannot be restored.
+
 ## 1.4.0 — 2026-12-23
 
 - VPN Seller Node now supports an optional VLESS WebSocket entry with TLS on your own domain. The panel prepares a Caddy configuration and Xray listens on loopback.

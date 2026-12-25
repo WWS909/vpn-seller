@@ -344,6 +344,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "review_customers": {"ru": "Отзыв могут оставить только клиенты сервиса",
                          "en": "Only customers can leave a review"},
     "review_short": {"ru": "Напишите хотя бы пару слов", "en": "Write at least a few words"},
+    "review_photo": {"ru": "Фото должно быть JPEG, PNG или WebP до 2 МБ и 12 Мп",
+                     "en": "Use a JPEG, PNG or WebP image up to 2 MB and 12 MP"},
     "device_not_found": {"ru": "Устройство не найдено", "en": "Device not found"},
     "devices_full": {"ru": "Все места заняты — сначала отвяжите другое устройство или докупите место",
                      "en": "All slots are taken — remove another device or buy one more slot"},

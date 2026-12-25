@@ -52,7 +52,7 @@ def _fill(db, n: int = 2500) -> None:
 
 
 @pytest.mark.skipif(bool(TEST_DB), reason="the source must be SQLite")
-def test_copy_moves_everything_and_counts_it(client, db, env, tmp_path):
+def test_copy_moves_everything_and_counts_it(client, db, env, tmp_path, monkeypatch):
     from app import dbmove
     from app.models import User
     _fill(db)
@@ -76,6 +76,21 @@ def test_copy_moves_everything_and_counts_it(client, db, env, tmp_path):
         c.execute(text("INSERT INTO users (tg_id, username, first_name, lang, sub_token, xui_uuid, xui_sub_id) "
                        "VALUES (1, '', 'new', '', 'tok-new', 'u', 's')"))
         assert c.execute(text("SELECT id FROM users WHERE tg_id = 1")).scalar() > res["users"]
+    # The moved shop must also produce a readable backup. With TEST_MOVE_URL
+    # this exercises the real PostgreSQL repeatable-read path in CI.
+    from app import backup
+    from sqlalchemy.orm import Session
+    import zipfile
+    with monkeypatch.context() as local:
+        local.setattr(env, "database_url", dst)
+        local.setattr(env, "data_dir", tmp_path / "target-data")
+        with Session(eng) as copied:
+            archive = backup.make(copied)
+        summary = backup.verify_archive(archive)
+        assert summary["users"] == res["users"] + 1 and summary["orders"] >= 1
+        assert summary["database"] == ("postgresql" if MOVE_URL else "sqlite")
+        with zipfile.ZipFile(archive) as z:
+            assert ("vpn.db" in z.namelist()) == (not MOVE_URL)
     eng.dispose()
     # a database that already has customers is not overwritten by mistake
     with pytest.raises(dbmove.MoveError) as e:
@@ -215,3 +230,84 @@ def test_shop_waits_for_postgres_to_start(monkeypatch):
     with pytest.raises(_Done):
         dbmod.wait_ready(30)
     assert Eng.tries == 3
+
+
+@pytest.mark.skipif(bool(TEST_DB), reason="the source fixture must be SQLite")
+def test_portable_restore_to_target_preserves_reviews_orders_and_sequences(client, db, env, tmp_path, monkeypatch):
+    """CI exercises PostgreSQL via TEST_MOVE_URL; all instances are disposable."""
+    from app import backup, db as dbmod
+    from app.models import Plan, Review, Transaction, User, now
+    from sqlalchemy.orm import Session
+    from test_review_photos import photo_payload
+    from app.reviews import normalize_photo
+
+    plan = db.query(Plan).filter(Plan.is_trial.is_(False)).first()
+    user = User(id=110, tg_id=754010, first_name="Фикстура", plan_id=plan.id,
+                expires_at=now()+86400, review_rewarded_at=now())
+    db.add(user)
+    db.flush()
+    photo = normalize_photo(photo_payload())
+    db.add(Review(id=310, user_id=user.id, stars=4, text="Сохранённый отзыв", status="pending", photo=photo))
+    for status, amount in (("success",100),("pending",200),("paid",300)):
+        db.add(Transaction(user_id=user.id, plan_id=plan.id, status=status, amount=amount,
+                           gateway="platega", method="card", external_id="restore-"+status))
+    db.commit()
+    expected_expiry = user.expires_at
+    original_archive = backup.make(db)
+    target_url = _target(tmp_path)
+    target_dir = tmp_path/"restored-shop"
+    target_dir.mkdir()
+    try:
+        with monkeypatch.context() as local:
+            local.setattr(env,"database_url",target_url)
+            local.setattr(env,"data_dir",target_dir)
+            counts = backup.restore(str(original_archive))
+            assert counts["users"] == 1 and counts["transactions"] == 3 and counts["reviews"] == 1
+            with dbmod.SessionLocal() as recovered:
+                customer = recovered.get(User,110)
+                review = recovered.get(Review,310)
+                assert customer.first_name == "Фикстура" and customer.expires_at == expected_expiry
+                assert customer.review_rewarded_at > 0
+                assert review.photo == photo and review.status == "pending" and not review.photo_published
+                assert {t.status:t.amount for t in recovered.query(Transaction)} == {"success":100,"pending":200,"paid":300}
+                recovered.add(User(tg_id=754011))
+                recovered.flush()
+                assert recovered.query(User).filter_by(tg_id=754011).one().id > 110
+                recovered.commit()
+            with pytest.raises(SystemExit,match="already has customers"):
+                backup.restore(str(original_archive))
+
+            # On the PostgreSQL target, make an independent backup snapshot with
+            # a commit occurring between the first read and the rest of the dump.
+            with dbmod.SessionLocal() as on_target:
+                if MOVE_URL:
+                    original_dump = backup.dump
+                    def interleaved(reader):
+                        reader.execute(select(User.id)).all()  # starts the repeatable-read snapshot
+                        with Session(dbmod.engine) as writer:
+                            late = User(tg_id=754012, first_name="Later commit")
+                            writer.add(late)
+                            writer.flush()
+                            writer.add(Transaction(user_id=late.id, status="pending", amount=99))
+                            writer.commit()
+                        return original_dump(reader)
+                    with monkeypatch.context() as during_snapshot:
+                        during_snapshot.setattr(backup,"dump",interleaved)
+                        second = backup.make(on_target)
+                else:
+                    second = backup.make(on_target)
+                report = backup.verify_archive(second)
+                assert report["users"] == 2 and report["orders"] == 3
+                assert report["database"] == ("postgresql" if MOVE_URL else "sqlite")
+            # This is the disposable test target, not the source shop.
+            counts = backup.restore(str(second),force=True)
+            assert counts["users"] == 2 and counts["transactions"] == 3
+            with dbmod.SessionLocal() as restored:
+                assert restored.query(User).filter_by(tg_id=754012).count()==0
+                assert restored.get(Review,310).photo == photo
+                restored.add(User(tg_id=754013))
+                restored.flush()
+                assert restored.query(User).filter_by(tg_id=754013).one().id > 111
+                restored.rollback()
+    finally:
+        dbmod.init_engine()

@@ -150,11 +150,15 @@ def compose(args: list[str]) -> int:
         service, cmd = rest[i], rest[i + 1:]
         if service != "app" or cmd[:1] != ["python"]:
             return 0
+        if os.getenv("FAKE_BACKUP_FAIL") == "1" and cmd == ["python", "-m", "app.backup", "make"]:
+            return 1
         e = app_env(d)
         if "DATABASE_URL" in extra:
             e["DATABASE_URL"] = local_url(d, extra.pop("DATABASE_URL"))
         e.update(extra)
-        cmd = [local_url(d, a) if a.startswith(("postgres", "sqlite:")) else a for a in cmd]
+        cmd = [local_url(d, a) if a.startswith(("postgres", "sqlite:")) else
+               str(d / "data" / a.removeprefix("/app/data/")) if a.startswith("/app/data/") else a
+               for a in cmd]
         return subprocess.run([sys.executable] + cmd[1:], cwd=d, env=e).returncode
     if sub == "start":
         if not app_running():
@@ -187,9 +191,11 @@ def compose(args: list[str]) -> int:
         service, cmd = cleaned[0], cleaned[1:]
         if not app_running():
             return 1
+        if os.getenv("FAKE_BACKUP_FAIL") == "1" and cmd == ["python", "-m", "app.backup", "make"]:
+            return 1
         if cmd[:2] == ["python", "-c"]:
             code = cmd[2].replace("127.0.0.1:8000", f"127.0.0.1:{APP_PORT}")
-            return subprocess.run([sys.executable, "-c", code], cwd=d, env=app_env(d)).returncode
+            return subprocess.run([sys.executable, "-c", code] + cmd[3:], cwd=d, env=app_env(d)).returncode
         if cmd[:1] == ["python"]:
             return subprocess.run([sys.executable] + cmd[1:], cwd=d, env=app_env(d)).returncode
         return 0

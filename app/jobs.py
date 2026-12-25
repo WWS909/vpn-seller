@@ -75,9 +75,11 @@ def start() -> list[asyncio.Task]:
 
 
 def job_bot_identity(db: Session) -> None:
-    """Warm the shared getMe cache on launch. A failed lookup can retry later."""
-    if core.get(db, "brand_name").strip() in ("", core.DEFAULTS["brand_name"]):
-        notify.username()
+    """Warm the shared getMe cache; retry temporary failures off the request path."""
+    # Custom branding only overrides the display name. APK and mobile bot
+    # handoffs still need the username, which may not be known after a restart.
+    # username() performs no request after the first successful lookup.
+    notify.username()
 
 
 def job_report(db: Session) -> None:

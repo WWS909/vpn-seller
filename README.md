@@ -16,7 +16,7 @@
 
 <div align="center">
 
-[Версия 1.4.0](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
+[Версия 1.5.0](CHANGELOG.md)　·　[Проверки](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Скачать ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[Лицензия MIT](LICENSE)
 
 </div>
 
@@ -135,6 +135,12 @@ VPN Seller поддерживает вход FURAI Android через подтв
 команда отзыва сессий остаётся доступна.
 
 [Протокол, настройка, сроки сессий и Kotlin-пример](docs/android-telegram-auth.md)
+
+**Скачивание приложения.** Владелец может сделать доступным для загрузки
+готовый APK. Распространяйте только проверенную сборку с правильным именем
+пакета и сертификатом подписи; VPN Seller не подписывает APK и не заменяет
+существующий ключ. Доступная для скачивания версия задаётся отдельно.
+[Как включить скачивание через Telegram](docs/android-app-download.md).
 
 В официальном магазине FURAI на Android из Mini App можно открыть FURAI VPN 0.9.0.
 На главную, к серверам страны, истории трафика и проверке связи можно перейти без передачи ссылки подписки.

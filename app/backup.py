@@ -25,13 +25,16 @@ from __future__ import annotations
 import datetime as dt
 import io
 import json
+import os
 import sqlite3
+import tempfile
 import sys
 import zipfile
+from contextlib import closing
 from pathlib import Path
 
 import httpx
-from sqlalchemy import delete, insert, select, text
+from sqlalchemy import create_engine, delete, insert, select, text
 from sqlalchemy.orm import Session
 
 from . import core
@@ -61,57 +64,107 @@ def dump(db: Session) -> dict:
     return out
 
 
-def make(db: Session) -> Path:
-    """Write a new archive and return its path. Old ones beyond KEEP go."""
-    from .main import VERSION
-    from .models import User, now
-    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = backup_dir() / f"backup-{stamp}.zip"
-    tables = dump(db)
-    meta = {"created_at": now(), "version": VERSION, "brand": core.get(db, "brand_name"),
-            "users": db.query(User).count(),
-            "active": db.query(User).filter(User.expires_at > now()).count(),
-            "database": "sqlite" if env.database_url.startswith("sqlite") else "postgresql"}
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("meta.json", json.dumps(meta, ensure_ascii=False, indent=1))
-        z.writestr("db.json", json.dumps({"tables": tables}, ensure_ascii=False, default=str))
-        sqlite_file = _sqlite_path()
-        if sqlite_file and sqlite_file.is_file():
-            z.writestr("vpn.db", _sqlite_copy(sqlite_file))
-        brand = env.data_dir / "brand"
-        if brand.is_dir():
-            for f in brand.iterdir():
-                if f.is_file():
-                    z.write(f, f"brand/{f.name}")
-    for old in sorted(backup_dir().glob("backup-*.zip"))[:-KEEP]:
-        old.unlink(missing_ok=True)
-    core.put(db, "backup_last", str(meta["created_at"]))
-    core.audit(db, "Backup made", "system", f"{path.name}, {path.stat().st_size // 1024} KB")
-    return path
-
-
 def _sqlite_path() -> Path | None:
     url = env.database_url
     if not url.startswith("sqlite:///"):
         return None
+    if url == "sqlite:///:memory:":
+        return None
     return Path(url[len("sqlite:///"):])
 
 
-def _sqlite_copy(src: Path) -> bytes:
-    """A consistent copy even while the service writes (the backup API of
-    SQLite, not a file copy that could catch half a transaction)."""
-    tmp = backup_dir() / ".copy.db"
-    tmp.unlink(missing_ok=True)
-    with sqlite3.connect(str(src)) as a, sqlite3.connect(str(tmp)) as b:
+def _sqlite_copy(src: Path, dest: Path) -> None:
+    """Use a private per-run snapshot, including committed WAL data."""
+    if not src.is_file():
+        raise FileNotFoundError("SQLite database is missing; backup aborted")
+    with closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro", uri=True)) as a, closing(sqlite3.connect(str(dest))) as b:
         a.backup(b)
-    data = tmp.read_bytes()
-    tmp.unlink(missing_ok=True)
-    return data
+        if b.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise ValueError("SQLite snapshot quick_check failed")
+
+
+def _read_snapshot(db: Session, directory: Path) -> tuple[dict, Path | None]:
+    """Read all tables from one committed snapshot, not from changing live rows.
+
+    SQLite's portable JSON and raw DB file always describe the same snapshot.
+    PostgreSQL uses a separate repeatable-read transaction for the portable dump.
+    """
+    sqlite_file = _sqlite_path()
+    if sqlite_file is not None:
+        snapshot = directory / "snapshot.db"
+        _sqlite_copy(sqlite_file, snapshot)
+        engine = create_engine(f"sqlite:///{snapshot}")
+        try:
+            with Session(engine) as reader:
+                return dump(reader), snapshot
+        finally:
+            engine.dispose()
+    bind = db.get_bind()
+    if bind.dialect.name == "postgresql":
+        engine = getattr(bind, "engine", bind)
+        with engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
+            with Session(conn) as reader:
+                return dump(reader), None
+    # An in-memory test database has no file to snapshot.
+    return dump(db), None
+
+
+def make(db: Session) -> Path:
+    """Publish a complete, validated archive atomically; retain older good copies on failure."""
+    from .main import VERSION
+    from .models import now
+    import uuid
+    folder = backup_dir()
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    path = folder / f"backup-{stamp}-{uuid.uuid4().hex[:8]}.zip"
+    # The private directory also avoids same-second collisions between scheduled,
+    # manual and pre-update backups. Partial archives never appear in listing().
+    with tempfile.TemporaryDirectory(prefix=".backup-", dir=folder) as temp:
+        working = Path(temp)
+        tables, sqlite_snapshot = _read_snapshot(db, working)
+        created = now()
+        users = tables.get("users", [])
+        settings = {row["key"]: row["value"] for row in tables.get("settings", [])}
+        meta = {"created_at": created, "version": VERSION,
+                "brand": settings.get("brand_name", core.default_for("brand_name")),
+                "users": len(users), "active": sum((row.get("expires_at") or 0) > created for row in users),
+                "database": "sqlite" if env.database_url.startswith("sqlite") else "postgresql",
+                "format": 3, "tables": {name: len(rows) for name, rows in tables.items()}}
+        pending = working / "archive.zip"
+        with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("db.json", json.dumps({"tables": tables}, ensure_ascii=False, default=str))
+            if sqlite_snapshot is not None:
+                z.write(sqlite_snapshot, "vpn.db")
+            brand = env.data_dir / "brand"
+            if brand.is_dir():
+                for f in brand.iterdir():
+                    if f.is_file():
+                        z.write(f, f"brand/{f.name}")
+            meta["members"] = sorted(z.namelist())
+            z.writestr("meta.json", json.dumps(meta, ensure_ascii=False, indent=1))
+        # Check all archived members' CRCs before the filename becomes visible.
+        with zipfile.ZipFile(pending) as z:
+            _archive_data(z)
+        os.chmod(pending, 0o600)
+        with pending.open("rb") as f:
+            os.fsync(f.fileno())
+        os.replace(pending, path)
+    for old in sorted(folder.glob("backup-*.zip"))[:-KEEP]:
+        old.unlink(missing_ok=True)
+    core.put(db, "backup_last", str(created))
+    core.audit(db, "Backup made", "system", f"{path.name}, {path.stat().st_size // 1024} KB")
+    return path
 
 
 def listing() -> list[dict]:
-    return [{"name": p.name, "size": p.stat().st_size, "at": int(p.stat().st_mtime)}
-            for p in sorted(backup_dir().glob("backup-*.zip"), reverse=True)]
+    items = []
+    for path in sorted(backup_dir().glob("backup-*.zip"), reverse=True):
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            continue  # another successful backup may have pruned the oldest
+        items.append({"name": path.name, "size": info.st_size, "at": int(info.st_mtime)})
+    return items
 
 
 def file_of(name: str) -> Path | None:
@@ -126,6 +179,7 @@ def file_of(name: str) -> Path | None:
 def send(db: Session, path: Path, chat_ids: list[int] | None = None) -> int:
     """Send the archive to the admins. Returns how many got it."""
     from . import notify
+    from .models import now
     with zipfile.ZipFile(path) as z:
         meta = json.loads(z.read("meta.json"))
     lang = env.default_lang
@@ -133,8 +187,20 @@ def send(db: Session, path: Path, chat_ids: list[int] | None = None) -> int:
                      active=meta.get("active", 0),
                      date=dt.datetime.fromtimestamp(meta["created_at"]).strftime("%d.%m.%Y %H:%M"))
     targets = chat_ids if chat_ids is not None else sorted(env.admin_telegram_ids)
+    # A missing bot token must never result in uploading a sensitive archive
+    # to an unusable endpoint. Keep the local backup and report zero delivery.
+    if not env.bot_token or not targets:
+        if chat_ids is None:
+            core.put(db, "backup_delivery_json", json.dumps({"name": path.name,
+                     "at": now(), "sent": 0, "targets": len(targets), "state": "finished"}))
+        return 0
     size = path.stat().st_size
     sent = 0
+    if chat_ids is None:
+        # If the process stops in the middle of a send, do not leave an old
+        # success badge for the new archive or imply all deliveries failed.
+        core.put(db, "backup_delivery_json", json.dumps({"name": path.name,
+                 "at": now(), "sent": 0, "targets": len(targets), "state": "pending"}))
     for chat in targets:
         if size > TELEGRAM_LIMIT:
             try:
@@ -150,6 +216,11 @@ def send(db: Session, path: Path, chat_ids: list[int] | None = None) -> int:
             sent += 1 if r.json().get("ok") else 0
         except (httpx.HTTPError, ValueError):
             continue
+    if chat_ids is None:
+        # Creating a local archive and delivering it off-server are separate
+        # outcomes; record the actual acknowledgement count, not recipient IDs.
+        core.put(db, "backup_delivery_json", json.dumps({"name": path.name,
+                 "at": now(), "sent": sent, "targets": len(targets), "state": "finished"}))
     return sent
 
 
@@ -160,12 +231,21 @@ def run_daily(db: Session) -> bool:
         return False
     hour = core.get_int(db, "backup_hour", 4)
     now_local = dt.datetime.now()
-    last = core.get_int(db, "backup_last", 0)
     if now_local.hour != hour:
         return False
-    if last and dt.datetime.fromtimestamp(last).date() == now_local.date():
+    # A local copy made by the updater or CLI is not an off-server delivery.
+    # Do not let it suppress the configured daily Telegram archive. Conversely,
+    # never loop on an ambiguous or partially failed Telegram send.
+    delivery = core.get_json(db, "backup_delivery_json", {})
+    try:
+        delivered_at = int(delivery.get("at") or 0) if isinstance(delivery, dict) else 0
+    except (TypeError, ValueError):
+        delivered_at = 0
+    last_attempt = max(delivered_at, core.get_int(db, "backup_daily_attempted_at", 0))
+    if last_attempt and dt.datetime.fromtimestamp(last_attempt).date() == now_local.date():
         return False
     path = make(db)
+    core.put(db, "backup_daily_attempted_at", str(int(now_local.timestamp())))
     send(db, path)
     return True
 
@@ -173,6 +253,44 @@ def run_daily(db: Session) -> bool:
 # ---------------------------------------------------------------------------
 #  Restore
 # ---------------------------------------------------------------------------
+def _archive_data(z: zipfile.ZipFile) -> tuple[dict, dict]:
+    """Reject corrupt/truncated or incomplete backups before touching a live DB."""
+    if z.testzip() is not None:
+        raise ValueError("Backup ZIP failed integrity check")
+    meta = json.loads(z.read("meta.json"))
+    data = json.loads(z.read("db.json"))["tables"]
+    if not isinstance(meta, dict) or not isinstance(data, dict):
+        raise ValueError("Invalid backup format")
+    essentials = {"users", "plans", "transactions", "settings"}
+    if not essentials <= data.keys() or any(not isinstance(rows, list) or
+            any(not isinstance(row, dict) for row in rows) for rows in data.values()):
+        raise ValueError("Incomplete backup: essential tables are missing or invalid")
+    version = meta.get("format", 1)
+    if type(version) is not int or version not in (1, 2, 3):
+        raise ValueError("Unsupported backup format")
+    if version >= 2 and meta.get("users") != len(data["users"]):
+        raise ValueError("Backup customer count does not match the snapshot")
+    if version >= 3:
+        counts = {name: len(rows) for name, rows in data.items()}
+        members = [name for name in z.namelist() if name != "meta.json"]
+        if meta.get("tables") != counts:
+            raise ValueError("Backup table manifest does not match the snapshot")
+        if (len(set(z.namelist())) != len(z.namelist()) or
+                meta.get("members") != sorted(members)):
+            raise ValueError("Backup file manifest does not match the archive")
+    return meta, data
+
+
+def verify_archive(archive: str | Path) -> dict:
+    """Validate archive integrity and essential data, without restoring anything."""
+    with zipfile.ZipFile(archive) as z:
+        meta, data = _archive_data(z)
+        return {"version": str(meta.get("version") or ""),
+                "database": str(meta.get("database") or ""),
+                "created_at": int(meta.get("created_at") or 0), "users": len(data["users"]),
+                "orders": len(data["transactions"]), "format": int(meta.get("format") or 1)}
+
+
 def restore(archive: str, force: bool = False) -> dict:
     """Load an archive into the database of this install (DATABASE_URL).
     Refuses to overwrite a database that already has customers unless
@@ -183,13 +301,14 @@ def restore(archive: str, force: bool = False) -> dict:
     from . import db as dbmod
     from . import migrate
     from .models import User
+    # Validate the file before creating or modifying the target database.
+    with zipfile.ZipFile(archive) as z:
+        _, data = _archive_data(z)
+        brand = [n for n in z.namelist() if n.startswith("brand/") and not n.endswith("/")]
+        files = {n: z.read(n) for n in brand}
     dbmod.init_engine()
     dbmod.create_all()
     migrate.run(dbmod.engine)
-    with zipfile.ZipFile(archive) as z:
-        data = json.loads(z.read("db.json"))["tables"]
-        brand = [n for n in z.namelist() if n.startswith("brand/") and not n.endswith("/")]
-        files = {n: z.read(n) for n in brand}
     session = dbmod.SessionLocal()
     try:
         if session.query(User).count() and not force:
@@ -237,6 +356,9 @@ def _main(argv: list[str]) -> int:
         counts = restore(argv[1], force="--force" in argv)
         print("restored:", ", ".join(f"{k} {v}" for k, v in counts.items() if v))
         return 0
+    if len(argv) == 2 and argv[0] == "verify":
+        print(json.dumps(verify_archive(argv[1]), ensure_ascii=False))
+        return 0
     if argv and argv[0] == "make":
         from . import db as dbmod
         dbmod.init_engine()
@@ -246,7 +368,7 @@ def _main(argv: list[str]) -> int:
         finally:
             s.close()
         return 0
-    print("usage: python -m app.backup make | restore <archive.zip> [--force]")
+    print("usage: python -m app.backup make | verify <archive.zip> | restore <archive.zip> [--force]")
     return 2
 
 

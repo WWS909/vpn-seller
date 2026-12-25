@@ -8,7 +8,7 @@ import uuid as uuidlib
 
 from sqlalchemy import (BigInteger, Boolean, Column, Float, ForeignKey, Integer,
                         String, Text, UniqueConstraint)
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import deferred, relationship
 
 from .db import Base
 
@@ -410,6 +410,9 @@ class Review(Base):
     text = Column(Text, default="")
     status = Column(String(16), default="pending")   # pending | published | rejected
     created_at = Column(Integer, default=now)
+    # Normalized JPEG as text keeps portable JSON backups and PostgreSQL imports compatible.
+    photo = deferred(Column(Text, default=""))
+    photo_published = Column(Boolean, default=False)
 
     user = relationship("User", lazy="joined")
 

@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.4.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.5.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -134,6 +134,12 @@ configured. The new client needs no separate `android_client.py` module. Set
 remains available.
 
 [Protocol, configuration, session lifetimes and Kotlin example](docs/android-telegram-auth.md)
+
+**App download.** The owner can make a finished APK available for download.
+Distribute only a verified build with the intended package identifier and signing
+certificate; VPN Seller does not sign APKs or replace an existing signing key.
+The downloadable version is configured separately.
+[How to enable downloads in Telegram](docs/android-app-download.md).
 
 On Android the official FURAI Mini App can open the FURAI VPN 0.9.0 home screen,
 country-filtered servers, usage history or connection check without sharing the subscription link.
