@@ -56,19 +56,23 @@ def _tables():
     return Base.metadata.sorted_tables
 
 
-def dump(db: Session, *, installed_schema: bool = False) -> dict:
-    """Back up existing columns before an upgrade, including pre-1.5 installations."""
+def dump(db: Session) -> dict:
+    """Export the current schema through the shop's standard snapshot reader."""
+    return {table.name: [dict(row) for row in db.execute(select(table)).mappings()]
+            for table in _tables()}
+
+
+def _dump_before_upgrade(db: Session) -> dict:
+    """Read only the columns available before the upcoming migrations."""
     out = {}
-    inspector = inspect(db.connection()) if installed_schema else None
-    present = set(inspector.get_table_names()) if inspector else set()
+    inspector = inspect(db.connection())
+    present = set(inspector.get_table_names())
     for table in _tables():
-        statement = select(table)
-        if inspector:
-            if table.name not in present:
-                continue
-            names = {col["name"] for col in inspector.get_columns(table.name)}
-            # Use typed columns so that SQLite booleans can also be restored on PostgreSQL.
-            statement = select(*(col for col in table.columns if col.name in names))
+        if table.name not in present:
+            continue
+        names = {col["name"] for col in inspector.get_columns(table.name)}
+        # Use typed columns so that SQLite booleans can also be restored on PostgreSQL.
+        statement = select(*(col for col in table.columns if col.name in names))
         out[table.name] = [dict(r) for r in db.execute(statement).mappings()]
     return out
 
@@ -98,6 +102,7 @@ def _read_snapshot(db: Session, directory: Path, *, installed_schema: bool = Fal
     SQLite's portable JSON and raw DB file always describe the same snapshot.
     PostgreSQL uses a separate repeatable-read transaction for the portable dump.
     """
+    export = _dump_before_upgrade if installed_schema else dump
     sqlite_file = _sqlite_path()
     if sqlite_file is not None:
         snapshot = directory / "snapshot.db"
@@ -105,7 +110,7 @@ def _read_snapshot(db: Session, directory: Path, *, installed_schema: bool = Fal
         engine = create_engine(f"sqlite:///{snapshot}")
         try:
             with Session(engine) as reader:
-                return dump(reader, installed_schema=installed_schema), snapshot
+                return export(reader), snapshot
         finally:
             engine.dispose()
     bind = db.get_bind()
@@ -113,9 +118,9 @@ def _read_snapshot(db: Session, directory: Path, *, installed_schema: bool = Fal
         engine = getattr(bind, "engine", bind)
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
             with Session(conn) as reader:
-                return dump(reader, installed_schema=installed_schema), None
+                return export(reader), None
     # An in-memory test database has no file to snapshot.
-    return dump(db, installed_schema=installed_schema), None
+    return export(db), None
 
 
 def _publish(db: Session, *, before_upgrade: bool = False) -> tuple[Path, int]:
