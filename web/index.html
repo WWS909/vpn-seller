@@ -10596,12 +10596,31 @@ function pendingChat(key){
   } catch {}
   return null;
 }
+// A definite rejection needs editing, not an automatic retry. Keep that
+// text separate if the customer has already started their next message.
+function unsentChat(key){
+  try {
+    const items=JSON.parse(readDraft(key+".unsent"));
+    if(Array.isArray(items))return items.filter(d=>typeof d?.raw==="string" && d.raw.trim() && d.raw.length<=4000);
+  } catch {}
+  return [];
+}
+function saveUnsentChat(key, items){
+  rememberDraft(key+".unsent", items.length ? JSON.stringify(items) : "");
+}
 function showChatDelivery(){
   const field = $("chatIn");
   if (!field || !sheetOpen()) return;
-  const pending = pendingChat(field.dataset.key);
-  $("chatDelivery").hidden = !pending || sendingMessage;
-  $("chatPendingText").textContent = pending?.raw || "";
+  const key=field.dataset.key, pending=pendingChat(key), drafts=unsentChat(key);
+  $("chatDelivery").hidden = sendingMessage || (!pending && !drafts.length);
+  $("chatPendingText").textContent = (pending || drafts[0])?.raw || "";
+  $("chatDeliveryState").textContent = pending ? uiText("Отправка не подтверждена","Delivery unconfirmed") :
+    (drafts[0]?.rejected ? uiText("Не отправлено","Not sent") : uiText("Другой черновик","Other draft")) +
+    (drafts.length>1 ? " · "+drafts.length : "");
+  $("chatResend").hidden = !pending;
+  $("chatRestore").hidden = !!pending;
+  $("chatForget").setAttribute("aria-label", pending ? uiText("Не повторять отправку","Dismiss retry") :
+    uiText("Удалить этот черновик","Discard this draft"));
 }
 function confirmChat(key, item){
   if (pendingChat(key)?.id !== item.id) return;
@@ -10668,8 +10687,9 @@ function sheetSupport(report = ""){
       <div class="chat-foot">
         ${CFG.support_ai ? `<button id="chatHuman" onclick="insertQuestion('chatPerson')">${svg("i-user",16)}${esc(t("chatHuman"))}</button>` : ""}
         <div id="chatDelivery" hidden>
-          <div role="status">${uiText("Отправка не подтверждена","Delivery unconfirmed")}<small dir="auto" id="chatPendingText"></small></div>
+          <div role="status"><span id="chatDeliveryState"></span><small dir="auto" id="chatPendingText"></small></div>
           <button id="chatResend" onclick="sendSupport(true)">${esc(t("retry"))}</button>
+          <button id="chatRestore" hidden>${uiText("Вернуть","Restore")}</button>
           <button id="chatForget" aria-label="${uiText("Не повторять отправку","Dismiss retry")}">${svg("i-close",16)}</button>
         </div>
         <div class="chat-in"><textarea rows="1" class="field" id="chatIn" maxlength="4000" aria-label="${esc(t("chatPh"))}" placeholder="${esc(t("chatPh"))}"></textarea>
@@ -10690,8 +10710,24 @@ function sheetSupport(report = ""){
     field.onkeydown = e => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); sendSupport(); }
     };
+    $("chatRestore").onclick = () => {
+      const drafts=unsentChat(key), item=drafts.shift();
+      if (sendingMessage || pendingChat(key) || !item) return;
+      // Rotate the current draft to the back, even if both texts fill the limit.
+      if (field.value.trim() && field.value!==item.raw && !drafts.some(d=>d.raw===field.value))
+        drafts.push({raw:field.value});
+      saveUnsentChat(key, drafts);
+      field.value=item.raw;
+      field.dataset.suggestion="";
+      showChatDelivery();
+      field.oninput();
+      field.focus({preventScroll:true});
+      field.setSelectionRange(field.value.length,field.value.length);
+    };
     $("chatForget").onclick = () => {
-      rememberDraft(key+".pending", "");
+      if(sendingMessage)return;
+      if(pendingChat(key))rememberDraft(key+".pending", "");
+      else saveUnsentChat(key,unsentChat(key).slice(1));
       showChatDelivery();
       sizeChat();
       field.focus({preventScroll:true});
@@ -10884,7 +10920,11 @@ async function sendSupport(retry=false){
     drawChat(r.messages,true,r.has_more); tap("select");
   } catch (e){
     // Client errors explicitly reject this message. Leave the draft editable.
-    if (PREVIEW || [400,401,403,404,409,422,429].includes(e?.status)){
+    if ((PREVIEW || [400,401,403,404,409,422,429].includes(e?.status)) && pendingChat(key)?.id===item.id){
+      if (!PREVIEW && readDraft(key)!==item.raw){
+        const others=unsentChat(key).filter(d=>d.raw!==item.raw);
+        saveUnsentChat(key,[{raw:item.raw,rejected:true},...others]);
+      }
       rememberDraft(key+".pending","");
       if (sheetOpen() && $("chatIn")?.dataset.key===key) toast(apiError(e),"bad");
     }

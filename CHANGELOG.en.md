@@ -5,7 +5,8 @@
 - Customer, conversation and review searches match Cyrillic case variants on PostgreSQL with the C locale. The previous composer stops accepting input as soon as a conversation closes. An incomplete server response leaves the operator’s draft intact.
 - Mini App links to support, connection setup and gift redemption survive a failed first load. Reconnecting retries reads. Navigating elsewhere cancels the pending destination.
 - Customers can read older messages, continue drafting and retry a send after a lost acknowledgment. The server recognises retries via the new `support_messages.request_id` field and a unique index scoped to each customer.
-- Operators can switch between drafts and search the latest 200 messages. The visible queue refreshes automatically. Telegram receives questions and replies of up to 4,000 characters in full.
+- Operators can switch between drafts, load history in groups of 200 and search across all loaded messages. The visible queue refreshes automatically. Telegram receives questions and replies of up to 4,000 characters in full.
+- Customer follow-ups stay in the queue even if they arrive during Telegram delivery. A stale resolve request refreshes the conversation. If a send is rejected, both participants can recover their original text while keeping a newer draft.
 - Select a rating in the review chart, combine it with the photo filter and swipe through published images. The tab saves review text and stars. Choose the photo again after reopening the form.
 - FURAI Island builds geometry without an intermediate copy of the entire model, suspends rendering at zero size and adjusts rotational inertia for frame timing.
 

@@ -448,9 +448,13 @@ The current tab keeps the text and rating until you submit or discard the draft.
 
 ## Support and staff
 
-Use **Load earlier messages** at the top of the chat to read the previous 50 messages. After a lost connection the app checks whether the server received your question. **Retry** sends the original question with the same ID and leaves your next draft intact.
+Use **Load earlier messages** at the top of the chat to read the previous 50 messages. After a lost connection the app checks whether the server received your question. **Retry** sends the original question with the same ID and leaves your next draft intact. If the server rejects a message after you have started typing another one, **Restore** switches between the two drafts without sending either.
 
-The **Support** inbox refreshes every 15 seconds while visible and idle. Use the draft shortcuts above it to return to unfinished replies. Operator drafts stay in tab memory until reload or logout. In a conversation, use the search icon to find text in the latest 200 messages. Press Enter or Shift+Enter to move between matches.
+The **Support** inbox refreshes every 15 seconds while visible and idle. Use the draft shortcuts above it to return to unfinished replies. Operator drafts stay in tab memory until reload or logout.
+
+A conversation opens with the latest 200 messages. **Load earlier messages** adds another page. Use the search icon to find text across all loaded messages. Press Enter or Shift+Enter to move between matches.
+
+If the customer writes again during delivery of a reply, their follow-up stays in the queue. If newer messages exist when you try to reply or resolve a conversation, the panel refreshes the thread. Review the new messages before sending or selecting **Resolved** again.
 
 **Open Support from Home in the Mini App.** Type a question or select a suggested topic and add details. An unsent draft stays in the current tab. If the AI helper answers first, tap “Ask for a person” and send the prepared request.
 

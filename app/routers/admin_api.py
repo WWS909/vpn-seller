@@ -344,6 +344,7 @@ def delete_source(source_id: int, db: Session = Depends(get_db), admin=A):
 # ---------------------------------------------------------------------------
 class SupportReply(BaseModel):
     text: str = Field(..., min_length=1, max_length=4000)
+    last_id: int | None = Field(None, ge=0, le=2**63 - 1)
 
 
 def _support_user(db: Session, tg_id: int) -> User:
@@ -397,15 +398,23 @@ def support_ai_check(_=A):
     return {"ok": True, "model": env.ai_model}
 
 
+def _support_page(db: Session, user: User, before_id: int | None = None) -> dict:
+    """Fetch one extra row to distinguish a full page from a truncated one."""
+    from .. import support
+    history = support.history(db, user, 201, before_id=before_id)
+    return {"messages": history[-200:], "has_more": len(history) > 200}
+
+
 @router.get("/support/{tg_id}")
-def support_thread(tg_id: int, db: Session = Depends(get_db), _=A, last_id: int | None = None):
+def support_thread(tg_id: int, db: Session = Depends(get_db), _=A, last_id: int | None = None,
+                   before_id: int | None = Query(None, gt=0, le=2**63 - 1)):
     from .. import support
     user = _support_user(db, tg_id)
-    if support.unchanged(db, user, last_id):
+    if before_id is None and support.unchanged(db, user, last_id):
         return {"unchanged": True}
     return {"user": {"tg_id": user.tg_id, "name": user.first_name, "username": user.username,
                      "expires_at": user.expires_at or 0, "bot_blocked": bool(user.bot_blocked)},
-            "messages": support.history(db, user, 200)}
+            **_support_page(db, user, before_id)}
 
 
 @router.post("/support/{tg_id}")
@@ -414,18 +423,22 @@ def support_reply(tg_id: int, body: SupportReply, db: Session = Depends(get_db),
     user = _support_user(db, tg_id)
     if not body.text.strip():
         raise HTTPException(400, "empty message")
-    if not support.answer(db, user, text=body.text, source="panel"):
+    if body.last_id is not None and not support.unchanged(db, user, body.last_id):
+        raise HTTPException(409, "thread_changed")
+    if not support.answer(db, user, text=body.text, source="panel", last_id=body.last_id):
         if user.bot_blocked:
             raise HTTPException(409, "not delivered: the customer blocked the bot")
         raise HTTPException(502, "delivery_failed")
     core.audit(db, "Support answer", admin, f"tg:{tg_id}")
-    return {"ok": True, "messages": support.history(db, user, 200)}
+    return {"ok": True, **_support_page(db, user)}
 
 
 @router.post("/support/{tg_id}/close")
-def support_close(tg_id: int, db: Session = Depends(get_db), _=A):
+def support_close(tg_id: int, db: Session = Depends(get_db), _=A,
+                  last_id: int | None = Query(None, ge=0, le=2**63 - 1)):
     from .. import support
-    support.close(db, _support_user(db, tg_id))
+    if not support.close(db, _support_user(db, tg_id), last_id):
+        raise HTTPException(409, "thread_changed")
     return {"ok": True}
 
 

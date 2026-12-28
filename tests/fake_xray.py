@@ -9,27 +9,41 @@ Traffic is injected by the tests through the same file.
 import json
 import os
 import sys
+from contextlib import contextmanager
 
-STATE = os.environ["FAKE_XRAY_STATE"]
 CONF = os.environ.get("BN_XRAY_CONF", "")
 
 
-def load():
+@contextmanager
+def state_lock(path):
+    """Serialize the fake processes and test pokes across a full read/update."""
+    import fcntl
+
+    # The JSON inode changes on replace, so lock a stable sibling instead.
+    with open(f"{path}.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def load(path):
     try:
-        with open(STATE) as f:
+        with open(path) as f:
             return json.load(f)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {"running": False, "users": {}, "stats": {}, "calls": [], "restarts": 0,
                 "fail_api": False}
 
 
-def save(s):
-    with open(STATE, "w") as f:
+def save(path, s):
+    # Writers hold state_lock. Readers always see the old or new complete JSON.
+    temporary = f"{path}.tmp"
+    with open(temporary, "w") as f:
         json.dump(s, f)
+    os.replace(temporary, path)
 
 
-def main(argv):
-    s = load()
+def main(argv, state):
+    s = load(state)
     s["calls"].append(argv[1:3])
     cmd = argv[1]
     if cmd == "version":
@@ -44,7 +58,7 @@ def main(argv):
             cfg = json.load(f)
         assert any(i["tag"] == "api" for i in cfg["inbounds"])
         if s.pop("reject_config", False):
-            save(s)
+            save(state, s)
             print("invalid private key: simulated-secret", file=sys.stderr)
             return 1
         print("Configuration OK.")
@@ -52,7 +66,7 @@ def main(argv):
         if s.get("reject_restarts", 0):
             s["reject_restarts"] -= 1
             s["running"] = False
-            save(s)
+            save(state, s)
             print("restart error: simulated-secret", file=sys.stderr)
             return 1
         with open(CONF) as f:
@@ -66,7 +80,7 @@ def main(argv):
         s["stats"] = {}
     elif cmd == "api":
         if not s["running"] or s.get("fail_api"):
-            save(s)
+            save(state, s)
             print("failed to dial", file=sys.stderr)
             return 1
         sub = argv[2]
@@ -102,9 +116,11 @@ def main(argv):
             return 1
     else:
         return 1
-    save(s)
+    save(state, s)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    path = os.environ["FAKE_XRAY_STATE"]
+    with state_lock(path):
+        sys.exit(main(sys.argv, path))

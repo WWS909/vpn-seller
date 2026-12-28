@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import pytest
 
 from conftest import tg
+from fake_xray import save as save_fake_state, state_lock
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / "scripts" / "vpn-seller-node.py"
@@ -88,9 +89,10 @@ class Agent:
         return json.loads(self.fake_state.read_text())
 
     def poke(self, **kw) -> None:
-        s = self.xray()
-        s.update(kw)
-        self.fake_state.write_text(json.dumps(s))
+        with state_lock(self.fake_state):
+            s = self.xray()
+            s.update(kw)
+            save_fake_state(self.fake_state, s)
 
     def config(self) -> dict:
         return json.loads(self.conf.read_text())

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import html
 
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -106,6 +106,11 @@ def _previous(db: Session, user_id: int, request_id: str, text: str) -> SupportM
     return entry
 
 
+def _later(left, right):
+    """SQL maximum of two non-null expressions on SQLite and PostgreSQL."""
+    return case((left > right, left), else_=right)
+
+
 def incoming(db: Session, user: User, *, text: str = "", msg: dict | None = None,
              source: str = "bot", request_id: str | None = None) -> SupportMessage | None:
     """A customer's message: store it and pass it to the admins."""
@@ -130,10 +135,11 @@ def incoming(db: Session, user: User, *, text: str = "", msg: dict | None = None
     entry = SupportMessage(user_id=user.id, from_admin=False, text=text, media=media, at=now(),
                            source=source, request_id=request_id)
     db.add(entry)
-    # A new question can arrive in the same second as the last answer.
-    # Keep the unread marker ordered even with second-resolution timestamps.
-    user.support_at = max(entry.at, (user.support_answered_at or 0) + 1)
-    user.support_open_until = max(user.support_open_until or 0, entry.at + SESSION)
+    # Advance the marker on the database row. Two sends within one second
+    # (even from different sessions) must identify different questions.
+    previous_mark = _later(func.coalesce(User.support_at, 0), func.coalesce(User.support_answered_at, 0))
+    user.support_at = _later(previous_mark + 1, entry.at)
+    user.support_open_until = _later(func.coalesce(User.support_open_until, 0), entry.at + SESSION)
     try:
         db.commit()
     except IntegrityError:
@@ -197,7 +203,7 @@ def find_by_ref(db: Session, chat: int, message_id: int) -> SupportMessage | Non
 
 
 def answer(db: Session, user: User, *, text: str = "", admin_id: int = 0, msg: dict | None = None,
-           source: str = "bot", answered: bool = True) -> bool:
+           source: str = "bot", answered: bool = True, last_id: int | None = None) -> bool:
     """An answer to the customer: an admin's (from the bot or the panel), or
     the AI helper's (source="ai", always signed as the helper)."""
     msg = msg or {}
@@ -206,6 +212,7 @@ def answer(db: Session, user: User, *, text: str = "", admin_id: int = 0, msg: d
     if not text and not media:
         return False
     lang = user.lang or env.default_lang
+    observed = user.support_at
     ok = False
     if media and msg.get("message_id"):
         head = core.t(lang, "sup_reply", text="") .strip()
@@ -232,8 +239,18 @@ def answer(db: Session, user: User, *, text: str = "", admin_id: int = 0, msg: d
                            admin_tg=admin_id or None, source=source)
     db.add(entry)
     if answered:
-        user.support_answered_at = max(entry.at, user.support_at or 0)
-    user.support_open_until = max(user.support_open_until or 0, entry.at + AFTER_ANSWER)
+        # A follow-up may arrive while Telegram is delivering this answer.
+        # Record the delivery, but acknowledge only the question we saw.
+        same_question = User.support_at == observed
+        if last_id is not None:
+            newer = select(SupportMessage.id).where(
+                SupportMessage.user_id == user.id, SupportMessage.from_admin.is_(False),
+                SupportMessage.id > last_id).exists()
+            same_question = same_question & ~newer
+        user.support_answered_at = case(
+            (same_question, _later(func.coalesce(User.support_answered_at, 0), max(entry.at, observed or 0))),
+            else_=User.support_answered_at)
+    user.support_open_until = _later(func.coalesce(User.support_open_until, 0), entry.at + AFTER_ANSWER)
     db.commit()
     return True
 
@@ -256,7 +273,7 @@ def handle_bot_message(db: Session, msg: dict) -> bool:
         if entry:
             user = db.get(User, entry.user_id)
             lang = botadmin._lang(sender)
-            ok = user and answer(db, user, admin_id=sender["id"], msg=msg)
+            ok = user and answer(db, user, admin_id=sender["id"], msg=msg, last_id=entry.id)
             failure = "sup_undelivered" if user and user.bot_blocked else "sup_unconfirmed"
             notify.call("sendMessage", {"chat_id": chat["id"], "reply_to_message_id": msg.get("message_id"),
                                         "text": core.t(lang, "sup_delivered" if ok else failure)})
@@ -335,8 +352,16 @@ def history(db: Session, user: User, limit: int = 100, *, before_id: int | None 
     return messages
 
 
-def close(db: Session, user: User) -> None:
+def close(db: Session, user: User, last_id: int | None = None) -> bool:
     """Mark as answered without writing (the question was solved elsewhere)."""
-    user.support_answered_at = max(now(), user.support_at or 0)
-    user.support_open_until = 0
+    stmt = update(User).where(User.id == user.id, User.support_at == user.support_at)
+    if last_id is not None:
+        latest = select(func.coalesce(func.max(SupportMessage.id), 0)).where(
+            SupportMessage.user_id == user.id).scalar_subquery()
+        stmt = stmt.where(latest == last_id)
+    changed = db.execute(stmt.values(
+        support_answered_at=_later(func.coalesce(User.support_answered_at, 0), max(now(), user.support_at or 0)),
+        support_open_until=0).execution_options(synchronize_session=False)).rowcount
     db.commit()
+    db.expire(user, ["support_at", "support_answered_at", "support_open_until"])
+    return changed == 1

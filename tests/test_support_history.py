@@ -51,6 +51,43 @@ def test_no_extra_button_for_exactly_fifty(client, db):
     assert not client.get(PATH, headers=tg(CUSTOMER)).json().get("has_more")
 
 
+def test_operator_history_is_stable_when_an_answer_arrives(client, db, admin):
+    _seed(db, 402)
+    path = f"/api/admin/support/{CUSTOMER}"
+
+    def read(**params):
+        result = client.get(path, params=params, headers=admin)
+        assert result.is_success, result.text
+        return result.json()
+
+    newest = read()
+    assert newest["user"]["tg_id"] == CUSTOMER
+    answer = client.post(path, headers=admin, json={"text": "One more answer"}).json()
+    assert answer["has_more"] and len(answer["messages"]) == 200
+    last = answer["messages"][-1]["id"]
+    assert read(last_id=last) == {"unchanged": True}
+    middle = read(before_id=newest["messages"][0]["id"], last_id=last)
+    oldest = read(before_id=middle["messages"][0]["id"])
+    pages = (oldest, middle, newest)
+    assert [len(page["messages"]) for page in pages] == [2, 200, 200]
+    assert [page["has_more"] for page in pages] == [False, True, True]
+    assert [m["text"] for page in pages for m in page["messages"]] == [f"#{i}" for i in range(402)]
+    assert read(before_id=oldest["messages"][0]["id"])["messages"] == []
+    for bad in (0, -1, 2**63):
+        assert client.get(path, params={"before_id": bad}, headers=admin).status_code == 422
+
+
+def test_operator_first_reply_crossing_page_boundary(client, db, admin):
+    _seed(db, 200)
+    path = f"/api/admin/support/{CUSTOMER}"
+    page = client.get(path, headers=admin).json()
+    assert not page["has_more"] and len(page["messages"]) == 200
+    updated = client.post(path, headers=admin, json={"text": "New reply"}).json()
+    assert updated["has_more"] and updated["messages"][0] == page["messages"][1]
+    first = client.get(path, params={"before_id": updated["messages"][0]["id"]}, headers=admin).json()
+    assert first["messages"] == page["messages"][:1] and not first["has_more"]
+
+
 def _chat(page, client, admin, lang="ru"):
     _with_island(client, admin, page, motion="off")
     page.set_default_timeout(6500)
