@@ -92,8 +92,10 @@ Customers choose a plan in Telegram, then open their preferred VPN app to connec
 - **Connect.** Choose a device for instructions, one-tap import, a link or a QR code. There is a separate TV tab. Supported apps include Happ, v2RayTun, Incy, OneXray, Karing and Hiddify. Availability depends on the platform and device ID policy.
 - **Check import.** The store records when a client fetches its settings. Use the VPN app to check the connection itself.
 - **Find a location.** Search countries, save favourites on the device and filter by load. Refresh the subscription to pick up newly added locations.
-- **Manage devices.** Check recent activity, rename a device or unlink it. Enforcing a device limit requires an app that sends an HWID. Customers can replace a lost link.
-- **Renew.** Purchase history includes order numbers, amounts and delivery status. A reminder can include a Telegram Stars invoice for the same plan.
+- **Manage devices.** See free slots, filter by connection state, search and sort longer lists. The shop returns up to 20 unlinked devices. After a lost reply you can check the result without sending the command again. Device limits require an app that sends an HWID. You can rename devices and replace a lost subscription link.
+- **Compare plans.** Choose how many devices you need and sort by daily rate, total or term. The comparison includes automatic discounts. Selecting a plan rechecks your promo code. Setup remembers your VPN app for each platform and account on this device.
+- **Renew.** A reminder can include a Telegram Stars invoice for the same plan. Check an existing invoice without creating a new one. If a subscription is awaiting delivery, wait for activation. When paying from the referral balance, review any changed balance before confirming again.
+- **Purchases.** Search all pages by order number, type and delivery status. Copy an order number or open support with a summary. Review the message before sending.
 
 <details>
 <summary><strong>Extra slots and data</strong></summary>
@@ -168,7 +170,7 @@ Start with the **Needs attention** queue. Open orders awaiting delivery, servers
 | Area | What you can do |
 | --- | --- |
 | Quick search | Press `Ctrl+K` or tap the magnifier to search by section, `@username` or `#order`. Results respect staff permissions. |
-| Orders | Check the amount, payment method and status, find pending deliveries and open a customer profile. |
+| Orders | Filter by exact status or order number. Check the amount in the original currency, payment reference and delivery state. Return from a customer profile to the same list. |
 | Users | Search by name or ID, filter by subscription status, grant access manually and export customers. |
 | Analytics | Compare acquisition sources, plans and payment methods. Track paid conversions, renewals, churn and lifetime value. |
 | Mobile | Open the dashboard from Telegram, check sales, find orders and review server health. |

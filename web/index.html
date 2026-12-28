@@ -735,6 +735,23 @@ button.row:active{opacity:.6}
 .row .v{font-size:13.5px;color:var(--txt-2);white-space:nowrap}
 .row .ch{color:var(--txt-3);flex:none;opacity:.65}
 .row .t .awaiting-order{color:var(--accent)}
+#purchaseFilters{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+#purchaseFilters .search{grid-column:1/-1;margin:0;min-width:0}
+#purchaseFilters select.field{min-width:0;max-width:100%;padding:10px 6px;min-height:44px;text-overflow:ellipsis}
+#purchaseFilters option{background:var(--card);color:var(--txt)}
+#purchaseFilters .search button,#purchaseTools button,#copyOrder{color:var(--sig-txt);font-weight:600;font-size:14px}
+#purchaseFilters .search button{display:grid;place-items:center;min-width:36px;align-self:stretch}
+#purchaseTools,#orderCaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+#purchaseTools{color:var(--txt-2);font-size:13px}
+#purchaseTools button,#copyOrder{min-height:42px}
+#purchaseList .row .v{max-width:38%;overflow-wrap:anywhere;text-align:end;white-space:normal}
+#purchaseList .row .t b,#purchaseList .row .t span{white-space:normal;overflow-wrap:anywhere}
+#purchaseList [hidden],#purchaseTools [hidden],#purchaseFilters [hidden]{display:none!important}
+#orderCaption{margin-bottom:8px}
+#orderCaption .lead{margin:0}
+#copyOrder{display:inline-flex;align-items:center;gap:6px}
+#purchaseProblem{line-height:1.4;font-size:14px;color:var(--txt-2)}
+#purchaseProblem:empty{display:none}
 .row .device-name{border:0;background:none;text-align:start;padding:4px 0;color:inherit;font:inherit;min-height:44px;cursor:pointer}
 .device-name b,.me b,.me .av+span{overflow-wrap:anywhere;min-width:0}
 #s-devs .row .x{min-width:44px;min-height:44px}
@@ -750,7 +767,6 @@ button.row:active{opacity:.6}
 #devSort{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 #devOrder:focus-within{outline:2px solid var(--accent)}
 #devLead.full{font-weight:600}
-#devLead.full:before{content:"";display:inline-block;margin-right:6px;border-radius:9px;width:8px;height:8px;background:var(--sunset,#e59c3f)}
 #deviceNameForm .field{margin:0;width:100%;font-size:16px}
 #deviceNameForm .name-actions{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 #deviceNameForm .name-actions button{margin:0;flex:auto;font-size:14px;min-height:46px}
@@ -762,6 +778,33 @@ button.row:active{opacity:.6}
 #devRemovedSec .row .btn{min-height:44px;max-width:42%;white-space:normal;overflow-wrap:anywhere}
 #devList[aria-busy=true] button,#devRemoved[aria-busy=true] button{opacity:.6;pointer-events:none}
 #devNoMatch{padding:18px 0;color:var(--txt-2);text-align:center;font-size:14px}
+#devScope{display:grid;grid-template-columns:minmax(44px,auto) 1fr 1fr;gap:4px;margin:0 0 12px;padding:4px;
+  background:var(--card-2);border-radius:16px}
+#devScope button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-width:0;
+  min-height:44px;gap:2px 5px;padding:6px 9px;font-size:13px;line-height:1.26;font-weight:600;
+  color:var(--txt-2);border:1px solid transparent;border-radius:12px}
+#devScope b{font-variant-numeric:tabular-nums;font-weight:650}
+#devScope [aria-pressed="true"]{background:var(--card);color:var(--sig-txt);border-color:var(--line);
+  box-shadow:0 1px 4px #10203010}
+#devScope button:focus-visible,#devReset:focus-visible,#devCheck:focus-visible{outline:2px solid var(--sig-txt)}
+#devSlotStatus{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:9px 0 0;font-size:13px;
+  font-weight:600;color:var(--txt-2);font-variant-numeric:tabular-nums}
+#devSlotStatus::before{content:"";width:7px;height:7px;background:var(--water,var(--sig-txt));border-radius:50%}
+#devSlotStatus.full::before{background:var(--sunset,#e59c3f)}
+#devReset,#devCheck{display:block;color:var(--sig-txt);font-size:14px;font-weight:620;min-height:44px}
+#devReset{margin:0 auto}
+#devFeedback,#deviceNameError{margin:12px 0 0;padding:11px 14px 3px;border-radius:14px;
+  background:var(--card-2);color:var(--txt);font-size:14px;line-height:1.42;overflow-wrap:anywhere}
+#deviceNameError{padding-bottom:11px}
+#devRemovedNote{color:var(--txt-2);margin:8px 2px 12px;font-size:13px;line-height:1.45}
+#devList .device-name,#devRemoved .device-name{overflow:hidden}
+#devRemoved .device-name b,#devList .device-name b{overflow-wrap:anywhere}
+@media(max-width:375px){
+  #devScope button{padding:5px 6px;font-size:12px;flex-direction:column}
+  #devScope b{font-size:14px}
+  #devRemoved .row,#devList .row{gap:8px}
+  #devRemoved .row .btn{padding-inline:10px}
+}
 .row .x{color:var(--txt-3);padding:6px;flex:none}
 
 /* ------------------------------ icons ------------------------------ */
@@ -913,6 +956,14 @@ button.row:active{opacity:.6}
 .bill .note{color:var(--txt-2);font-size:14px;margin:4px 0 16px;line-height:1.45}
 .bill .wait{justify-content:flex-start;color:var(--txt-2);font-size:14px;line-height:1.45}
 .bill .wait i{flex:none}
+.bill .wait{min-height:2.9em;margin:12px 0 4px;overflow-wrap:anywhere}
+.bill #billNumber{font-size:12px;font-weight:600;color:var(--txt-2);font-variant-numeric:tabular-nums}
+.bill .amt{margin:2px 0 10px}
+.bill #checkPayment{min-height:44px}
+.bill [hidden]{display:none!important}
+.bill #billIssue{color:var(--txt-2);margin:6px 0;font-size:13px;line-height:1.45}
+.bill #billIssue:empty{display:none}
+#checkoutResume .resume-meta{font-size:13px;color:var(--txt-2);text-align:center;overflow-wrap:anywhere;margin:8px 0}
 .purchase-status{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
   padding:16px;margin:0 0 16px;display:flex;gap:12px;align-items:flex-start;color:var(--txt)}
 .purchase-status svg{flex:none;color:var(--sig-txt);margin-top:2px}
@@ -3500,7 +3551,22 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #planNotice{font-size:14px;line-height:1.45;margin:0 0 14px}
 #subBody[aria-busy="true"]{pointer-events:none}
 #subBody .total{flex-wrap:wrap;overflow-wrap:anywhere}
-#compareRows{display:grid;gap:10px;margin-top:16px}
+#compareRows{display:grid;gap:10px;margin-top:12px;grid-template-columns:minmax(0,1fr)}
+#compareSlots{display:flex;align-items:center;gap:6px;padding:10px 12px;margin:12px 0 10px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--card)}
+#compareSlots .t{flex:1;min-width:0;font-size:14px}
+#compareSlots button{display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:var(--r-s);color:var(--txt)}
+#compareSlots button:disabled{opacity:.35}
+#compareSlots output{font-weight:600;text-align:center;font-size:18px}
+#compareSlots button{width:40px;height:40px}
+#compareSlots output{font-variant-numeric:tabular-nums;min-width:28px}
+#compareSlots .t{overflow-wrap:anywhere}
+#compareTip{margin:0 0 12px;font-size:13px;color:var(--txt-2);line-height:1.45}
+#planSort{display:flex;flex-wrap:nowrap}
+#planSort button.chip{min-width:0;min-height:40px;flex:1;padding:6px 3px;white-space:normal;overflow-wrap:anywhere}
+#compareRenew{font-size:13px;line-height:1.45;margin-top:14px;color:var(--txt-2)}
+#compareRenew button{min-height:40px;font-weight:600;color:var(--sig-txt)}
+.compare-limits .included{display:block;color:var(--sig-txt);margin-top:3px}
+.compare-name>*{min-width:0;max-width:100%}
 .compare-opt{padding:15px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-m);text-align:left;display:grid;gap:7px;overflow-wrap:anywhere}
 .compare-opt.on{border-color:var(--sig);background:rgba(var(--sig-rgb),.09)}
 .compare-name{font-size:16px;color:var(--txt)}
@@ -3601,6 +3667,11 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .os-pick>span{display:block;font-size:13px;color:var(--txt-2);margin:0 0 8px}
 .os-pick .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .os-pick .chip{padding:6px 1px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-height:60px;border-radius:var(--r-m);font-size:12px}
+#setupHere{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;
+  margin-top:8px;border-radius:var(--r-m);background:var(--card-2);color:var(--sig-txt);font-size:13px;font-weight:600}
+#setupHere svg{flex:none}
+#connBody .setup-target{font-size:12.5px;line-height:1.45;margin-top:7px;color:var(--txt-2)}
+#connBody .os-pick button:focus-visible{outline:2px solid var(--sig-txt);outline-offset:2px}
 #chatUpdate{width:100%;justify-content:center}
 #chatUpdate[hidden]{display:none}
 @media(max-width:365px){
@@ -5380,19 +5451,27 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
         <path d="M91 64h7"/>
       </svg>
       <div id="flowCapacity"></div>
+      <div id="devSlotStatus" hidden></div>
     </div>
     <p style="color:var(--txt-2);font-size:13.5px;margin:14px 2px 0" id="devLead"></p>
+    <div id="devFeedback" hidden>
+      <div role="alert" id="devError"></div>
+      <button type="button" id="devCheck" onclick="recheckDevices()" data-t="refresh"></button>
+    </div>
 
     <div class="sec">
-      <h3 data-t="connected"></h3>
+      <div id="devScope" role="group" data-aria="devices" hidden>
+        <button type="button" data-dev-scope="all" onclick="chooseDeviceScope(this)"><span></span><b></b></button>
+        <button type="button" data-dev-scope="active" onclick="chooseDeviceScope(this)"><span></span><b></b></button>
+        <button type="button" data-dev-scope="removed" onclick="chooseDeviceScope(this)"><span></span><b></b></button>
+      </div>
       <div class="search" id="devFilter" hidden>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <input type="text" id="devQ" data-aria="findDevice" autocomplete="off" oninput="filterDevices()">
-        <button id="devClear" data-aria="locClear" onclick="$('devQ').value='';filterDevices();$('devQ').focus()">
+        <button id="devClear" data-aria="locClear" onclick="$('devQ').value='';$('devQ').focus();filterDevices()">
           <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><use href="#i-close"/></svg>
         </button>
       </div>
-      <p id="devNoMatch" role="status" hidden data-t="deviceNotFound"></p>
       <div id="devTools" hidden>
         <span id="devCount" role="status"></span>
         <label id="devOrder">
@@ -5403,6 +5482,12 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
           </select>
         </label>
       </div>
+      <p id="devRemovedNote" hidden></p>
+      <div id="devNoMatch" hidden>
+        <span role="status" data-t="deviceNotFound"></span>
+        <button type="button" id="devReset" onclick="resetDeviceFilters()"></button>
+      </div>
+      <h3 id="devConnectedLabel" data-t="connected"></h3>
       <div id="devList"></div>
     </div>
 
@@ -5454,7 +5539,7 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 const I18N = {
 ru: {
   refresh:"Обновить", profile:"Профиль", close:"Закрыть",
-  findDevice:"Название, система или приложение", deviceNotFound:"Устройство не найдено",
+  findDevice:"Имя, ОС или приложение", deviceNotFound:"Устройство не найдено",
   appSessions:"Сеансы Android", sessionHint:"Проверить входы в приложение и выйти с чужого телефона",
   sessionIntro:"Здесь видны входы в профиль. Вход сам по себе не занимает место в тарифе.",
   activeSessions:"Активные сеансы", sessionStarted:"Вход", sessionLast:"Активность", sessionUntil:"Истекает",
@@ -5485,7 +5570,7 @@ ru: {
   keptSlots:"Сохранятся все места ({n}) без доплаты", unmetered:"Безлимитный трафик", unlimitedSlots:"Безлимит устройств", promoSavings:"Скидка по коду", autoSavings:"Скидка",
   verifyFirst:"Примените код или удалите его перед оплатой.", removeCode:"Удалить код", codeDone:"Готово", checkingCode:"Проверяем код…",
   makingOrder:"Готовим заказ…", reviewPrice:"Условия изменились. Проверьте сумму и срок ещё раз.", discardDraft:"Сбросить выбор",
-  compare:"Сравнить тарифы", compareNote:"Цены без доплат и промокода", pickThis:"Выбрать", currentPick:"Выбран", perDay:"{p} в день",
+  compare:"Сравнить тарифы", compareNote:"Цены с учётом устройств и скидок. Промокод проверим после выбора.", pickThis:"Выбрать", currentPick:"Выбран", perDay:"{p} в день",
   feePerDay:"За день", criteriaTerm:"Срок", tariffItem:"Тариф", allTraffic:"Безлимит", checkSettings:"Проверить импорт", osPick:"Устройство",
   noStore:"Нет ссылки на приложение для этой системы. Выберите другую систему или скопируйте ссылку подписки.",
   loadChatFailed:"Не удалось обновить чат.", moreMessages:"Новые сообщения", checkFailed:"Не удалось проверить. Нажмите ещё раз.",
@@ -5653,7 +5738,7 @@ ru: {
 },
 en: {
   refresh:"Refresh", profile:"Profile", close:"Close",
-  findDevice:"Name, operating system or app", deviceNotFound:"No matching device",
+  findDevice:"Name, OS or app", deviceNotFound:"No matching device",
   appSessions:"Android sessions", sessionHint:"Check sign-ins and sign out a lost phone",
   sessionIntro:"These are sign-ins to your account. Signing in alone does not use a VPN device slot.",
   activeSessions:"Active sessions", sessionStarted:"Signed in", sessionLast:"Last active", sessionUntil:"Expires",
@@ -5684,7 +5769,7 @@ en: {
   keptSlots:"Keep all {n} slots at no extra cost", unmetered:"Unlimited traffic", unlimitedSlots:"Unlimited devices", promoSavings:"Promo discount", autoSavings:"Discount",
   verifyFirst:"Apply or clear the code before paying.", removeCode:"Clear promo code", codeDone:"Done", checkingCode:"Checking code…",
   makingOrder:"Creating order…", reviewPrice:"The terms changed. Please review the price and duration.", discardDraft:"Clear selection",
-  compare:"Compare plans", compareNote:"Prices before add-ons and promo codes", pickThis:"Choose", currentPick:"Selected", perDay:"{p} per day",
+  compare:"Compare plans", compareNote:"Prices include devices and automatic discounts. Promo codes are checked after you choose.", pickThis:"Choose", currentPick:"Selected", perDay:"{p} per day",
   feePerDay:"Per day", criteriaTerm:"Term", tariffItem:"Plan", allTraffic:"Unlimited", checkSettings:"Check import", osPick:"Device",
   noStore:"No download available for this system. Pick another system or copy the subscription link.",
   loadChatFailed:"Could not update the chat.", moreMessages:"New messages", checkFailed:"Could not check. Try again.",
@@ -5934,12 +6019,21 @@ function autoDisc(){
   if (tier && tier.percent>best.percent) best={kind:"loyalty",percent:tier.percent,title:tier.name};
   return offer && offer.percent>best.percent ? offer : best;
 }
-/* Same rounding as the server: whole units unless cents are normal. */
+// toFixed rounds the actual binary value without first multiplying it by
+// 100. Exactly representable half cents are odd eighths. Python rounds
+// those ties to an even cent, unlike toFixed.
+function roundCents(value){
+  if (Number.isInteger(value*8) && !Number.isInteger(value*4)){
+    const lower = Math.floor(value*100);
+    return (lower + Math.abs(lower%2))/100;
+  }
+  return Number(value.toFixed(2));
+}
 const disc = (price, p) => {
-  if (!p) return price;
-  const v = price * (100 - p) / 100;
-  const rounded = CFG?.whole_prices ? Math.floor(v + 1e-9) : Math.round(v * 100) / 100;
-  return p>=100 ? 0 : Math.min(price,Math.max(CFG?.whole_prices?1:.01,rounded));
+  if (!p) return roundCents(price);
+  const v = price * (1 - p / 100);
+  const rounded = CFG?.whole_prices ? Math.floor(v + 1e-9) : roundCents(v);
+  return roundCents(Math.min(price,Math.max(CFG?.whole_prices?1:.01,rounded)));
 };
 function dealHtml(){
   const d = autoDisc();
@@ -6105,8 +6199,10 @@ async function fetchShop(){
       ME = demoMe();
       banner("");
     } else if (tg && tg.initData){
-      if(previousOwner!=null && previousOwner!==profile.tg_id && sheetOpen()){
-        closeSheet();
+      if(previousOwner!=null && previousOwner!==profile.tg_id){
+        stopPolling();
+        resumingOrder = null;
+        if(sheetOpen()) closeSheet();
         $("sheet").replaceChildren();
       }
       ME = profile;
@@ -6121,7 +6217,7 @@ async function fetchShop(){
   } catch (e){
     API.live = false;
     if(e?.status===401 || e?.status===403){
-      ME=null;lastAccountTime=0;sessionExpired=true;startPending=false;
+      ME=null;lastAccountTime=0;sessionExpired=true;startPending=false;stopPolling();
       if(sheetOpen())closeSheet();
       $("sheet").replaceChildren();
       banner(uiText("Сеанс истёк. Откройте магазин заново из Telegram.","Session expired. Reopen the shop in Telegram."),false);
@@ -6765,7 +6861,7 @@ function openSheet(html, conversation = false){
   sh.scrollTop = 0;
   tap("light");
   syncChrome();
-  const first = conversation || sh.querySelector("#checkImport, #locPanel") ? sh : sh.querySelector("input, textarea, button:not(.sheet-x)");
+  const first = conversation || sh.querySelector("#checkImport, #locPanel, #purchaseList") ? sh : sh.querySelector("input, textarea, button:not(.sheet-x)");
   (first || sh).focus({ preventScroll:true });
 }
 function closeSheet(){
@@ -8677,39 +8773,113 @@ function loadHtml(l){
 
 /* ============================ devices ============================ */
 function deviceName(d){ return d.nickname || d.model || d.app || t("deviceX"); }
-let devicePending=false;
+let devicePending=false, deviceOwner=null, deviceScope="all";
+function chooseDeviceScope(button){
+  deviceScope=button.dataset.devScope;
+  filterDevices();
+}
+function resetDeviceFilters(){
+  deviceScope="all";
+  $("devQ").value="";
+  filterDevices();
+  focusDeviceControls();
+}
+function focusDeviceControls(){
+  const target=[!$("devNoMatch").hidden && $("devReset"),!$("devFilter").hidden && $("devQ"),
+    !$("devScope").hidden && $("devScope").querySelector('[aria-pressed="true"]'),
+    $("devList").querySelector(".device-name")].find(Boolean);
+  target?.focus({preventScroll:true});
+}
 function filterDevices(){
   const normalize=s=>s.toLowerCase().replace(/ё/g,"е").normalize("NFKC");
   const words=normalize($("devQ").value.trim()).split(/\s+/).filter(Boolean);
   $("devClear").hidden=!$("devQ").value;
-  const devs=ME?.devices||[];
-  const matches=new Set(devs.filter(d=>{
+  const active=ME?.devices||[], removed=ME?.has_subscription ? ME.removed_devices||[] : [];
+  const all=active.concat(removed);
+  if(!removed.length)deviceScope="all";
+  const within=deviceScope==="removed"?removed:deviceScope==="active"?active:all;
+  const matches=new Set(within.filter(d=>{
     const info=normalize([d.nickname,d.model,d.os,d.os_version,d.app].join(" "));
     return words.every(word=>info.includes(word));
   }).map(d=>String(d.id)));
-  $("devList").querySelectorAll("[data-dev]").forEach(el=>{el.hidden=!matches.has(el.dataset.dev);});
-  $("devNoMatch").hidden=!words.length || matches.size>0;
-  $("devCount").textContent=matches.size+uiText(" из "," of ")+devs.length;
+  const counts={all:all.length,active:active.length,removed:removed.length};
+  const labels={all:uiText("Все","All"),active:t("connected"),removed:uiText("Отвязаны","Removed")};
+  $("devScope").hidden=!removed.length;
+  for(const button of $("devScope").children){
+    const scope=button.dataset.devScope;
+    button.setAttribute("aria-pressed",String(deviceScope===scope));
+    button.firstElementChild.textContent=labels[scope];
+    button.lastElementChild.textContent=counts[scope];
+  }
+  for(const list of [$("devList"),$("devRemoved")]){
+    for(const row of list.querySelectorAll("[data-dev]"))row.hidden=!matches.has(row.dataset.dev);
+  }
+  // A live refresh or removal must never clear text in the search field.
+  const compact=all.length<5 && active.length<4 && removed.length<4;
+  const editing=$("devFilter").contains(document.activeElement) || $("devTools").contains(document.activeElement);
+  $("devFilter").hidden=$("devTools").hidden=compact && !$("devQ").value && !editing;
+  const noMatch=!!words.length && !matches.size;
+  $("devNoMatch").hidden=!noMatch;
+  $("devReset").textContent=uiText("Сбросить фильтры","Reset filters");
+  $("devCount").textContent=matches.size+uiText(" из "," of ")+within.length;
+  const showActive=deviceScope!=="removed" && (!words.length || active.some(d=>matches.has(String(d.id))));
+  $("devList").hidden=!showActive;
+  $("devConnectedLabel").hidden=!showActive || deviceScope==="active";
+  $("devRemovedSec").hidden=!removed.some(d=>matches.has(String(d.id)));
+  $("devRemovedNote").hidden=removed.length<20 || deviceScope==="active";
 }
 function sortDevices(){
-  const picker=$("devSort"),list=$("devList");
+  const picker=$("devSort");
   const labels=[uiText("Недавние","Most recent"),uiText("Давно без обновлений","Least recent"),uiText("По имени","By name")];
   [...picker.options].forEach((opt,i)=>opt.textContent=labels[i]);
   picker.setAttribute("aria-label",uiText("Порядок устройств","Device order"));
   $("devOrderName").textContent=labels[picker.selectedIndex];
-  const byId=new Map((ME?.devices||[]).map(d=>[String(d.id),d]));
-  const rows=[...list.querySelectorAll("[data-dev]")];
+  const byId=new Map([...(ME?.devices||[]),...(ME?.removed_devices||[])].map(d=>[String(d.id),d]));
   const collator=new Intl.Collator(LANG,{numeric:true,sensitivity:"base"});
-  rows.sort((a,b)=>{
+  const compare=(a,b)=>{
     const x=byId.get(a.dataset.dev),y=byId.get(b.dataset.dev);
     if(!x || !y)return 0;
     const name=collator.compare(deviceName(x),deviceName(y));
     if(picker.value==="name")return name;
     if(!x.last_seen || !y.last_seen)return Number(!x.last_seen)-Number(!y.last_seen)||name;
     return (picker.value==="oldest"?1:-1)*(x.last_seen-y.last_seen)||name;
-  });
-  for(const row of rows)list.append(row);
+  };
+  const focused=document.activeElement;
+  for(const list of [$("devList"),$("devRemoved")]){
+    const rows=[...list.querySelectorAll("[data-dev]")].sort(compare);
+    rows.forEach((row,i)=>{ if(list.children[i]!==row)list.insertBefore(row,list.children[i]); });
+  }
   filterDevices();
+  if(document.activeElement!==focused && focused?.closest("[data-dev]"))focused.focus({preventScroll:true});
+}
+
+function deviceFailure(e){
+  return e?.status>=400 && e.status<500 ? apiError(e) :
+    uiText("Нет подтверждения. Обновите список, чтобы проверить изменения.",
+           "No confirmation. Refresh the list to check what changed.");
+}
+async function recheckDevices(){
+  if(!ME || devicePending)return;
+  const owner=ME.tg_id, button=$("devCheck");
+  const focused=button===document.activeElement;
+  button.disabled=true;
+  try{
+    // The previous write may already have succeeded. Only reread the profile.
+    await reload();
+    if(ME?.tg_id!==owner)return;
+    if(!API.live){
+      $("devError").textContent=uiText("Список не обновился. Проверьте соединение.","Could not refresh. Check your connection.");
+      return;
+    }
+    $("devFeedback").hidden=true;
+    toast(t("updated"));
+  }finally{
+    button.disabled=false;
+    if(focused && ME?.tg_id===owner && document.activeElement===document.body && tab==="devs" && !sheetOpen()){
+      if($("devFeedback").hidden)focusDeviceControls();
+      else button.focus({preventScroll:true});
+    }
+  }
 }
 function deviceBusy(busy){
   devicePending=busy;
@@ -8735,39 +8905,98 @@ function editDevice(id){
   ].filter(([,v])=>v);
   openSheet(`<h3>${esc(t("deviceTitle"))}</h3>
     <form id="deviceNameForm"><input class="field" id="deviceNameInput" aria-label="${esc(t("deviceTitle"))}"
-      autocomplete="off" placeholder="${esc(device.model || device.app || t("deviceDefault"))}" maxlength="64">
+      autocomplete="off" aria-describedby="deviceNameError" placeholder="${esc(device.model || device.app || t("deviceDefault"))}" maxlength="64">
       <div class="name-actions"><button class="btn pri" type="submit">${esc(t("saveDevice"))}</button>
-      <button id="defaultName" type="button" class="btn gho">${uiText("По умолчанию","Use default")}</button></div></form>
+      <button id="defaultName" type="button" class="btn gho">${uiText("По умолчанию","Use default")}</button></div>
+      <div id="deviceNameError" role="alert" hidden></div></form>
     ${fields.length?`<dl id="deviceDetails">${fields.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`:""}`);
   const input=$("deviceNameInput"),form=$("deviceNameForm");
-  const submit=form.querySelector("button"),reset=$("defaultName");
+  const submit=form.querySelector("button"),reset=$("defaultName"),error=$("deviceNameError");
+  let saved=device.nickname||"";
   const refresh=()=>{
-    submit.disabled=devicePending || input.value.trim()===(device.nickname||"");
+    submit.disabled=devicePending || input.value.trim()===saved;
     reset.disabled=devicePending || !input.value;
   };
   input.value=device.nickname||"";
-  input.oninput=refresh;
-  reset.onclick=()=>{input.value="";refresh();input.focus();};
+  input.oninput=()=>{error.hidden=true;refresh();};
+  reset.onclick=()=>{input.value="";input.oninput();input.focus();};
   refresh();
   form.onsubmit=async ev=>{
     ev.preventDefault();
     if(submit.disabled || devicePending || ME?.tg_id!==owner)return;
+    const submitted=input.value;
+    error.hidden=true;
     deviceBusy(true);refresh();
     try {
-      const result=await API.call(`/api/app/devices/${id}/name`,{method:"PUT",body:{name:input.value.trim()}});
+      const result=await API.call(`/api/app/devices/${id}/name`,{method:"PUT",body:{name:submitted.trim()}});
       if(!ME || ME.tg_id!==owner)return;
+      if(result?.ok!==true || typeof result.nickname!=="string")throw Error(t("checkFailed"));
       ++profileRevision;
+      saved=result.nickname;
+      $("devFeedback").hidden=true;
       const current=find();
       if(current)current.nickname=result.nickname;
       drawAll();
-      if(form.isConnected && sheetOpen()){closeSheet();toast(t("nameSaved"));}
-    }catch(e){if(form.isConnected && sheetOpen())toast(apiError(e),"bad");}
+      if(form.isConnected && sheetOpen()){
+        if(input.value===submitted){
+          deviceBusy(false);closeSheet();
+          if(document.activeElement===document.body && tab==="devs")focusDeviceControls();
+        }
+        toast(t("nameSaved"));
+      }
+    }catch(e){
+      if(ME?.tg_id!==owner)return;
+      if(form.isConnected && sheetOpen()){error.textContent=PREVIEW?apiError(e):deviceFailure(e);error.hidden=false;}
+      if(!PREVIEW){$("devFeedback").hidden=false;$("devError").textContent=deviceFailure(e);}
+    }
     finally{deviceBusy(false);refresh();}
   };
+}
+// Reconcile by server ID. Polling must not replace an unchanged row or
+// disconnect the button to which the device details sheet returns focus.
+function drawDeviceRows(list,devices,removed,fresh,empty=""){
+  const old=new Map([...list.querySelectorAll("[data-dev]")].map(row=>[row.dataset.dev,row]));
+  if(!devices.length){ if(old.size || list._empty!==empty)list.innerHTML=empty;list._empty=empty;return; }
+  if(!old.size)list.replaceChildren();
+  for(const d of devices){
+    const key=String(d.id),id=Number(d.id);
+    let row=old.get(key);
+    if(!row){
+      row=document.createElement("div");
+      row.dataset.dev=key;
+      row.className="row"+(!removed && fresh(id)?" row-in":"");
+      list.append(row);
+    }
+    old.delete(key);
+    const label=deviceName(d);
+    const details=[[d.os,d.os_version].filter(Boolean).join(" "),
+      d.app!==label?d.app:"",removed?t("removedNote"):d.last_seen?t("lastSeen",{w:ago(d.last_seen)}):""];
+    const markup=`<span class="ic">${svg(devIcon(d),18)}</span>
+      <button class="t device-name" onclick="editDevice(${id})" aria-label="${esc(t("renameDev")+" · "+label)}">
+        <b>${esc(label)}</b><span>${esc(details.filter(Boolean).join(", "))}</span></button>`+
+      (removed?`<button class="btn gho sm" onclick="restoreDev(${id})" aria-label="${esc(t("restoreDev")+" · "+label)}">${esc(t("restoreDev"))}</button>`:
+        `<button class="x" onclick="forgetDev(${id})" aria-label="${esc(uiText("Отвязать · ","Remove · ")+label)}">${svg("i-trash",17)}</button>`);
+    if(row._deviceMarkup===markup)continue;
+    const active=row.contains(document.activeElement)?document.activeElement.getAttribute("onclick"):null;
+    const back=lastFocus && row.contains(lastFocus)?lastFocus.getAttribute("onclick"):null;
+    row.innerHTML=markup;
+    row._deviceMarkup=markup;
+    const action=key=>[...row.querySelectorAll("button")].find(b=>b.getAttribute("onclick")===key);
+    if(active)action(active)?.focus({preventScroll:true});
+    if(back)lastFocus=action(back)||null;
+  }
+  for(const row of old.values())row.remove();
 }
 function drawDevs(){
   const has = ME && ME.has_subscription;
   const devs = ME ? ME.devices : [];
+  const hadFocus=document.activeElement.closest("#devList,#devRemoved,#devScope,#devNoMatch");
+  if(deviceOwner!==ME?.tg_id){
+    deviceOwner=ME?.tg_id;
+    $("devQ").value="";$("devSort").value="latest";deviceScope="all";
+    $("devFeedback").hidden=true;$("devError").textContent="";
+    SEEN.devIds=null;
+  }
   $("deviceSessions").hidden = !ME;
   $("deviceSessions").innerHTML = ME ? sessionEntry(false) : "";
   $("devUsed").textContent = has ? devs.length : "—";
@@ -8779,56 +9008,69 @@ function drawDevs(){
   $("devLimit").textContent = has ? (ME.device_limit ? t("ofN", { n:ME.device_limit }) : t("unlimitedDev")) : t("noSub");
   stableFuraiMarkup($("flowCapacity"), has && document.documentElement.dataset.layout==="flow" ? flowSlots(devs.length,ME.device_limit) : "");
   const full=has && ME.device_limit>0 && devs.length>=ME.device_limit;
+  const slots=$("devSlotStatus");
+  slots.hidden=!has || !ME.device_limit;
+  slots.classList.toggle("full",!!full);
+  slots.textContent=slots.hidden ? "" : full ? uiText("Свободных мест нет","No free slots") :
+    uiText("Свободно мест · ","Free slots · ")+(ME.device_limit-devs.length);
   $("devLead").classList.toggle("full",!!full);
   $("devLead").textContent = full ? uiText("Все места заняты. Для нового устройства отвяжите одно из списка.",
       "No free slots. Remove a device below to make room.") : has ? t("devLeadOn") : t("devLeadOff");
   $("devExtend").hidden=!has || !ME.active || !ME.device_limit || salesPaused();
   $("devPrice").textContent = CFG ? t("devPrice", { p:money(CFG.device_price) }) : "";
-  $("devList").innerHTML = devs.length
-    ? devs.map(d => `<div class="row${fresh(d.id) ? " row-in" : ""}" data-dev="${Number(d.id)}">
-        <span class="ic">${svg(devIcon(d), 18)}</span>
-        <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
-          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), d.app!==deviceName(d) ? d.app : "",
-                       d.last_seen ? t("lastSeen", { w:ago(d.last_seen) }) : ""].filter(Boolean).join(", "))}</span></button>
-        <button class="x" onclick="forgetDev(${Number(d.id)})"
-          aria-label="${esc(uiText("Отвязать · ","Remove · ")+deviceName(d))}">${svg("i-trash", 17)}</button>
-      </div>`).join("")
-    : `<div class="empty">${svg("i-dev", 26)}
+  drawDeviceRows($("devList"),devs,false,fresh,
+      `<div class="empty">${svg("i-dev", 26)}
         <b>${esc(has ? t("nothingYet") : t("subNone"))}</b>
-        <span>${esc(has ? t("nothingYetNote") : t("subNoneNote"))}</span></div>`;
-  $("devFilter").hidden = $("devTools").hidden = devs.length < 4;
+        <span>${esc(has ? t("nothingYetNote") : t("subNoneNote"))}</span></div>`);
   $("devQ").placeholder = t("findDevice");
-  if ($("devFilter").hidden) $("devQ").value = "";
-  if(!ME)$("devSort").value="latest";
-  if($("devTools").hidden)filterDevices();
-  else sortDevices();
-  const gone = (ME && ME.removed_devices) || [];
-  $("devRemovedSec").hidden = !(has && gone.length);
-  $("devRemoved").innerHTML = gone.map(d => `<div class="row" data-dev="${Number(d.id)}">
-        <span class="ic">${svg(devIcon(d), 18)}</span>
-        <button class="t device-name" onclick="editDevice(${Number(d.id)})" aria-label="${esc(t("renameDev") + ' · ' + deviceName(d))}"><b>${esc(deviceName(d))}</b>
-          <span>${esc([[d.os, d.os_version].filter(Boolean).join(" "), t("removedNote")].filter(Boolean).join(", "))}</span></button>
-        <button class="btn gho sm" onclick="restoreDev(${Number(d.id)})" aria-label="${esc(t("restoreDev")+' · '+deviceName(d))}">${esc(t("restoreDev"))}</button>
-      </div>`).join("");
+  const gone = has ? ME.removed_devices||[] : [];
+  drawDeviceRows($("devRemoved"),gone,true,fresh);
+  $("devRemovedNote").textContent=uiText("В список входят 20 отвязанных устройств с самыми недавними обновлениями.",
+    "Only the 20 most recently updated removed devices are listed.");
+  sortDevices();
   deviceBusy(devicePending);
+  if(hadFocus && document.activeElement===document.body && tab==="devs" && !devicePending && !sheetOpen()){
+    focusDeviceControls();
+  }
 }
 async function changeDeviceAccess(id,restore){
   if(devicePending || !ME || !Number.isSafeInteger(id))return;
   const owner=ME.tg_id;
   const current=()=>ME && ME.tg_id===owner;
+  const origin=document.querySelector(`#${restore?"devRemoved":"devList"} [data-dev="${id}"]`);
+  const focus=origin?.contains(document.activeElement);
+  const next=origin?.nextElementSibling || origin?.previousElementSibling;
   deviceBusy(true);
   try {
     const r=await API.call(`/api/app/devices/${id}/${restore?"restore":"forget"}`,{method:"POST"});
     if(!current())return;
-    await rowOut(document.querySelector(`#${restore?"devRemoved":"devList"} [data-dev="${id}"]`));
+    if(r?.ok!==true || !Array.isArray(r.devices) || !Array.isArray(r.removed_devices) ||
+       ![...r.devices,...r.removed_devices].every(d=>Number.isSafeInteger(d?.id)) ||
+       r.devices.some(d=>d.id===id)!==restore)throw Error(t("checkFailed"));
+    await rowOut(origin);
     if(!current())return;
     ++profileRevision;
     ME.devices=r.devices;
     ME.removed_devices=r.removed_devices;
+    $("devFeedback").hidden=true;
     drawAll();
     toast(t(restore?"restored":"forgotten"));
-  }catch(e){if(current())toast(apiError(e),"bad");}
-  finally{deviceBusy(false);}
+  }catch(e){
+    if(!current())return;
+    if(!PREVIEW){
+      $("devFeedback").hidden=false;
+      $("devError").textContent=deviceFailure(e);
+    }
+    toast(PREVIEW?apiError(e):deviceFailure(e),"bad");
+  }finally{
+    deviceBusy(false);
+    if(current() && focus && document.activeElement===document.body && tab==="devs" && !sheetOpen()){
+      const target=[origin,next,document.querySelector(`#s-devs [data-dev="${id}"]`)]
+        .find(row=>row?.isConnected && row.offsetParent);
+      if(target)target.querySelector(".device-name")?.focus({preventScroll:true});
+      else focusDeviceControls();
+    }
+  }
 }
 function restoreDev(id){return changeDeviceAccess(id,true);}
 function confirmAsk(text, fn){
@@ -8851,7 +9093,8 @@ function forgetDev(id){
 let pick = { planId:null, method:null, devices:0, promo:"", quote:null };
 let creatingOrder = false;
 let promoDraft = "", promoChecking = false, promoProblem = "", planNotice = "";
-let shownTerms = null;
+let cartRevision = 0;
+let shownTerms = null, shownSlots = null;
 function defaultPlanId(plans){
   // Renew the customer's plan by default, if it is still sold.
   return plans.find(p=>p.id === ME?.plan?.id)?.id ?? bestOf(plans) ?? plans[0]?.id;
@@ -8860,8 +9103,11 @@ function termsFor(p, devs, price, q){
   return {amount:Math.round(price * 100)/100, currency:CFG.currency, days:p.days + (q?.bonus_days || 0),
     devices:devs, traffic_gb:p.traffic_gb || 0, bypass_gb:p.bypass_gb || 0};
 }
+function renewingPlan(){
+  return ME?.has_subscription && !ME.vip && ME.expires_at > observationTime();
+}
 function planSummary(p,terms,q){
-  const current = ME?.has_subscription && !ME.vip;
+  const current = renewingPlan();
   const same = current && p.id === ME.plan?.id;
   const base = current ? Math.max(ME.expires_at,observationTime()) : observationTime();
   const date = new Date((base + terms.days * 86400) * 1000).toLocaleDateString(LANG === "ru" ? "ru-RU" : "en-US",
@@ -8888,6 +9134,7 @@ function costRows(p,terms,full,q){
     ${terms.amount < full ? row(t(q?.promo_applied && !q.discount ? "promoSavings" : "autoSavings"),"−"+money(full-terms.amount),"saving") : ""}</div>`;
 }
 function promoEdited(input){
+  ++cartRevision;
   promoDraft = input.value;
   if (promoDraft.trim().toUpperCase() === pick.promo && pick.quote?.promo) return;
   ++quoteRequest;
@@ -8909,6 +9156,7 @@ function promoEdited(input){
   }
 }
 function removePromo(){
+  ++cartRevision;
   ++quoteRequest; promoChecking = false; promoDraft = promoProblem = pick.promo = "";
   pick.quote = null;
   rememberCheckout(); drawSub();
@@ -8931,42 +9179,89 @@ function promoControls(q){
     </div>`;
 }
 
+// Keep checkout and comparison on the same device and discount rules.
+// On renewal the server retains previously bought slots separately from the
+// number in the quote. Increasing that limit is a separate add-on.
+function planCost(p, requested){
+  const incl = p.devices || 0;
+  const keepsExtra = !!(incl && renewingPlan() && ME.plan?.id === p.id && ME.device_limit > incl);
+  const devs = !incl || keepsExtra ? incl : Math.max(incl, Math.min(CFG.max_devices || 10, requested || incl));
+  const slots = keepsExtra ? ME.device_limit : devs;
+  const extra = devs - incl;
+  const fullPrice = p.price + devCost(p.days, extra);
+  const localPrice = disc(fullPrice, autoDisc().percent);
+  return {incl,keepsExtra,devs,slots,extra,fullPrice:roundCents(fullPrice),localPrice};
+}
 function comparePlans(){
   if (creatingOrder) return;
+  const current = paidPlans().find(p=>p.id === pick.planId);
+  const limit = Math.max(CFG.max_devices || 10, ...paidPlans().map(p=>planCost(p,0).slots));
+  let requested = current?.devices && pick.devices > current.devices ? Math.min(pick.devices,limit) : 1;
+  let sort = 0;
   openSheet(`<h3>${esc(t("compare"))}<i>.</i></h3>
-    <p class="lead">${esc(t("compareNote"))}</p>
-    <div class="chips seg" id="planSort">
-      ${["feePerDay","criteriaTerm"].map((key,i)=>`<button class="chip" onclick="compareBy(${i})">${esc(t(key))}</button>`).join("")}
+    <div id="compareSlots">
+      <span class="t"><b id="compareLabel">${uiText("Минимум устройств","Minimum devices")}</b></span>
+      <button id="compareLess" aria-label="${uiText("Меньше устройств","Fewer devices")}">${svg("i-minus",16)}</button>
+      <output id="compareCount" aria-labelledby="compareLabel">${requested}</output>
+      <button id="compareMore" aria-label="${uiText("Больше устройств","More devices")}">${svg("i-plus",16)}</button>
     </div>
-    <div id="compareRows"></div>`);
-  compareBy(0);
+    <p id="compareTip">${esc(t("compareNote"))}</p>
+    <div class="chips seg" id="planSort" role="group" aria-label="${uiText("Сортировать по","Sort by")}">
+      ${[t("feePerDay"),uiText("Итого","Total"),t("criteriaTerm")].map(label=>`<button class="chip">${esc(label)}</button>`).join("")}
+    </div>
+    <div id="compareRows"></div><div id="compareRenew" hidden></div>`);
+  const sorters = [...$("planSort").querySelectorAll("button")];
+  sorters.forEach((b,i)=>b.onclick=()=>{ sort = i; render(); });
+  $("compareLess").onclick = () => { requested = Math.max(1, requested-1); render(); };
+  $("compareMore").onclick = () => { requested = Math.min(limit,requested+1); render(); };
+  function render(){
+    $("compareCount").textContent = requested;
+    $("compareLess").disabled = requested <= 1;
+    $("compareMore").disabled = requested >= limit;
+    sorters.forEach((b,i)=>{
+      b.classList.toggle("on",i===sort);
+      b.setAttribute("aria-pressed",String(i===sort));
+    });
+    const plans = paidPlans().map(p=>{
+      const cost = planCost(p,requested);
+      return {p,...cost,day:cost.localPrice/Math.max(1,p.days)};
+    });
+    const rows = plans.filter(x=>!x.slots || x.slots >= requested);
+    rows.sort((a,b)=>(sort===2 ? a.p.days-b.p.days : sort===1 ? a.localPrice-b.localPrice : a.day-b.day) ||
+      a.localPrice-b.localPrice || a.p.days-b.p.days);
+    $("compareRows").innerHTML = rows.map(({p,localPrice,day,slots,devs,keepsExtra,extra})=>{
+      const specs = [p.days+" "+pl(p.days,"dN"),slots ? slots+" "+pl(slots,"devN") : t("unlimitedSlots"),
+        p.traffic_gb ? t("gbN",{n:p.traffic_gb}) : t("unmetered")];
+      if (CFG.bypass && p.bypass_gb) specs.push(t("bypassGbN",{n:p.bypass_gb}));
+      const selected = pick.planId === p.id && pick.devices === devs;
+      const note = keepsExtra ? t("keptSlots",{n:slots}) : extra ?
+        uiText("Дополнительные места в цене","Extra slots included")+" · "+extra : "";
+      return `<button class="compare-opt${selected?" on":""}" aria-pressed="${selected}" data-plan="${Number(p.id)}">
+        <span class="compare-name"><b>${esc(planName(p))}</b><strong>${esc(money(localPrice))}</strong></span>
+        <span class="compare-limits">${esc(specs.join(" · "))}${note ? `<span class="included">${esc(note)}</span>` : ""}</span>
+        <span class="compare-price">${esc(t("perDay",{p:money(day)}))}
+          <span>${esc(t(selected?"currentPick":"pickThis"))} ${svg(selected?"i-shield":"i-chev",15)}</span></span>
+      </button>`;
+    }).join("") || `<p class="lead">${uiText("Нет подходящих тарифов. Уменьшите число устройств.","No matching plans. Try fewer devices.")}</p>`;
+    $("compareRows").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
+      const snapshot = rows[i], fresh = paidPlans().find(p=>p.id === snapshot.p.id);
+      const cost = fresh && planCost(fresh,requested);
+      if (!cost || cost.localPrice !== snapshot.localPrice || cost.slots !== snapshot.slots ||
+          fresh.days !== snapshot.p.days || fresh.traffic_gb !== snapshot.p.traffic_gb || fresh.bypass_gb !== snapshot.p.bypass_gb){
+        render(); toast(t("reviewPrice")); return;
+      }
+      closeSheet();
+      setPlan(fresh.id,cost.devs);
+    });
+    const renewal = plans.find(x=>x.keepsExtra && x.slots < requested);
+    $("compareRenew").hidden = !renewal;
+    if (renewal){
+      $("compareRenew").innerHTML = `<div>${esc(planName(renewal.p))} · ${esc(t("keptSlots",{n:renewal.slots}))}. ${uiText("Добавить ещё можно отдельно.","Add more separately.")}</div>
+        <button onclick="sheetDevices()">${esc(t("moreDevT"))}</button>`;
+    }
+  }
+  render();
 }
-function compareBy(sort){
-  $("planSort").querySelectorAll("button").forEach((b,i)=>{
-    b.classList.toggle("on",i===sort);
-    b.setAttribute("aria-pressed",String(i===sort));
-  });
-  const percent = autoDisc().percent;
-  const rows = paidPlans().map(p=>{
-    const price = disc(p.price,percent);
-    return {p,price,day:price/Math.max(1,p.days)};
-  });
-  rows.sort((a,b)=>sort ? a.p.days-b.p.days : a.day-b.day || a.price-b.price);
-  $("compareRows").innerHTML = rows.map(({p,price,day})=>{
-    const specs = [p.days+" "+pl(p.days,"dN"),p.devices ? p.devices+" "+pl(p.devices,"devN") : t("unlimitedSlots"),
-      p.traffic_gb ? t("gbN",{n:p.traffic_gb}) : t("unmetered")];
-    if (CFG.bypass && p.bypass_gb) specs.push(t("bypassGbN",{n:p.bypass_gb}));
-    const selected = pick.planId === p.id;
-    return `<button class="compare-opt${selected?" on":""}" aria-pressed="${selected}"
-        onclick="closeSheet();setPlan(${p.id})">
-      <span class="compare-name"><b>${esc(planName(p))}</b><strong>${esc(money(price))}</strong></span>
-      <span class="compare-limits">${esc(specs.join(" · "))}</span>
-      <span class="compare-price">${esc(t("perDay",{p:money(day)}))}
-        <span>${esc(t(selected?"currentPick":"pickThis"))} ${svg(selected?"i-shield":"i-chev",15)}</span></span>
-    </button>`;
-  }).join("");
-}
-
 
 function draftKey(){ return ME && !PREVIEW ? "vpn.checkout." + ME.tg_id : ""; }
 function checkoutDraft(){
@@ -8992,11 +9287,13 @@ function drawResume(){
   if (el.hidden) return;
   const plan = paidPlans().find(p => p.id === (pending?.plan_id || draft?.planId));
   el.innerHTML = `<button class="btn gho wide" onclick="resumeCheckout()">${esc(t(pending ? "pendingBill" : "resumePurchase"))}${plan ? " · " + esc(planName(plan)) : ""}</button>
-    ${pending ? `<button class="btn gho wide quiet" onclick="dismissCheckout(${Number(pending.id)})">${esc(t("dismissBill"))}</button>`
+    ${pending ? `<div class="resume-meta">${esc(t("orderNumber",{id:pending.id}))}${pending.amount!=null?" · "+esc(orderAmount(pending)):""}</div>
+    <button class="btn gho wide quiet" onclick="dismissCheckout(${Number(pending.id)})">${esc(t("dismissBill"))}</button>`
        : `<button class="btn gho wide quiet" onclick="clearBasket()">${esc(t("discardDraft"))}</button>`}`;
 }
 function clearBasket(){
   if (creatingOrder) return;
+  ++cartRevision;
   ++quoteRequest;
   promoChecking = false; promoDraft = promoProblem = planNotice = "";
   pick = {planId:null,method:null,devices:0,promo:"",quote:null};
@@ -9010,19 +9307,24 @@ function dismissCheckout(id){
     } catch (e){ toast(apiError(e), "bad"); }
   });
 }
+let resumingOrder = null;
 async function resumeCheckout(){
-  if (creatingOrder) return;
-  const attempt = stopPolling();
+  if (creatingOrder || resumingOrder !== null) return;
+  const attempt = resumingOrder = stopPolling();
+  try { await restoreCheckout(attempt, checkoutView()); }
+  finally { if (resumingOrder === attempt) resumingOrder = null; }
+}
+async function restoreCheckout(attempt, inView){
   if (!ME?.pending_checkout){
     await reload();
-    if (attempt !== checkoutAttempt || !API.live) return;
+    if (attempt !== checkoutAttempt || !inView() || !API.live) return;
   }
   const pending = ME?.pending_checkout;
   if (pending){
     try {
-      const r = await API.call("/api/app/order/" + pending.id);
-      if (attempt !== checkoutAttempt) return;
-      if (r.status === "success"){ forgetCheckout(); await finished(r); return; }
+      const r = {...pending, kind:"purchase", ...await API.call("/api/app/order/" + pending.id)};
+      if (attempt !== checkoutAttempt || !inView()) return;
+      if (r.status === "success"){ await finished(r, null, inView); return; }
       if (r.status === "paid" || r.status === "processing"){ waitFor(r, null, r.status === "paid"); return; }
       if (r.status === "pending" && r.pay){
         if (r.pay.type === "invoice") openStars(r, null);
@@ -9033,7 +9335,7 @@ async function resumeCheckout(){
       if (r.checkout_message) toast(r.checkout_message);
       await reload();
     } catch (e){ if (attempt === checkoutAttempt) toast(apiError(e), "bad"); return; }
-    if (attempt !== checkoutAttempt) return;
+    if (attempt !== checkoutAttempt || !inView()) return;
   }
   const d = checkoutDraft();
   if (d){
@@ -9087,17 +9389,12 @@ function drawSub(){
   const ms = methodsList();
   if (!ms.some(m => m[0] === pick.method)) pick.method = ms.length ? ms[0][0] : null;
   const p = plans.find(x => x.id === pick.planId);
-  const incl = p.devices || 0;
-  // A renewal already keeps purchased slots. Never offer to pay for them twice.
-  const keepsExtra = incl && ME?.has_subscription && !ME.vip && ME.plan?.id === p.id && ME.device_limit > incl;
-  const devs = keepsExtra ? incl : incl ? Math.max(incl, Math.min(CFG.max_devices || 10, pick.devices || incl)) : 0;
+  const {incl,keepsExtra,devs,slots,extra,fullPrice,localPrice} = planCost(p,pick.devices);
   pick.devices = devs;
-  const extra = incl ? devs - incl : 0;
-  const fullPrice = p.price + devCost(p.days, extra);
-  const localPrice = disc(fullPrice, autoDisc().percent);
   const q = pick.quote && pick.quote.plan === p.id && pick.quote.devices === devs && pick.quote.code === pick.promo ? pick.quote : null;
   const terms = termsFor(p,devs,q?.amount ?? localPrice,q);
   shownTerms = terms;
+  shownSlots = slots;
   const waiting = promoChecking || !!((promoDraft.trim() || pick.promo) && !q);
   const grid = ["fuji","flow"].includes(document.documentElement.dataset.layout);
   const trial = (CFG.plans || []).find(x => x.is_trial);
@@ -9187,25 +9484,30 @@ function bestOf(list){
   if (rows.length < 2) return null;
   return rows.reduce((a, b) => (b.per < a.per ? b : a)).id;
 }
-function setPlan(id){
+function setPlan(id, devices){
   if (creatingOrder) return;
-  if (id !== pick.planId) pick.devices = 0;
+  ++cartRevision;
+  if (devices != null) pick.devices = devices;
+  else if (id !== pick.planId) pick.devices = 0;
   pick.planId = id;
   planNotice = "";
   tap("select"); requote(); rememberCheckout();
 }
 function setPay(m){
   if (creatingOrder) return;
+  ++cartRevision;
   pick.method = m; rememberCheckout(); tap("select"); drawSub();
 }
 function setDevices(d){
   const p = paidPlans().find(x => x.id === pick.planId);
   if (creatingOrder || !p?.devices) return;
+  ++cartRevision;
   pick.devices = Math.max(p.devices, Math.min(CFG.max_devices || 10, (pick.devices || p.devices) + d));
   tap("select"); requote(); rememberCheckout();
 }
 async function applyPromo(){
   if (creatingOrder || promoChecking) return;
+  ++cartRevision;
   promoDraft = pick.promo = ($("promoIn").value || "").trim().toUpperCase();
   await requote(true); rememberCheckout();
 }
@@ -9243,34 +9545,51 @@ async function order(body, title, after, trial){
   if (body.kind === "purchase" && ME.subscription_preparing) return toast(t(ME.gift_preparing ? "giftPreparing" : "purchasePreparing"));
   if (salesPaused()) return toast(t("emSales"), "bad");
   if (!body.method) body.method = pick.method || "stars";
-  const attempt = stopPolling();
+  if (body.method === "balance") body.expected_balance = ME.ref_balance || 0;
+  const attempt = stopPolling(), inView = checkoutView(), owner = ME.tg_id;
   creatingOrder = true;
   const original = $("payBtn");
   if (original){ original.disabled = true; original.textContent = t("makingOrder"); }
   $("subBody").setAttribute("aria-busy","true");
   $("subBody").inert = true;
   try {
-    const r = await API.call("/api/app/order", { method:"POST", body });
-    if (attempt !== checkoutAttempt) return;
+    const r = {kind:body.kind, ...await API.call("/api/app/order", { method:"POST", body })};
+    if (attempt !== checkoutAttempt || ME?.tg_id !== owner) return;
     const pay = r.pay || {};
+    if (!Number.isSafeInteger(r.order_id) || r.order_id <= 0 || !["invoice","url","paid","done"].includes(pay.type) ||
+        (pay.type === "url" && !pay.url) || (pay.type === "invoice" && !pay.link)) throw Error(t("checkFailed"));
+    ++profileRevision;
     if (body.kind === "purchase"){
-      forgetCheckout();
-      if (pay.type === "url" || pay.type === "invoice") ME.pending_checkout = {...body.expected,id:r.order_id, plan_id:body.plan_id, devices:body.devices, method:body.method, promo:body.promo || ""};
+      if (inView()) forgetCheckout();
+      if (pay.type === "url" || pay.type === "invoice"){
+        ME.pending_checkout = {...body.expected,id:r.order_id,amount:r.amount,currency:r.currency,
+          plan_id:body.plan_id,devices:body.devices,method:body.method,promo:body.promo || ""};
+      } else ME.pending_checkout = null;
+      if (pay.type === "paid") markPreparing(r);
       drawResume();
     }
-    if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after); return; }
+    if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after, inView); return; }
+    if (!inView()){
+      await reload();
+      return;
+    }
     // Paid from the balance, access is on its way (no server answered yet).
     if (pay.type === "paid"){ waitFor(r, after, true); return; }
     if (pay.type === "invoice"){ openStars(r, after); return; }
     billSheet(r, title, after);
   } catch (e){
-    if (attempt !== checkoutAttempt) return;
-    if (e.status === 409 && body.expected){
-      pick.quote = null; planNotice = t("reviewPrice");
+    if (attempt !== checkoutAttempt || ME?.tg_id !== owner) return;
+    if (e.status === 409){
+      if (inView() && body.expected){ pick.quote = null; planNotice = t("reviewPrice"); }
       await reload();
-      if (API.live) await requote(false,true);
+      if (inView() && API.live && body.expected && !ME.subscription_preparing) await requote(false,true);
+    } else if (!PREVIEW && (!e.status || e.status >= 500)){
+      // A lost reply is not evidence that the order failed. Reconcile the
+      // account, including any new pending link, without replaying the POST.
+      ++profileRevision;
+      await reload();
     }
-    toast(apiError(e), "bad");
+    if (inView()) toast(apiError(e), "bad");
   } finally {
     creatingOrder = false;
     $("subBody").removeAttribute("aria-busy");
@@ -9279,21 +9598,27 @@ async function order(body, title, after, trial){
   }
 }
 
-async function finished(r, after){
+// A slow order may complete after its sheet was replaced or closed.
+function checkoutView(){
+  const revision = navigationRevision, cart = cartRevision, owner = ME?.tg_id, modal = sheetOpen();
+  return () => revision === navigationRevision && cart === cartRevision && owner === ME?.tg_id && !sessionExpired && modal === sheetOpen();
+}
+async function finished(r, after, inView = checkoutView()){
   const attempt = checkoutAttempt;
   const was = !!(ME && ME.active);
-  if (!after && (!r?.kind || r.kind === "purchase")){
+  const subscription = !after && (!r?.kind || r.kind === "purchase");
+  if (subscription && inView()){
     ++quoteRequest; promoChecking = false;
     pick.quote = null; pick.promo = promoDraft = promoProblem = planNotice = "";
     forgetCheckout();
   }
   await reload();
-  for (let i = 0; i < 8 && attempt === checkoutAttempt && !(ME && ME.active) && !after; i++){   // up to ~12 s for a slow server
+  for (let i = 0; i < 8 && attempt === checkoutAttempt && inView() && !ME?.active && subscription; i++){   // up to ~12 s for a slow server
     await new Promise(ok => setTimeout(ok, 1500));
-    if (attempt !== checkoutAttempt) return;
+    if (attempt !== checkoutAttempt || !inView()) return;
     await reload();
   }
-  if (attempt !== checkoutAttempt) return;
+  if (attempt !== checkoutAttempt || !inView()) return;
   if (after) return after(r);
   closeSheet();
   go("home");
@@ -9393,15 +9718,16 @@ function doneHide(){
 
 /* A bill at an external page: the person goes to pay and comes back.
    The app asks the server about the order until it is closed. */
-let polling = null, checkoutAttempt = 0;
+let paymentWatch = null, checkoutAttempt = 0;
 
 function openStars(r, after){
   if (!tg?.openInvoice) return toast(t("starsOnlyTg"), "bad");
-  const attempt = checkoutAttempt;
+  const attempt = checkoutAttempt, inView = checkoutView();
   tg.openInvoice(r.pay.link, status => {
-    if (attempt !== checkoutAttempt) return;
-    if (status === "paid") waitFor(r, after, true);
-    else if (status === "failed" || status === "pending") checkStars(r, after, status);
+    if (attempt !== checkoutAttempt || !["paid","pending","failed"].includes(status)) return;
+    if (!inView()){ reload(); return; }
+    // Telegram's callback is a hint. Only our server confirms delivery.
+    billSheet(r, "", after, status === "failed" ? "starsFailed" : "checking");
   });
 }
 function purchaseStatus(){
@@ -9409,93 +9735,184 @@ function purchaseStatus(){
     <div><h2>${esc(t(ME?.gift_preparing ? "giftReserved" : "paymentReceived"))}</h2><p>${esc(t(ME?.gift_preparing ? "giftPreparing" : "purchasePreparing"))}</p>
     ${ME?.preparing_order ? `<button class="btn gho sm" onclick="sheetOrderDetails(ME.preparing_order)">${esc(t("orderNumber", {id:ME.preparing_order.id}))}</button>` : ""}</div></div>`;
 }
-function billSheet(r, title, after){
-  openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
-    <h2>${esc(t("billReady"))}</h2>
-    <div class="bill-details">
-      <div class="amt">${money(r.amount)}</div>
-      ${title ? `<p class="note">${esc(title)}</p>` : ""}
-      <button class="btn pri wide" onclick="openPay('${jsq(r.pay.url)}', ${r.pay.telegram ? "true" : "false"})">
-        ${esc(t("goPay"))}</button>
-    </div>
-    <p class="wait" id="waitRow" role="status" hidden><i></i>${esc(t("waiting"))}</p></div>`);
-  startPolling(r, after);
+function markPreparing(r){
+  if (r.kind !== "purchase" || !ME) return;
+  // Block an immediate second purchase even if the sheet is closed before
+  // the first status check. The profile supplies the full order details.
+  ME.subscription_preparing = true;
+  if (ME.pending_checkout?.id === r.order_id) ME.pending_checkout = null;
+  drawResume();
+  drawSub();
 }
 function waitFor(r, after, paid){
+  if ((paid || r.status === "processing") && !ME?.subscription_preparing) markPreparing(r);
+  billSheet(r, "", after, paid ? "paid" : r.status === "processing" ? "processing" : "checking");
+}
+function billSheet(r, title, after, initial = "pending"){
+  const canPay = initial === "pending" && !!r.pay?.url;
   openSheet(`<div class="bill" data-order-id="${Number(r.order_id)}">
-    <h2>${esc(t(paid ? "paymentReceived" : "billReady"))}</h2>
-    <p class="wait" id="waitRow" role="status"><i></i>${esc(t(paid ? "activating" : "waiting"))}</p></div>`);
-  startPolling(r, after);
-  if (paid) guardClose(true);
-}
-/* After "failed"/"pending" from Telegram: ask the order for half a minute.
-   Paid — as usual; still open — "failed" says so, "pending" keeps waiting. */
-function checkStars(r, after, status){
-  openSheet(`<div class="bill">
-    <h2>${esc(t("payChecking"))}</h2>
-    <p class="wait" id="waitRow" role="status"><i></i>${esc(t("waiting"))}</p></div>`);
-  const attempt = stopPolling();
-  let n = 0;
-  const tick = async () => {
-    n++;
-    let s = null;
-    try { s = await API.call(`/api/app/order/${r.order_id}`); } catch (e) {}
-    if (attempt !== checkoutAttempt) return;
-    if (s && (s.status === "success" || s.status === "paid")){ waitFor(r, after, true); return; }
-    if (n < 12){ polling = setTimeout(tick, 2500); return; }
-    polling = null;
-    if (status === "pending"){ waitFor(r, after, false); return; }
-    closeSheet(); toast(t("payFailed"), "bad");
+    <h2 id="billTitle">${esc(t("billReady"))}</h2>
+    <div id="billNumber">${esc(t("orderNumber",{id:r.order_id}))}</div>
+    ${r.amount!=null ? `<div class="amt">${esc(orderAmount(r))}</div>` : ""}
+    ${title ? `<p class="note">${esc(title)}</p>` : ""}
+    ${canPay ? `<div class="bill-details"><button class="btn pri wide" id="payExternal">${esc(t("goPay"))}</button></div>` : ""}
+    <p class="wait" id="waitRow" role="status"><i></i><span></span></p>
+    <p id="billIssue" role="status"></p>
+    <button class="btn gho wide" id="checkPayment">${esc(uiText("Проверить статус","Check status"))}</button></div>`);
+  $("sheet").setAttribute("aria-labelledby","billTitle");
+  if (canPay) $("payExternal").onclick = () => {
+    guardClose(true);
+    openPay(r.pay.url, r.pay.telegram);
+    toast(t("returnAfter"));
   };
-  polling = setTimeout(tick, 1200);
+  startPolling(r, after, initial);
 }
-/* While money is on its way, closing the app asks first. */
 function guardClose(on){
   if (!tg) return;
   try { on ? tg.enableClosingConfirmation() : tg.disableClosingConfirmation(); } catch (e) {}
 }
-function startPolling(r, after){
-  const attempt = stopPolling();
-  let n = 0, queued = false;
-  const tick = async () => {
-    n++;
+// One request at a time, shared by the timer, foreground events and the manual
+// check. Keep updating the account after closing, never replace a newer sheet.
+function startPolling(r, after, initial){
+  const attempt = stopPolling(), owner = ME?.tg_id, inView = checkoutView();
+  const bill = $("billTitle").closest(".bill"), check = $("checkPayment");
+  const issue = $("billIssue"), wait = $("waitRow").querySelector("span");
+  let state = initial, tries = 0, errors = 0, busy = false, refreshed = false;
+  const current = () => attempt === checkoutAttempt && ME?.tg_id === owner && !sessionExpired;
+  const ownsSheet = () => inView() && bill.isConnected;
+  const offline = () => navigator.onLine === false;
+  const offlineText = uiText("Нет сети. Продолжим проверку, когда связь восстановится.","Offline. Checks will resume when you reconnect.");
+  const queued = () => state === "paid" || state === "processing";
+  function render(message){
+    if (!ownsSheet()) return;
+    const details = bill.querySelector(".bill-details");
+    if (details && state !== "pending"){
+      if (details.contains(document.activeElement)) check.focus({preventScroll:true});
+      details.hidden = true;
+    }
+    const checking = state === "checking" || state === "starsFailed";
+    bill.querySelector("h2").textContent = state === "paid" ? t("paymentReceived") :
+      state === "processing" ? uiText("Обрабатываем заказ","Processing order") :
+      state === "stale" ? uiText("Условия изменились","Terms changed") :
+      t(checking ? "payChecking" : "billReady");
+    wait.textContent = message || (state === "paid" ? t("paidQueued") :
+      state === "processing" ? uiText("Готовим заказ. Повторно платить не нужно.","Your order is being prepared. No need to pay again.") : t("waiting"));
+  }
+  function connection(){
+    if (!current()) return;
+    clearTimeout(watch.timer);
+    if (offline()){ if (ownsSheet()) issue.textContent = offlineText; return; }
+    if (!visualSuspended()) tick();
+  }
+  const watch = paymentWatch = {timer:null, connection};
+  async function tick(){
+    if (busy || !current() || visualSuspended()) return;
+    if (offline()) return connection();
+    clearTimeout(watch.timer);
+    busy = true;
+    if (ownsSheet()){
+      check.setAttribute("aria-busy","true");
+      check.textContent = uiText("Проверяем…","Checking…");
+    }
     try {
-      const s = await API.call(`/api/app/order/${r.order_id}`);
-      if (attempt !== checkoutAttempt) return;
-      if (s.status === "success"){ stopPolling(); toast(t("paidOk")); await finished(r, after ? () => after(r, s) : null); return; }
-      if (["cancelled","failed","expired"].includes(s.status)){ stopPolling(); closeSheet(); toast(t("orderCancelled"), "bad"); await reload(); return; }
-      if (s.status === "paid" && !queued){
-        // The money is in, no server took the customer yet: the server
-        // grants it by itself, the person does not have to wait here.
-        queued = true;
-        guardClose(false);
-        const sheet = document.querySelector(`#sheet.on .bill[data-order-id="${Number(r.order_id)}"]`);
-        if (sheet){
-          const details = sheet.querySelector(".bill-details");
-          if (details) details.hidden = true;
-          sheet.querySelector("h2").textContent = t("paymentReceived");
-          const w = sheet.querySelector(".wait");
-          w.hidden = false;
-          w.textContent = t("paidQueued");
+      let s;
+      try {
+        s = await API.call(`/api/app/order/${r.order_id}`);
+        if ((s?.order_id != null && s.order_id !== r.order_id) ||
+            !["pending","processing","paid","success","cancelled","failed","expired"].includes(s?.status)){
+          throw Error(t("checkFailed"));
         }
-        if (s.kind === "purchase") await reload();
+      } catch (e){
+        if (!current()) return;
+        errors++;
+        if (e?.status === 401 || e?.status === 403 || e?.status === 404){
+          stopPolling();
+          if (ownsSheet()) closeSheet();
+          toast(apiError(e),"bad");
+          await reload();
+          return;
+        }
+        if (ownsSheet()) issue.textContent = offline() ? offlineText :
+          uiText("Не удалось проверить статус. Повторим автоматически.","Couldn’t check the status. We’ll try again automatically.");
+        return;
       }
-    } catch (e) {}
-    if (attempt !== checkoutAttempt) return;
-    // About half an hour of checking; the server keeps checking after that.
-    if (n > 240){ stopPolling(); return; }
-    polling = setTimeout(tick, queued ? 15000 : n < 20 ? 3000 : 8000);
-    const w = $("waitRow"); if (w && n > 1) w.hidden = false;
-  };
-  polling = setTimeout(tick, 2500);
-  onSheetClose = () => {};     // keep polling after the payment sheet closes
+      if (!current()) return;
+      errors = 0;
+      tries++;
+      if (ownsSheet()) issue.textContent = "";
+      if (s.status === "success"){
+        stopPolling();
+        toast(t(after && !ownsSheet() ? "giftReady" : "paidOk"));
+        await finished({...r,kind:s.kind || r.kind}, after ? () => after(r,s) : null, ownsSheet);
+        return;
+      }
+      if (["cancelled","failed","expired"].includes(s.status) ||
+          (state === "starsFailed" && s.status === "pending" && tries >= 12)){
+        stopPolling();
+        if (ownsSheet()) closeSheet();
+        toast(t(s.status === "failed" || state === "starsFailed" ? "payFailed" : "orderCancelled"),"bad");
+        await reload();
+        return;
+      }
+      if (s.status === "paid" || s.status === "processing"){
+        state = s.status;
+        guardClose(false);
+        render();
+        if (!refreshed && (s.kind || r.kind) === "purchase"){
+          refreshed = true;
+          ++profileRevision;
+          markPreparing({...r,kind:"purchase"});
+          await reload();
+        }
+      } else if (s.status === "pending" && !queued() && state !== "stale" &&
+                 (s.checkout_message || (state === "pending" && s.kind === "purchase" && !s.pay))){
+        state = "stale";
+        guardClose(false);
+        render(s.checkout_message || uiText("Ссылка на оплату больше недоступна.","The payment link is no longer available."));
+        await reload();
+      } else if (s.pay?.type === "url" && state === "pending" && r.pay){
+        r.pay = s.pay;
+      }
+    } finally {
+      busy = false;
+      if (ownsSheet()){
+        check.removeAttribute("aria-busy");
+        check.textContent = uiText("Проверить статус","Check status");
+      }
+      if (current()){
+        if (offline()) connection();
+        else if (tries >= 240){
+          guardClose(false);
+          if (!ownsSheet()) stopPolling();
+          else issue.textContent = uiText("Автопроверка завершена. Статус можно обновить вручную.","Automatic checks ended. You can still check manually.");
+        } else if (!visualSuspended()){
+          const delay = errors ? Math.min(30000,3000 * 2 ** Math.min(errors,4)) :
+            state === "paid" ? 15000 : tries < 20 ? 2500 : 8000;
+          watch.timer = setTimeout(tick,delay);
+        }
+      }
+    }
+  }
+  render();
+  check.onclick = tick;
+  onSheetClose = () => { if (current() && tries >= 240) stopPolling(); };
+  if (initial === "checking") guardClose(true);
+  if (queued()){
+    ++profileRevision;
+    refreshed = true;
+    reload();
+  }
+  if (offline()) connection();
+  else watch.timer = setTimeout(tick,initial === "pending" ? 2500 : 1200);
 }
 function stopPolling(){
-  clearTimeout(polling);
-  polling = null;
+  clearTimeout(paymentWatch?.timer);
+  paymentWatch = null;
   guardClose(false);
   return ++checkoutAttempt;
 }
+window.addEventListener("online", () => paymentWatch?.connection());
+window.addEventListener("offline", () => paymentWatch?.connection());
 
 /* An admin stays inside Telegram and is signed in by its signature; anyone
    else gets the panel's login page in the browser. */
@@ -9512,16 +9929,18 @@ function openPay(url, inTelegram){
   if (tg && inTelegram && tg.openTelegramLink && url.startsWith("https://t.me/")) tg.openTelegramLink(url);
   else if (tg && tg.openLink) tg.openLink(url);
   else window.open(url, "_blank");
-  toast(t("returnAfter"));
-  guardClose(true);
-  const w = $("waitRow"); if (w) w.hidden = false;
 }
 
 function startPay(){
-  if (creatingOrder || !shownTerms || !$("payBtn") || $("payBtn").disabled) return;
+  if (creatingOrder || resumingOrder !== null || !shownTerms || !$("payBtn") || $("payBtn").disabled) return;
   const p = paidPlans().find(x => x.id === pick.planId);
   if (!p) return;
   const expected = shownTerms;
+  if (shownSlots !== planCost(p,pick.devices).slots){
+    planNotice = t("reviewPrice");
+    drawSub();
+    return;
+  }
   const pending = ME?.pending_checkout;
   if (pending && pending.plan_id === p.id && pending.method === pick.method && pending.promo === pick.promo
       && Object.keys(expected).every(k=>pending[k] === expected[k])) return resumeCheckout();
@@ -9557,7 +9976,7 @@ function devMonths(days){
   const lo = Math.floor(months);
   return months-lo === .5 && lo%2 === 0 ? lo : Math.round(months);
 }
-function devCost(days, n){ return Math.round(n * (CFG.device_price || 0) * devMonths(days) * 100) / 100; }
+function devCost(days, n){ return roundCents(n * (CFG.device_price || 0) * devMonths(days)); }
 function devLeftDays(){ return Math.max(30, ((ME && ME.expires_at || 0) - observationTime()) / 86400); }
 function sheetDevices(){
   if (!ME || !ME.active) return needSub();
@@ -9616,9 +10035,11 @@ function sheetGift(){
     <button class="btn gho wide" style="margin-top:14px" onclick="sheetMyGifts()">${esc(t("myGifts"))}</button>`);
 }
 async function showGift(r, status){
+  const inView = checkoutView(), attempt = checkoutAttempt;
   let g = status && status.gift;
   if (!g){
     try { g = (await API.call(`/api/app/order/${r.order_id}`)).gift; } catch (e) {}
+    if (!inView() || attempt !== checkoutAttempt) return;
   }
   if (!g) return sheetMyGifts();
   const share = "https://t.me/share/url?url=" + encodeURIComponent(g.link);
@@ -9629,8 +10050,10 @@ async function showGift(r, status){
     <button class="btn gho wide" onclick="copyText('${jsq(g.code)}','${jsq(t("codeCopied"))}')">${esc(t("copyCode"))}</button>`);
 }
 async function sheetMyGifts(){
+  const inView = checkoutView();
   let rows = [];
-  try { rows = await API.call("/api/app/gifts"); } catch (e){ return toast(apiError(e), "bad"); }
+  try { rows = await API.call("/api/app/gifts"); } catch (e){ if (inView()) toast(apiError(e), "bad"); return; }
+  if (!inView()) return;
   openSheet(`<h3>${esc(t("myGifts"))}<i>.</i></h3><div class="rows">${rows.length ? rows.map(g => `
     <${g.used ? 'div class="row"' : `button class="row" onclick="copyText('${jsq(g.link)}','${jsq(t("linkCopied"))}')"`}>
       <span class="ic">${svg("i-gift")}</span>
@@ -10506,7 +10929,9 @@ function sheetOrderDetails(o, back = sheetHistory){
   if (o.devices || o.qty) limits.push(t("orderSlots", {n:o.qty || o.devices}));
   if (o.traffic_gb || o.gb) limits.push(t("orderTraffic", {n:o.gb || o.traffic_gb}));
   if (o.bypass_gb) limits.push(t("orderBypass", {n:o.bypass_gb}));
-  openSheet(`<h3>${esc(title)}</h3><p class="lead">${esc(orderKind(o))} · ${esc(orderAmount(o))}${o.stars ? " · " + esc(String(o.stars)) + " ⭐" : ""}</p>
+  openSheet(`<h3>${esc(title)}</h3>
+    <div id="orderCaption"><p class="lead">${esc(orderKind(o))} · ${esc(orderAmount(o))}${o.stars ? " · " + esc(String(o.stars)) + " ⭐" : ""}</p>
+    <button id="copyOrder">${svg("i-copy",16)}${uiText("Скопировать номер","Copy order number")}</button></div>
     <div class="rows"><div class="row"><span class="t"><b>${esc(orderState(o))}</b>
     <span>${esc(fmtTime(o.delivered_at || o.created_at || o.at))}</span></span></div>
     ${limits.map(line => `<div class="row">${esc(line)}</div>`).join("")}</div>
@@ -10514,50 +10939,138 @@ function sheetOrderDetails(o, back = sheetHistory){
     ${o.receipt_url ? `<button class="btn gho wide" id="orderReceipt">${esc(t("openReceipt"))}</button>` : ""}
     <button class="btn gho wide" id="ordersBack">${esc(t("history"))}</button>`);
   $("ordersBack").onclick = () => back();
+  if (back !== sheetHistory) onSheetBack = back;
+  $("copyOrder").onclick = () => copyText(o.id,uiText("Номер скопирован","Order number copied"));
   if ($("orderReceipt")) $("orderReceipt").onclick = () => openPay(o.receipt_url, false);
   if ($("orderToSupport")) $("orderToSupport").onclick = () => sheetSupport([title, orderKind(o), orderAmount(o), orderState(o)].join(" · ") + "\n");
 }
 function sheetHistory(saved){
   const totals = (ME?.spent_by_currency || []).map(o => orderAmount(o)).join(" · ");
+  const kinds = ["purchase","gift","devices","traffic","bypass"];
+  const search = uiText("Номер заказа","Order number");
   openSheet(`<h3>${esc(t("history"))}</h3>
     ${totals ? `<p class="lead">${esc(t("orderTotal"))} · ${esc(totals)}</p>` : ""}
-    <div class="rows" id="purchaseList"></div><button class="btn gho wide" id="olderOrders"></button>`);
-  const list = $("purchaseList"), button = $("olderOrders");
-  let before = saved?.before || 0;
+    <div id="purchaseFilters">
+      <div class="search">${svg("i-search",18)}
+        <input id="purchaseNumber" aria-label="${search}" placeholder="${search}" autocomplete="off" inputmode="numeric" enterkeyhint="search">
+        <button hidden id="clearNumber" aria-label="${uiText("Очистить номер","Clear order number")}">${svg("i-close",18)}</button>
+      </div>
+      <select class="field" id="purchaseKind" aria-label="${uiText("Вид покупки","Order type")}">
+        <option value="">${uiText("Все покупки","All purchases")}</option>
+        ${kinds.map(kind=>`<option value="${kind}">${esc(orderKind({kind}))}</option>`).join("")}
+      </select>
+      <select class="field" id="purchaseStatus" aria-label="${uiText("Статус заказа","Order status")}">
+        <option value="">${uiText("Все статусы","All statuses")}</option>
+        <option value="waiting">${uiText("В работе","In progress")}</option>
+        <option value="success">${uiText("Выданы","Delivered")}</option>
+      </select>
+    </div>
+    <div id="purchaseTools">
+      <span id="purchaseCount" role="status"></span>
+      <button id="purchaseReset" hidden>${uiText("Сбросить","Reset")}</button>
+      <button id="purchaseRefresh">${uiText("Обновить","Refresh")}</button>
+    </div>
+    <div class="rows" id="purchaseList"></div>
+    <p id="purchaseProblem" role="alert"></p>
+    <button class="btn gho wide" id="olderOrders" hidden></button>`);
+  const list = $("purchaseList"), button = $("olderOrders"), owner = ME?.tg_id;
+  const number = $("purchaseNumber"), kind = $("purchaseKind"), status = $("purchaseStatus");
+  const count = $("purchaseCount"), problem = $("purchaseProblem"), reset = $("purchaseReset");
+  const clear = $("clearNumber"), refresh = $("purchaseRefresh");
+  number.value = saved?.number || "";
+  kind.value = saved?.kind || "";
+  status.value = saved?.status || "";
+  let before = saved?.before || 0, request = 0, timer;
   const items = [];
+  const digits = () => number.value.trim().replace(/^#\s*/,"").replace(/^0+(?=\d)/,"");
+  const filtered = () => !!(number.value.trim() || kind.value || status.value);
+  const active = id => id === request && list.isConnected && sheetOpen() && owner === ME?.tg_id;
+  function controls(){
+    clear.hidden = !number.value;
+    reset.hidden = !filtered();
+  }
   function addRow(o){
     items.push(o);
     const row = document.createElement("button");
     row.className = "row";
+    row.dataset.order = o.id;
     row.innerHTML = `<span class="ic">${svg("i-wallet")}</span><span class="t"><b>${esc(orderKind(o))} · ${esc(t("orderNumber", {id:o.id}))}</b>
       <span class="${o.status === "paid" || o.status === "processing" ? "awaiting-order" : ""}">${esc(orderState(o))} · ${esc(fmtTime(o.delivered_at || o.created_at || o.at))}</span></span>
       <span class="v">${esc(orderAmount(o))}</span>`;
     row.onclick = () => {
-      const scroll = $("sheet").scrollTop;
-      sheetOrderDetails(o, () => sheetHistory({items, before, scroll}));
+      const state = {items, before, scroll:$("sheet").scrollTop, selected:o.id, number:number.value, kind:kind.value, status:status.value};
+      sheetOrderDetails(o, () => sheetHistory(state));
     };
     list.append(row);
   }
-  async function loadPage(){
-    button.disabled = true; button.textContent = t("sec");
-    try {
-      const response = PREVIEW || !ME ? {items:ME?.history || [], next_before:null}
-        : await API.call("/api/app/orders?before=" + before);
-      if (!list.isConnected || !sheetOpen()) return;
-      response.items.forEach(addRow);
-      before = response.next_before;
-      button.hidden = !before;
-      if (!items.length) list.innerHTML = `<div class="empty">${svg("i-wallet", 26)}<b>${esc(t("noHistory"))}</b></div>`;
-      button.textContent = t("orderMore");
-    } catch (e){ if (list.isConnected && sheetOpen()){ toast(apiError(e), "bad"); button.textContent = t("retry"); } }
-    finally { button.disabled = false; }
-  }
-  button.onclick = loadPage;
-  if (saved){
-    saved.items.forEach(addRow);
+  function complete(){
     button.hidden = !before;
     button.textContent = t("orderMore");
+    count.textContent = uiText("Показано","Shown")+" · "+items.length;
+    if (!items.length) list.innerHTML = `<div class="empty">${svg("i-wallet",26)}<b>${esc(filtered() ? uiText("Заказов по этим условиям нет","No matching orders") : t("noHistory"))}</b></div>`;
+  }
+  async function loadPage(){
+    const id = ++request, params = new URLSearchParams({before:String(before)});
+    const order = digits(), filterKind = kind.value, delivery = status.value;
+    if (order) params.set("order_id",order);
+    if (filterKind) params.set("kind",filterKind);
+    if (delivery) params.set("status",delivery);
+    refresh.disabled = button.disabled = true;
+    button.textContent = count.textContent = t("sec");
+    list.setAttribute("aria-busy","true");
+    problem.textContent = "";
+    try {
+      const response = PREVIEW || !ME ? {items:(ME?.history || []).filter(o=>
+        (!order || String(o.id) === order) && (!filterKind || o.kind === filterKind) &&
+        (!delivery || (delivery === "waiting" ? ["paid","processing"].includes(o.status) : (o.status || "success") === delivery))
+      ),next_before:null} : await API.call("/api/app/orders?" + params);
+      if (!active(id)) return;
+      response.items.forEach(addRow);
+      before = response.next_before;
+      complete();
+    } catch (e){
+      if (!active(id)) return;
+      count.textContent = "";
+      problem.textContent = apiError(e);
+      button.hidden = false;
+      button.textContent = t("retry");
+    } finally {
+      if (active(id)){ refresh.disabled = button.disabled = false; list.removeAttribute("aria-busy"); }
+    }
+  }
+  function change(delay=0){
+    ++request;
+    clearTimeout(timer);
+    controls();
+    list.replaceChildren();
+    list.removeAttribute("aria-busy");
+    items.length = before = 0;
+    problem.textContent = "";
+    button.hidden = true;
+    if (number.value.trim() && (!/^[1-9]\d{0,18}$/.test(digits()) || (digits().length === 19 && digits() > "9223372036854775807"))){
+      problem.textContent = uiText("Введите номер заказа цифрами.","Enter the order number in digits.");
+      count.textContent = "";
+      refresh.disabled = true;
+      return;
+    }
+    count.textContent = t("sec");
+    refresh.disabled = false;
+    if (delay) timer = setTimeout(loadPage,delay);
+    else loadPage();
+  }
+  onSheetClose = () => { ++request; clearTimeout(timer); };
+  number.oninput = () => change(320);
+  number.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); change(); } };
+  clear.onclick = () => { number.value=""; number.focus(); change(); };
+  reset.onclick = () => { number.value=kind.value=status.value=""; change(); };
+  kind.onchange = status.onchange = refresh.onclick = () => change();
+  button.onclick = loadPage;
+  controls();
+  if (saved){
+    saved.items.forEach(addRow);
+    complete();
     $("sheet").scrollTop = saved.scroll;
+    list.querySelector(`[data-order="${Number(saved.selected)}"]`)?.focus({preventScroll:true});
   } else loadPage();
 }
 function sheetFaq(){
@@ -11063,11 +11576,36 @@ function legacySetup(details){
   // Watch for the return from a manually opened 0.8.0. Do not launch the legacy login URL.
   beginHandoff();
 }
+// Persist only a supported client ID for each customer and platform. The
+// temporary target OS belongs to this tab; a new one starts on this device.
+let setupOwner=null;
+const clientChoices=new Map();
+function setupChoiceKey(os){return "kv_app."+setupOwner+"."+os;}
+function setupPlatform(){
+  const owner=PREVIEW ? "preview" : ME?.tg_id;
+  if(setupOwner!==owner){
+    setupOwner=owner;
+    setupApp=null;
+    const home=detectOs();
+    const target=owner && readDraft("vpn.setup.platform."+owner);
+    setupOs=Object.hasOwn(OS_NAME,target)?target:home;
+    if(owner && !PREVIEW)try{
+      // Migrate the old device-wide setting once, to the detected OS only.
+      const saved=localStorage.getItem("kv_app"), key=setupChoiceKey(home);
+      if(saved!==null){
+        if(!localStorage.getItem(key) && appsFor(home).some(a=>a.id===saved))
+          localStorage.setItem(key,saved);
+        localStorage.removeItem("kv_app");
+      }
+    }catch{}
+  }
+  return setupOs || detectOs();
+}
 function pickedApp(os){
-  const list = appsFor(os);
-  let saved = setupApp;
-  if (!saved){ try { saved = localStorage.getItem("kv_app"); } catch (e) {} }
-  return list.find(a => a.id === saved) || list[0];
+  const list=appsFor(os), key=setupChoiceKey(os);
+  let saved=(setupOs===os && setupApp) || clientChoices.get(key);
+  if(!saved && setupOwner && !PREVIEW)try{saved=localStorage.getItem(key);}catch{}
+  return list.find(a=>a.id===saved) || list[0];
 }
 function appLink(a, url){
   const name = encodeURIComponent((CFG && CFG.brand) || "VPN");
@@ -11085,6 +11623,16 @@ function detectOs(){
   return "android";
 }
 let setupOs = null;
+function chooseSetupPlatform(os){
+  if(!Object.hasOwn(OS_NAME,os) || !sheetOpen() || !$("connBody") || os===setupPlatform())return;
+  setupOs=os;
+  setupApp=null;
+  if(setupOwner && !PREVIEW)rememberDraft("vpn.setup.platform."+setupOwner,os===detectOs()?"":os);
+  connTab("phone",true);
+  const selected=$("connBody").querySelector(".os-pick .on");
+  selected?.focus({preventScroll:true});
+  selected?.scrollIntoView({block:"nearest"});
+}
 function connectionHelp(){
   if(!ME)return;
   openSheet(`<h3>${esc(t("diagTitle"))}</h3><div id="diagnosticContent"></div>
@@ -11159,7 +11707,7 @@ function renderDiagnostics(){
   const stale=!API.live && !PREVIEW;
   if(stale)checks.push(uiText("Обновление не удалось. Показаны последние данные.","Refresh failed. Showing the last known data."));
   line("i-shield",t("subscription"),checks.join(" ")||t("diagOkay"),stale?"unknown":valid?"up":"down");
-  const os=setupOs||detectOs();
+  const os=setupPlatform();
   const client=pickedApp(os);
   const safeName=["FURAI VPN","Happ","v2RayTun","Incy","OneXray","Karing","Hiddify"].includes(client.name)?client.name:"VPN";
   const details=t("report",{os:OS_NAME[os],app:safeName,seen:seen?fmtTime(seen):"—"});
@@ -11220,6 +11768,15 @@ function resetHandoff(){
   clearTimeout(importHandoff?.retry);
   importHandoff=null;
 }
+function startImportWindow(state){
+  // A profile already being fetched belongs to the previous selection.
+  state._cycle=(state._cycle||0)+1;
+  state._priorRead=loadRequest;
+  state._started=performance.now();
+  state.dataset.since=String(lastImport());
+  state.dataset.waiting="1";
+  state.dataset.receipt="";
+}
 function setupProgress(step){
   const bar=$("setupTrack"),follow=$("importFollowup");
   if(!bar || !follow)return;
@@ -11239,10 +11796,7 @@ function beginHandoff(){
   if(!state || !sheetOpen())return;
   resetHandoff();
   importHandoff={state,away:false,checked:false};
-  state.dataset.since=String(lastImport());
-  state.dataset.waiting="1";
-  state.dataset.receipt="";
-  state._started=performance.now();
+  startImportWindow(state);
   state.textContent=uiText("При возврате проверим, выдал ли магазин новые настройки.",
     "We’ll check for a new settings download when you return.");
   setupProgress(1);
@@ -11255,7 +11809,7 @@ async function checkReturnedImport(attempt){
   lastSync=Date.now();
   await checkImport($("checkImport"));
   const waiting=()=>attempt===importHandoff && sheetOpen() && attempt.state.isConnected &&
-    attempt.state.dataset.waiting==="1" && !document.hidden;
+    attempt.state.dataset.waiting==="1" && !visualSuspended();
   if(!waiting() || PREVIEW)return;
   // A WebView can regain focus just before the client finishes fetching settings.
   attempt.retry=setTimeout(()=>{if(waiting() && !loading)loadAll();},3500);
@@ -11263,7 +11817,27 @@ async function checkReturnedImport(attempt){
 function updateImportState(checked=false){
   const state = $("importState");
   if (!state || !ME || !sheetOpen()) return;
+  const body=$("connBody");
+  if(body?.dataset.tab==="phone"){
+    const list=appsFor(setupPlatform());
+    if(!list.some(a=>a.id===body.dataset.app)){
+      connTab("phone",true);
+      return;
+    }
+    // Removing an unused client must not reset the user's current attempt.
+    const picker=body.querySelector(".app-pick");
+    if(picker && picker.dataset.apps!==list.map(a=>a.id).join(",")){
+      const focused=picker.contains(document.activeElement);
+      picker.outerHTML=setupPicker(list,body.dataset.app);
+      if(focused)(body.querySelector(".app-pick:not([hidden]) .on") ||
+        body.querySelector(".os-pick .on"))?.focus({preventScroll:true});
+    }
+  }
   const stamp = lastImport();
+  if(loadRequest && state._priorRead===loadRequest){
+    state.dataset.since=String(Math.max(stamp,Number(state.dataset.since)));
+    return;
+  }
   if (stamp > Number(state.dataset.since)){
     if(state.dataset.receipt===String(stamp))return;
     state.dataset.receipt=String(stamp);
@@ -11281,12 +11855,13 @@ function updateImportState(checked=false){
 }
 async function checkImport(button){
   if (!button || button.disabled || !button.isConnected || !sheetOpen()) return;
+  const cycle=$("importState")?._cycle;
   button.disabled = true;
   const label = button.innerHTML;
   button.textContent = t("sec");
   try {
     if (!PREVIEW) await reload();
-    if (!button.isConnected || !sheetOpen()) return;
+    if (!button.isConnected || !sheetOpen() || cycle!==$("importState")?._cycle) return;
     if (!PREVIEW && !API.live){
       const state=$("importState");
       if(state?.dataset.waiting==="1")state.innerHTML=`<span class="setup-retry">${esc(t("checkFailed"))}</span>`;
@@ -11326,45 +11901,54 @@ function sheetConnect(){
     <p class="import-privacy" id="importPrivacy">${esc(t("importSecret"))}</p>
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
     ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" id="resetSubscription" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
-  $("importState")._started=performance.now();
+  startImportWindow($("importState"));
   onSheetClose = () => {
     resetHandoff();
     for(const id of ["connBody","importFollowup","importState"])$(id)?.replaceChildren();
   };
   connTab("phone");
 }
-function connTab(which){
+function setupPicker(list,id){
+  return `<div class="app-pick" data-apps="${esc(list.map(a=>a.id).join(","))}" ${list.length>1?"":"hidden"}>
+    <span>${esc(t("appPick"))}</span><div class="chips" role="group" aria-label="${esc(t("appPick"))}">
+      ${list.map(x => `<button class="chip ${x.id===id?"on":""}" aria-pressed="${x.id===id}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
+    </div></div>`;
+}
+function connTab(which,changed=false){
   const ph = $("cnPhone"), tv = $("cnTv");
+  const box = $("connBody");
+  if (!box || (!changed && box.dataset.tab===which)) return;
   if (ph) ph.setAttribute("aria-pressed",String(which==="phone"));
   if (tv) tv.setAttribute("aria-pressed",String(which==="tv"));
   if (ph) ph.classList.toggle("on", which === "phone");
   if (tv) tv.classList.toggle("on", which === "tv");
   tap("select");
-  const box = $("connBody");
-  if (!box) return;
   const state=$("importState");
-  if(importHandoff || state.dataset.waiting==="0"){
+  if(box.dataset.tab){
     const stamp=lastImport();
-    state.dataset.since=String(stamp);
-    state.dataset.waiting="1";
-    state.dataset.receipt="";
+    startImportWindow(state);
     state.textContent=stamp?t("lastImport",{when:fmtTime(stamp)}):t("importNotYet");
-    state._started=performance.now();
   }
+  box.dataset.tab=which;
   resetHandoff();
   setupProgress(which==="phone"?0:1);
   $("importPrivacy").hidden=false;
   if (which === "phone"){
-    setupOs = setupOs || detectOs();
+    setupOs=setupPlatform();
     const list = appsFor(setupOs), a = pickedApp(setupOs);
-    const systems = `<div class="os-pick"><span>${esc(t("osPick"))}</span><div class="chips">
+    // Keep the action bound to the visible client even if the shop reorders the list.
+    setupApp=box.dataset.app=a.id;
+    const home=detectOs();
+    const systems = `<div class="os-pick"><span>${esc(t("osPick"))}</span><div class="chips" role="group" aria-label="${esc(t("osPick"))}">
       ${Object.entries(OS_NAME).map(([k,name])=>`<button class="chip ${setupOs===k?"on":""}" aria-pressed="${setupOs===k}"
-        onclick="setupOs='${k}';connTab('phone')">${svg(k==="ios"||k==="android"?"i-phone":"i-laptop",18)}${esc(name)}</button>`).join("")}
-    </div></div>`;
+        onclick="chooseSetupPlatform('${k}')">${svg(k==="ios"||k==="android"?"i-phone":"i-laptop",18)}${esc(name)}</button>`).join("")}
+    </div>${setupOs===home?"":`<button type="button" id="setupHere" onclick="chooseSetupPlatform('${home}')">
+      ${svg("i-ref",16)} ${uiText("Вернуться к","Switch back to")} ${esc(OS_NAME[home])}</button>
+      <p class="setup-target">${uiText("Кнопки запускают приложения здесь. Для настройки другого устройства откройте этот раздел на нём.",
+        "Buttons launch apps here. To set up another device, open this page there.")}</p>`}
+    </div>`;
     const copy = `<button class="btn gho wide" style="margin-top:12px" onclick="copyText(ME.sub_url,'${jsq(t("linkCopied"))}')">${esc(t("copyLink"))}</button>`;
-    const picker=list.length > 1 ? `<div class="app-pick"><span>${esc(t("appPick"))}</span><div class="chips">
-        ${list.map(x => `<button class="chip ${x.id === a.id ? "on" : ""}" aria-pressed="${x.id === a.id}" onclick="pickApp('${jsq(x.id)}')">${esc(x.name)}</button>`).join("")}
-      </div></div>` : "";
+    const picker=setupPicker(list,a.id);
     if(a.id==="furai"){
       $("importPrivacy").hidden=true;
       box.innerHTML = systems + nativeSetup() + picker;
@@ -11411,9 +11995,14 @@ function renderQr(){
   if (el){ el.setAttribute("width", "176"); el.setAttribute("height", "176"); }
 }
 function pickApp(id){
+  const os=setupPlatform();
+  if(!sheetOpen() || !$("connBody") || !appsFor(os).some(a=>a.id===id))return;
   setupApp = id;
-  try { localStorage.setItem("kv_app", id); } catch (e) {}
-  connTab("phone");
+  const key=setupChoiceKey(os);
+  clientChoices.set(key,id);
+  if(setupOwner && !PREVIEW)try{localStorage.setItem(key,id);}catch{}
+  if($("connBody").dataset.app===id)return;
+  connTab("phone",true);
   const native=$("furaiOpen");
   const choice=native || $("connBody").querySelector(".app-pick .on");
   choice?.focus({preventScroll:true});
@@ -11421,7 +12010,7 @@ function pickApp(id){
 }
 function importSub(){
   if (!ME || !ME.sub_url) return;
-  const client = pickedApp(setupOs || detectOs());
+  const client = pickedApp(setupPlatform());
   if(client.id==="furai"){if(openFurai("home"))beginHandoff();return;}
   try{
     if (tg && tg.openLink && tg.initData){
@@ -11561,6 +12150,10 @@ let lastSync = Date.now();
 async function backAgain(event){
   if (visualSuspended()){markImportAway();return;}
   if (sessionExpired)return;
+  if (paymentWatch){
+    paymentWatch.connection();
+    if ($("sheet").querySelector(".bill") && sheetOpen()) return;
+  }
   // Telegram's activated callback can arrive without a matching deactivated.
   // Ordinary DOM focus events count only after the WebView actually lost focus.
   const activation=!(event instanceof Event);

@@ -2,6 +2,11 @@
 
 ## 1.5.0 — 2026-12-25
 
+- Compare plans for a minimum number of devices, including extra slots and automatic discounts. Sort by total, daily price or term. The shop rechecks promo codes after selection. Expired plans no longer promise free renewal of extra slots.
+- Each invoice shows the order number, total and a manual status check. Checks resume on reconnection. A late response leaves the current support chat and newer selections untouched. An order being fulfilled no longer shows a payment link.
+- The Mini App declines a new subscription checkout while an earlier subscription awaits delivery. Balance checkout checks the displayed balance in the debit itself. A changed balance requires confirmation again. Previously paid orders and provider notifications still go through the delivery queue.
+- Search personal purchases by exact order number, product and delivery state across all pages. Returning from a receipt detail restores the list. The admin order desk shows exact statuses and the original currency, preserves the list when opening a customer and offers retry after a read failure.
+- Search and sort connected and unlinked devices together. If a change loses its response, refresh the list to verify the outcome. Setup remembers the preferred client by account and platform on the device.
 - Customer, conversation and review searches match Cyrillic case variants on PostgreSQL with the C locale. The previous composer stops accepting input as soon as a conversation closes. An incomplete server response leaves the operator’s draft intact.
 - Mini App links to support, connection setup and gift redemption survive a failed first load. Reconnecting retries reads. Navigating elsewhere cancels the pending destination.
 - Customers can read older messages, continue drafting and retry a send after a lost acknowledgment. The server recognises retries via the new `support_messages.request_id` field and a unique index scoped to each customer.

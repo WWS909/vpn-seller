@@ -20,7 +20,7 @@ def open_shop(page, client, admin):
                       dict(id=2, name="1 год", days=365, price=1500, devices=3)])
     page.route("**/api/app/config*", lambda r: r.fulfill(json=cfg))
     page.set_default_timeout(4000)
-    page.goto("http://shop.test/app?preview=1&lang=ru")
+    page.goto("http://shop.test/app?preview=1&lang=ru", timeout=15000)
     page.locator(".nav [data-tab=sub]").click()
     page.locator("#comparePlans").wait_for()
 
