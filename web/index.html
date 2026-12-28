@@ -1039,6 +1039,11 @@ textarea.field{resize:none;min-height:96px}
 #rvImage[hidden],#rvRemove[hidden],#rvFile[hidden]{display:none}
 #rvPanel [hidden]{display:none!important}
 #rvPanel{min-width:0}
+/* Keep the rating and photo controls under the same finger as results
+   change. A short list (or a slow response) would collapse a bottom sheet. */
+#sheet:has(#rvRead:not([hidden]) .rv-summary){
+  height:88vh;height:min(88vh,calc(100dvh - var(--sa-top) - 8px))}
+#rvRead:has(.rv-summary) #rvList[aria-busy="true"]:empty{min-height:min(88vh,420px)}
 #rvViewerStatus:empty{display:none}
 .rv-compose{margin:8px 0}
 .rv-filter{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:12px 0}

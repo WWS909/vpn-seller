@@ -245,3 +245,43 @@ def test_failed_upload_preserves_review_and_late_success_clears_only_own_draft(c
     assert page.evaluate("sends===2 && sessionStorage.getItem('vpn.review.86501')===null")
     page.locator("#rvCompose").click()
     expect(page.locator("#rvText")).to_have_value("")
+
+
+def test_pending_filter_keeps_controls_still_and_ignores_an_older_response(client, admin, db, mobile):
+    """Changing a filter must not move the next tap target during a slow read."""
+    from playwright.sync_api import expect
+
+    p = mobile
+    _open_reviews(p, client, admin, db, "ru")
+    p.locator("#sheet").evaluate("""sheet => Promise.allSettled(
+        sheet.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect.getComputedTiming().endTime))
+            .map(a=>a.finished))""")
+    photo = p.locator("#rvOnlyPhotos")
+    p.evaluate("""() => {
+        const api=API.call.bind(API);
+        window.pendingFilters=[];
+        API.call=(path,opts)=>{
+            if(!path.startsWith('/api/app/reviews?'))return api(path,opts);
+            const read=api(path,opts);
+            return new Promise(resolve=>pendingFilters.push(async()=>resolve(await read)));
+        };
+        $('sheet').scrollTop=0;
+    }""")
+    y = photo.bounding_box()["y"]
+    p.locator('[data-rank="4"]').click()
+    expect(p.locator("#rvList")).to_have_attribute("aria-busy", "true")
+    assert abs(photo.bounding_box()["y"]-y) < 2
+    photo.click()
+    assert abs(photo.bounding_box()["y"]-y) < 2
+    p.evaluate("pendingFilters[1]()")
+    expect(p.locator("#rvResults")).to_have_text("4 ★ · С фото: 3")
+    assert abs(photo.bounding_box()["y"]-y) < 2
+    p.evaluate("pendingFilters[0]()")
+    expect(p.locator("#rvList .review")).to_have_count(3)
+    expect(photo).to_have_attribute("aria-pressed", "true")
+    p.locator('[data-rank="1"]').click()
+    p.evaluate("pendingFilters[2]()")
+    expect(p.locator("#rvList .empty")).to_be_visible()
+    assert abs(photo.bounding_box()["y"]-y) < 2
+    p.keyboard.press("Escape")
+    expect(p.locator("#sheet")).not_to_have_class("sheet on")
