@@ -439,9 +439,9 @@ TEXTS: dict[str, dict[str, str]] = {
                              "the button works after that."},
     "upd_owner_only": {"ru": "Обновлять может только владелец", "en": "Only the owner can update"},
     "upd_done": {"ru": "✅ <b>Магазин обновлён до {to}</b>", "en": "✅ <b>The shop is updated to {to}</b>"},
-    "upd_failed": {"ru": "⚠️ <b>Обновление до {to} не удалось</b>\nМагазин вернулся на версию {back} и работает.\n"
+    "upd_failed": {"ru": "⚠️ <b>Обновление до {to} не удалось</b>\nСейчас работает версия {back}.\n"
                          "Причина: {reason}\nПодробности: vpn-seller → «Журнал».",
-                   "en": "⚠️ <b>The update to {to} failed</b>\nThe shop went back to {back} and works.\n"
+                   "en": "⚠️ <b>The update to {to} failed</b>\nThe shop is running version {back}.\n"
                          "Reason: {reason}\nDetails: vpn-seller → Logs."},
     "db_done": {"ru": "✅ <b>Магазин перешёл на PostgreSQL</b>\nПеренесено клиентов: {users}. Всё работает как раньше.",
                 "en": "✅ <b>The shop moved to PostgreSQL</b>\nCustomers moved: {users}. Everything works as before."},

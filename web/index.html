@@ -4700,6 +4700,46 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #usageContent .usage-warn{line-height:1.45}
 #usageContent .flow-report{margin-bottom:14px}
 #usageContent .flow-report div{padding:12px 0}
+#usageHistory{display:flex;align-items:center;gap:9px;width:100%;margin-top:10px;padding:10px 13px;
+  border:1px solid var(--line);border-radius:15px;background:var(--card);text-align:left;color:var(--sig-txt)}
+#usageHistory span{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--txt);line-height:1.4}
+#usageHistory small{display:block;color:var(--txt-2);font-weight:500;font-size:12px}
+#usageTimeline{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#usageHistory:focus-visible,#usageTimeline :focus-visible{outline:2px solid var(--sig-txt);outline-offset:1px}
+.use-period{display:flex;gap:4px;background:var(--card-2);border-radius:14px;padding:4px;margin:10px 0 14px}
+.use-period button{flex:1;color:var(--txt-2);border-radius:11px;min-height:38px;font-weight:600;font-size:14px}
+.use-period button[aria-pressed=true]{background:var(--sig);color:var(--on-sig)}
+.use-panel{border-radius:18px;padding:16px;background:var(--card);border:1px solid var(--line)}
+.use-summary,.use-focus,.use-axis{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.use-summary span,.use-axis,.use-focus span,.use-hint{color:var(--txt-2);font-size:12px;line-height:1.45}
+.use-summary strong{display:block;font-weight:700;letter-spacing:-.04em;font-size:clamp(22px,6.7vw,31px);margin-top:2px}
+#usePeak{color:var(--sig-txt);text-align:right;min-height:44px}
+#usePeak b{display:flex;align-items:center;gap:3px;justify-content:flex-end;font-size:14px;margin-top:4px}
+#useBars{display:flex;align-items:stretch;height:clamp(82px,15vh,126px);margin:18px 0 6px;cursor:pointer;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;border-bottom:1px solid var(--line);
+  background:linear-gradient(var(--line) 1px,transparent 1px) 0 0 / 100% 50%}
+#useBars div{flex:1;display:flex;align-items:end;justify-content:center;border-radius:6px 6px 0 0}
+#useBars i{display:block;width:62%;max-width:26px;height:max(4px,var(--bar));background:rgba(var(--sig-rgb),.46);
+  border-radius:8px 8px 1px 1px;pointer-events:none;transform-origin:center bottom}
+#useBars .gap i{height:2px;background:var(--txt-3);opacity:.6}
+#useBars .selected{background:rgba(var(--sig-rgb),.12)}
+#useBars .selected i{background:var(--sig);opacity:1}
+#useBars[data-days="30"] i{width:70%}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion="off"]) #useBars div:not(.gap) i{animation:useBarUp .28s ease-out both}
+  @keyframes useBarUp{from{transform:scaleY(.2);opacity:.6}to{transform:scaleY(1);opacity:1}}
+}
+.use-focus{margin:14px 0 6px;text-align:center}
+.use-focus b{display:block;font-size:19px;letter-spacing:-.025em}
+.use-focus button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--card-2);color:var(--txt)}
+.use-focus button:disabled{opacity:.4}
+#usePrev svg{transform:rotate(180deg)}
+.use-place{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0 6px;font-size:14px}
+.use-place span{font-size:17px}.use-place strong{font-weight:500}.use-place b{font-weight:600}
+.use-place i{grid-column:2/-1;display:block;background:var(--card-2);border-radius:5px;height:4px}
+.use-place i::before{content:"";display:block;background:var(--sig);width:max(2px,var(--share));height:100%;border-radius:inherit}
+.use-hint{margin:14px 0 0}
+#useReload{display:block;min-height:44px;font-weight:600;font-size:14px;color:var(--sig-txt)}
 #usageExtraJump{display:flex;align-items:center;gap:8px;width:100%;padding:9px 13px;
   border-radius:15px;margin-top:10px;background:var(--card-2);text-align:left;color:var(--sig-txt)}
 #usageExtraJump svg{flex:none}
@@ -6311,6 +6351,7 @@ async function fetchShop(){
     scheduleNetworkExpiry();
     renderDiagnostics();
     if(sheetOpen() && $("usageContent"))renderUsage();
+    if(sheetOpen() && $("usageTimeline") && (!ME?.has_subscription || ME.blocked))closeSheet();
     if (API.live && sheetOpen()){
       if($("connBody") && (ME?.sub_url!==previousUrl || !ME?.sub_url || ME.blocked || ME.traffic_blocked ||
         !(ME.has_subscription || ME.grace_until || ME.tg_only_until)))sheetConnect();
@@ -6922,7 +6963,7 @@ function openSheet(html, conversation = false){
     sh.setAttribute("aria-labelledby", title.id);
     if(!conversation && document.documentElement.dataset.layout==="flow" &&
        title.previousElementSibling?.classList.contains("sheet-x") &&
-       (sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm,#activityPanel") ||
+       (sh.querySelector("#setupTrack,#usageContent,#usageTimeline,#diagnosticContent,#locPanel,#deviceNameForm,#activityPanel") ||
         (isFuraiIsland() && sh.querySelector("#rvPanel,#stageTabs")))){
       const heading=document.createElement("div");
       heading.className="sheet-heading";
@@ -7648,6 +7689,134 @@ function bindDailyPlanner(budget,rate=100){
   presets.forEach(b=>b.onclick=()=>{slider.value=b.dataset.rate;update();});
   update();
 }
+// Quota is the live plan balance. History is a separate, on-demand view of
+// the measured daily changes, including all packs. A missing sample stays missing.
+function usageHistoryButton(){
+  if(PREVIEW)return "";
+  return `<button id="usageHistory" type="button" onclick="usageChild(showUsageHistory,this)">
+    <svg viewBox="0 0 22 22" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 18h16M5 14v-4m4 4V5m4 9V8m4 6V3"/></svg>
+    <span>${uiText("Расход по дням","Daily usage")}<small>${uiText("7 и 30 дней · по локациям","7 and 30 days · by location")}</small></span>${svg("i-chev",16)}</button>`;
+}
+function showUsageHistory(){
+  const owner = ME.tg_id;
+  openSheet(`<h3>${uiText("Расход по дням","Daily usage")}</h3>
+    <div id="usageTimeline"></div>
+    <button id="historyBalance" class="btn gho wide" onclick="onBack()">${svg("i-chev",15,'style="transform:rotate(180deg)"')}
+      ${uiText("К остатку трафика","Back to allowance")}</button>`);
+  const box=$("usageTimeline");
+  const current=()=>sheetOpen() && $("usageTimeline")===box && ME?.tg_id===owner && ME.has_subscription && !ME.blocked;
+  let days=7, data, selected, reading=false;
+  const formatter=new Intl.DateTimeFormat(LANG==="ru"?"ru-RU":"en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+  const date=iso=>formatter.format(new Date(iso+"T00:00:00Z"));
+  const volume=n=>n===null?uiText("Нет замера","No reading"):accountVolume(n);
+  const rows=()=>data.series.slice(-days);
+  function select(index){
+    const all=rows(), item=all[index];
+    if(!item || !current())return;
+    selected=item.day;
+    const bars=$("useBars");
+    bars.setAttribute("aria-valuenow",String(index+1));
+    bars.setAttribute("aria-valuetext",date(item.day)+" · "+volume(item.bytes));
+    Array.from(bars.children).forEach((el,i)=>el.classList.toggle("selected",i===index));
+    $("usePrev").disabled=index===0;
+    $("useNext").disabled=index===all.length-1;
+    $("useDay").textContent=date(item.day)+(index===all.length-1?uiText(" · сегодня"," · today"):"");
+    $("useAmount").textContent=volume(item.bytes);
+    $("useLocations").innerHTML=item.locations.length ? item.locations.map(loc=>{
+      const name=loc.name||uiText("Другие локации","Other locations");
+      return `<div class="use-place"><span aria-hidden="true">${flag(loc.country)}</span><strong>${esc(name)}</strong>
+        <b>${esc(volume(loc.bytes))}</b><i style="--share:${100*loc.bytes/item.bytes}%"></i></div>`;
+    }).join("") : `<p class="use-hint">${uiText("За этот день прирост не зафиксирован.","No increase was recorded on this day.")}</p>`;
+  }
+  function draw(){
+    const all=rows(), measured=all.filter(r=>r.bytes!==null);
+    const total=measured.reduce((s,r)=>s+r.bytes,0);
+    const peak=Math.max(0,...measured.map(r=>r.bytes));
+    const best=all.findIndex(r=>r.bytes===peak);
+    let index=all.findIndex(r=>r.day===selected);
+    if(index<0)index=measured.length?all.indexOf(measured[measured.length-1]):days-1;
+    box.innerHTML=`<div class="use-period" role="group" aria-label="${uiText("Период","Period")}">
+      ${[7,30].map(n=>`<button type="button" id="usePeriod${n}" data-period="${n}" aria-pressed="${days===n}">${n}${uiText(" дней"," days")}</button>`).join("")}
+    </div>
+    <div class="use-panel">
+      <div class="use-summary"><div><span>${uiText("Зафиксировано","Recorded")}</span>
+        <strong id="useTotal">${esc(total?volume(total):uiText("Нет замеров","No readings"))}</strong></div>
+        ${peak?`<button type="button" id="usePeak"><span>${uiText("Пик","Peak")} · ${date(all[best].day)}</span>
+          <b>${esc(volume(peak))} ${svg("i-chev",13)}</b></button>`:""}</div>
+      ${peak?`<div id="useBars" role="slider" aria-orientation="horizontal" tabindex="0" aria-label="${uiText("Расход по дням","Daily usage")}"
+         aria-valuemin="1" aria-valuemax="${days}" data-days="${days}">
+        ${all.map(r=>`<div aria-hidden="true" class="${r.bytes===null?"gap":""}"><i style="--bar:${100*(r.bytes||0)/peak}%"></i></div>`).join("")}</div>
+        <div class="use-axis"><span>${date(all[0].day)}</span><span>${date(all[days-1].day)}</span></div>`:
+        `<p class="use-hint" role="status">${uiText("История появится, когда сервер зафиксирует прирост трафика.","History appears once the server records an increase in usage.")}</p>`}
+    </div>
+    ${peak?`<div class="use-focus">
+      <button id="usePrev" type="button" aria-label="${uiText("Предыдущий день","Previous day")}">${svg("i-chev",18)}</button>
+      <div role="status"><span id="useDay"></span><b id="useAmount"></b></div>
+      <button id="useNext" type="button" aria-label="${uiText("Следующий день","Next day")}">${svg("i-chev",18)}</button></div>
+      <div id="useLocations"></div>`:""}
+    <p class="use-hint">${uiText(
+      "Все устройства и пакеты. По дням показан прирост между замерами. Пробелы означают, что расход не зафиксирован. Дни считаются по времени сервера",
+      "Includes all devices and packs. Bars show increases between readings. Gaps mean no increase was recorded. Days follow server time")} (${esc(data.timezone)}).</p>
+    <button type="button" id="useReload">${esc(t("refresh"))}</button>`;
+    for(const btn of box.querySelectorAll("[data-period]"))btn.onclick=()=>{
+      if(reading)return;
+      const value=Number(btn.dataset.period);
+      if(value===days)return;
+      days=value; draw(); $("usePeriod"+days).focus({preventScroll:true}); tap("select");
+    };
+    $("useReload").onclick=read;
+    if (!peak)return;
+    select(index);
+    const move=i=>{index=Math.max(0,Math.min(days-1,i));select(index);};
+    $("usePeak").onclick=()=>{move(best);$("useBars").focus({preventScroll:true});};
+    $("useNext").onclick=()=>move(index+1);
+    $("usePrev").onclick=()=>move(index-1);
+    const bars=$("useBars");
+    bars.onkeydown=e=>{
+      const keys={Home:0,End:days-1,ArrowLeft:index-1,ArrowRight:index+1,ArrowDown:index-1,ArrowUp:index+1};
+      if(Object.hasOwn(keys,e.key)){e.preventDefault();move(keys[e.key]);}
+    };
+    const pick=e=>{
+      const bounds=bars.getBoundingClientRect();
+      move(Math.floor(days*(e.clientX-bounds.left)/bounds.width));
+    };
+    bars.onpointerdown=e=>{
+      if(e.button!==0 || !e.isPrimary)return;
+      bars.setPointerCapture(e.pointerId);pick(e);
+    };
+    bars.onpointermove=e=>{if(bars.hasPointerCapture(e.pointerId))pick(e);};
+  }
+  async function read(){
+    if (!current() || reading)return;
+    reading=true;
+    const refreshing=!!data;
+    if(refreshing){
+      $("useReload").disabled=true;
+      $("useReload").textContent=uiText("Обновляем…","Refreshing…");
+    }else box.innerHTML=`<p class="use-hint" role="status">${uiText("Загружаем замеры…","Loading readings…")}</p>`;
+    try{
+      const d=await API.call("/api/app/usage");
+      if(!current())return;
+      const valid=n=>Number.isSafeInteger(n) && n>0;
+      if(d.tg_id!==owner || !Array.isArray(d.series) || d.series.length!==30 ||
+        !d.series.every(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.day) && Array.isArray(r.locations) &&
+          (r.bytes===null?r.locations.length===0:valid(r.bytes) && r.locations.every(loc=>valid(loc.bytes)) &&
+          r.locations.reduce((n,l)=>n+l.bytes,0)===r.bytes)))throw Error();
+      data=d; draw();
+    }catch(e){
+      if(!current())return;
+      if(data)draw();
+      else box.innerHTML=`<button id="useReload" type="button">${esc(t("retry"))}</button>`;
+      $("useReload").insertAdjacentHTML("beforebegin",`<p class="usage-warn" role="status">${data?
+        uiText("Не удалось обновить. Показаны предыдущие замеры.","Refresh failed. Showing previous readings."):
+        uiText("Не удалось загрузить замеры.","Could not load readings.")}</p>`);
+      $("useReload").onclick=read;
+    }finally{reading=false;}
+  }
+  onSheetClose=()=>box.remove();
+  read();
+}
 function flowUsage(){
   if(!ME || !ME.has_subscription || ME.blocked)return;
   openSheet(`<h3>${esc(t("traffic"))}</h3><div id="usageContent"></div>`);
@@ -7695,6 +7864,7 @@ function usagePlanReport(data,budget,pack){
       onclick="$('usageExtra').focus({preventScroll:true});$('usageExtra').scrollIntoView({block:'center'})">
       ${svg("i-bolt",17)}<span>${esc(t("bypassT"))}<small>${esc(usageExtraStatus(pack))}</small></span>${svg("i-chev",15)}
     </button>`:""}
+    ${usageHistoryButton()}
     ${dailyPlanner(budget,!!pack)}
     <div class="flow-report">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
 }

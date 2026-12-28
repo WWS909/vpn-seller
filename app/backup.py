@@ -34,7 +34,7 @@ from contextlib import closing
 from pathlib import Path
 
 import httpx
-from sqlalchemy import create_engine, delete, insert, select, text
+from sqlalchemy import create_engine, delete, insert, inspect, select, text
 from sqlalchemy.orm import Session
 
 from . import core
@@ -56,11 +56,20 @@ def _tables():
     return Base.metadata.sorted_tables
 
 
-def dump(db: Session) -> dict:
+def dump(db: Session, *, installed_schema: bool = False) -> dict:
+    """Back up existing columns before an upgrade, including pre-1.5 installations."""
     out = {}
+    inspector = inspect(db.connection()) if installed_schema else None
+    present = set(inspector.get_table_names()) if inspector else set()
     for table in _tables():
-        rows = db.execute(select(table)).mappings().all()
-        out[table.name] = [dict(r) for r in rows]
+        statement = select(table)
+        if inspector:
+            if table.name not in present:
+                continue
+            names = {col["name"] for col in inspector.get_columns(table.name)}
+            # Use typed columns so that SQLite booleans can also be restored on PostgreSQL.
+            statement = select(*(col for col in table.columns if col.name in names))
+        out[table.name] = [dict(r) for r in db.execute(statement).mappings()]
     return out
 
 
@@ -83,7 +92,7 @@ def _sqlite_copy(src: Path, dest: Path) -> None:
             raise ValueError("SQLite snapshot quick_check failed")
 
 
-def _read_snapshot(db: Session, directory: Path) -> tuple[dict, Path | None]:
+def _read_snapshot(db: Session, directory: Path, *, installed_schema: bool = False) -> tuple[dict, Path | None]:
     """Read all tables from one committed snapshot, not from changing live rows.
 
     SQLite's portable JSON and raw DB file always describe the same snapshot.
@@ -96,7 +105,7 @@ def _read_snapshot(db: Session, directory: Path) -> tuple[dict, Path | None]:
         engine = create_engine(f"sqlite:///{snapshot}")
         try:
             with Session(engine) as reader:
-                return dump(reader), snapshot
+                return dump(reader, installed_schema=installed_schema), snapshot
         finally:
             engine.dispose()
     bind = db.get_bind()
@@ -104,24 +113,25 @@ def _read_snapshot(db: Session, directory: Path) -> tuple[dict, Path | None]:
         engine = getattr(bind, "engine", bind)
         with engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
             with Session(conn) as reader:
-                return dump(reader), None
+                return dump(reader, installed_schema=installed_schema), None
     # An in-memory test database has no file to snapshot.
-    return dump(db), None
+    return dump(db, installed_schema=installed_schema), None
 
 
-def make(db: Session) -> Path:
-    """Publish a complete, validated archive atomically; retain older good copies on failure."""
+def _publish(db: Session, *, before_upgrade: bool = False) -> tuple[Path, int]:
+    """Write an archive without writing to the source database."""
     from .main import VERSION
     from .models import now
     import uuid
     folder = backup_dir()
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    path = folder / f"backup-{stamp}-{uuid.uuid4().hex[:8]}.zip"
+    suffix = "-before-upgrade" if before_upgrade else ""
+    path = folder / f"backup-{stamp}-{uuid.uuid4().hex[:8]}{suffix}.zip"
     # The private directory also avoids same-second collisions between scheduled,
     # manual and pre-update backups. Partial archives never appear in listing().
     with tempfile.TemporaryDirectory(prefix=".backup-", dir=folder) as temp:
         working = Path(temp)
-        tables, sqlite_snapshot = _read_snapshot(db, working)
+        tables, sqlite_snapshot = _read_snapshot(db, working, installed_schema=before_upgrade)
         created = now()
         users = tables.get("users", [])
         settings = {row["key"]: row["value"] for row in tables.get("settings", [])}
@@ -130,6 +140,8 @@ def make(db: Session) -> Path:
                 "users": len(users), "active": sum((row.get("expires_at") or 0) > created for row in users),
                 "database": "sqlite" if env.database_url.startswith("sqlite") else "postgresql",
                 "format": 3, "tables": {name: len(rows) for name, rows in tables.items()}}
+        if before_upgrade:
+            meta["purpose"] = "before_upgrade"
         pending = working / "archive.zip"
         with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("db.json", json.dumps({"tables": tables}, ensure_ascii=False, default=str))
@@ -142,6 +154,8 @@ def make(db: Session) -> Path:
                         z.write(f, f"brand/{f.name}")
             meta["members"] = sorted(z.namelist())
             z.writestr("meta.json", json.dumps(meta, ensure_ascii=False, indent=1))
+        # Avoid keeping two full copies of the database during verification.
+        del users, tables, settings
         # Check all archived members' CRCs before the filename becomes visible.
         with zipfile.ZipFile(pending) as z:
             _archive_data(z)
@@ -149,6 +163,24 @@ def make(db: Session) -> Path:
         with pending.open("rb") as f:
             os.fsync(f.fileno())
         os.replace(pending, path)
+    return path, created
+
+
+def before_upgrade(engine) -> Path | None:
+    """Protect the first upgrade even when the *old* installer skipped its backup."""
+    from . import migrate
+    if not migrate.changes_pending(engine):
+        return None
+    with Session(engine) as reader:
+        path, _ = _publish(reader, before_upgrade=True)
+    core.log.info("Verified pre-upgrade database backup: %s", path.name)
+    return path
+
+
+def make(db: Session) -> Path:
+    """Publish a complete, validated archive atomically; retain older good copies on failure."""
+    path, created = _publish(db)
+    folder = path.parent
     for old in sorted(folder.glob("backup-*.zip"))[:-KEEP]:
         old.unlink(missing_ok=True)
     core.put(db, "backup_last", str(created))

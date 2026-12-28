@@ -67,12 +67,18 @@ def seed(db: Session) -> None:
 async def lifespan(app: FastAPI):
     dbmod.init_engine()
     dbmod.wait_ready()                 # PostgreSQL may start a few seconds after the shop
+    from . import backup, migrate
+    # The installer fetching this build may predate the backup guard. Abort the
+    # startup before schema writes if the old shop cannot be backed up and verified.
+    upgrade_archive = backup.before_upgrade(dbmod.engine)
     dbmod.create_all()
-    from . import migrate
     migrate.run(dbmod.engine)          # columns added by newer versions
     db = dbmod.SessionLocal()
     try:
         seed(db)
+        if upgrade_archive:
+            core.put(db, "backup_last", str(int(upgrade_archive.stat().st_mtime)))
+            core.audit(db, "Pre-upgrade backup verified", "system", upgrade_archive.name)
         from . import paycfg
         paycfg.apply(db)               # payment keys entered in the panel, over .env
         from . import billing

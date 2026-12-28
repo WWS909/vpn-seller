@@ -1,7 +1,10 @@
 # Release notes
 
-## 1.5.0 — 2026-12-25
+## 1.5.0 — 2026-12-29
 
+- Daily usage shows the last 7 or 30 calendar days. Select a bar to see locations, jump to peak usage and return to your allowance calculator. Gaps mean no increase was recorded. These measurements combine all packs and follow server time.
+- Before making schema changes on an existing shop, the new app creates and verifies a local archive, even on the first upgrade from 1.4.0. Download a separate verified copy before starting with an older installer.
+- Owners can create, verify and download a local backup from Updates without sending it to Telegram. The installer reports each step from backup to health check. Updates, restores and PostgreSQL moves share a lock. Automatic updates pause after a failed version check.
 - The Mini App bell opens reminders for expiry, data usage and outstanding invoices, plus the latest support reply, purchases, rewards and withdrawal decisions. Open a related screen or filter to unread events. Read status is stored separately per account on this device.
 - Data usage now separates the main and extra allowances, remaining data and overages. Incomplete counters prompt a refresh and hide the purchase action.
 - Customer profiles have section navigation, lifetime totals per currency and delivery counts. Note and message drafts stay in the current tab. Conflicting note edits show both versions to the second operator.
@@ -22,7 +25,6 @@
 - FURAI Island: 21 handcrafted vector icons in regular icon mode, additional country illustrations and a device drawing. Palette, branding, navigation and existing settings are preserved. Faster tab and sheet transitions, unchanged dashboard blocks retain their DOM, and scenery pauses behind sheets and off the active screen. The 3D island avoids redundant framebuffer resets and smoothly continues from a two-finger pinch into a one-finger drag.
 - New backups also check the file manifest and row counts for every table; incomplete exports are rejected even with valid ZIP CRCs. Older formats remain readable.
 - My reviews now shows your submitted text and separate photo publication status; the public list selects only the fields it displays, not the entire customer record.
-- Before the first upgrade from 1.4.0, verify a fresh readable off-server backup and auto-update settings: the installed legacy updater does not yet contain the new checks.
 
 - FURAI Island: subtle island animation respecting motion settings; original theme, colours and appearance retained.
 - Compatible mobile Telegram clients can open fullscreen with safe areas and an exit control.

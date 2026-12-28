@@ -1839,10 +1839,10 @@ def updates_check(db: Session = Depends(get_db), _=A):
 
 
 @router.post("/updates/run")
-def updates_run(db: Session = Depends(get_db), admin=A):
+def updates_run(expected: str | None = Query(None, max_length=20), db: Session = Depends(get_db), admin=A):
     from .. import updates
     try:
-        return updates.request(db, admin)
+        return updates.request(db, admin, expected)
     except ValueError as e:
         raise HTTPException(409, str(e))
 
@@ -1850,8 +1850,7 @@ def updates_run(db: Session = Depends(get_db), admin=A):
 @router.post("/updates/auto")
 def updates_auto(body: AutoUpdateBody, db: Session = Depends(get_db), admin=A):
     from .. import updates
-    core.put(db, "auto_update", "1" if body.auto else "0")
-    core.put(db, "auto_update_hour", str(body.hour))
+    core.put_many(db, {"auto_update": "1" if body.auto else "0", "auto_update_hour": str(body.hour)})
     core.audit(db, "Auto update " + ("on" if body.auto else "off"), admin, f"{body.hour}:00")
     return updates.view(db)
 
@@ -2855,6 +2854,16 @@ def make_backup(db: Session = Depends(get_db), admin=A):
     sent = backup.send(db, path)
     core.audit(db, "Backup on demand", admin, f"{path.name}, sent to {sent}")
     return {"name": path.name, "size": path.stat().st_size, "sent": sent}
+
+
+@router.post("/updates/backup")
+def local_backup(db: Session = Depends(get_db), admin=A):
+    """Create a verified local copy without contacting Telegram or changing its schedule."""
+    from .. import backup
+    path = backup.make(db)
+    stat = path.stat()
+    core.audit(db, "Local backup on demand", admin, path.name)
+    return {"name": path.name, "size": stat.st_size, "at": int(stat.st_mtime)}
 
 
 @router.post("/backups/{name}/verify")

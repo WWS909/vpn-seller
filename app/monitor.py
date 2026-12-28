@@ -153,6 +153,34 @@ def usage(db: Session, days: int, *, uid: int | None = None, sid: int = 0) -> di
             "series": [{"day":dt.date.fromordinal(start+i).isoformat(), "bytes":v} for i,v in enumerate(points)]}
 
 
+def personal_history(db: Session, uid: int | None) -> dict:
+    """Thirty calendar days of recorded deltas. No direct calls to the VPN panels.
+
+    Day boundaries match record(). A gap is not evidence of zero usage. Keep
+    history from inactive locations in the totals without naming those nodes.
+    """
+    stamp = now()
+    first = day(stamp) - 29
+    zone = dt.datetime.fromtimestamp(stamp).astimezone().strftime("%z")
+    buckets = [{} for _ in range(30)]
+    if uid is not None:
+        m = DailyUsage
+        rows = (select(m.day, m.volume, Server.enabled, Server.name, Server.country)
+                .outerjoin(Server, m.server_id == Server.id)
+                .where(m.user_id == uid, m.day.between(first, first+29), m.volume > 0))
+        for date, volume, enabled, name, country in db.execute(rows):
+            key = (name, (country or "").upper()) if enabled and name else ("", "")
+            totals = buckets[date-first]
+            totals[key] = totals.get(key, 0) + int(volume)
+    series = []
+    for offset, totals in enumerate(buckets):
+        locations = [{"name": name, "country": code, "bytes": volume}
+                     for (name, code), volume in sorted(totals.items(), key=lambda p: (-p[1], p[0]))]
+        series.append({"day": dt.date.fromordinal(first+offset).isoformat(),
+                       "bytes": sum(totals.values()) or None, "locations": locations})
+    return {"series": series, "timezone": "UTC" + zone[:3] + ":" + zone[3:]}
+
+
 def ranking(db: Session, days: int, sid: int) -> list:
     m = DailyUsage
     amount = func.sum(m.volume)

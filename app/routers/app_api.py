@@ -489,6 +489,14 @@ def my_orders(before: int = Query(0, ge=0, le=2**63 - 1),
             "next_before": rows[19][0].id if len(rows) > 20 else None}
 
 
+@router.get("/usage")
+def usage_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """The signed-in customer's measured changes, separate from current quota counters."""
+    from .. import monitor
+    uid = db.query(User.id).filter(User.tg_id == tg["id"]).scalar()
+    return {"tg_id": tg["id"], **monitor.personal_history(db, uid)}
+
+
 @router.get("/activity")
 def activity(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     """Recent personal events, without registering a customer or updating their profile."""

@@ -481,7 +481,9 @@ How an update goes (the button and `sudo vpn-seller update` do the same):
 3. rebuild and restart;
 4. verify that the actual running version is the new one. On failure, the installer attempts to restore the previous code and reports the result. It does not roll back the database automatically, to avoid losing payments or newer records. Concurrent updates are blocked.
 
-When first upgrading from an older installer to 1.5.0, make and download a fresh verified archive beforehand; if automatic updates are on, prepare it before the new release is published: stopping on backup failure only takes effect after the new installer is installed.
+**First upgrade from 1.4.0.** Save a verified copy off the server before starting. An older installer still controls the download and rebuild. On the first start, 1.5.0 checks for missing tables and columns and for PostgreSQL columns that need widening. If changes are pending, the app writes and verifies a local `*-before-upgrade.zip` in `data/backups` before changing the schema. Failure stops startup before those changes. This copy follows local retention and is not sent to Telegram.
+
+**Updates in 1.5.0.** Use **Back up locally** to create a ZIP, then **Verify** and **ZIP** to check and download it. The daily Telegram schedule stays in effect. The panel shows each step reported by the installer, including the check of the running version. A recovery attempt has its own status. Updating, restoring and moving to PostgreSQL share a server lock. If version lookup fails, automatic installation waits for a successful check.
 
 Afterwards comes "✅ The shop is updated to X" with the list of changes; the panel shows it once too. You can turn on an **automatic update at night** at the hour you choose — one try per version.
 

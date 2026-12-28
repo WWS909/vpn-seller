@@ -90,6 +90,7 @@ Customers choose a plan in Telegram, then open their preferred VPN app to connec
 
 - **Notifications.** The bell shows renewal, data and open invoice reminders. See up to 30 events from the past 30 days, including the latest support reply, purchases, referral rewards and withdrawal decisions. Unread status is specific to this account and device.
 - **Data usage.** Check remaining data and overages for the main and separate allowances. The daily calculator estimates how long the balance will last at a chosen rate. Refresh counters if data is incomplete.
+- **Daily usage.** Choose 7 or 30 days. Tap a bar to inspect the locations for that date or choose **Peak**. The chart combines recorded usage from all packs by server day. Missing readings appear as gaps.
 - **Choose a plan.** See duration, allowances, daily price, discounts and the new expiry date. If terms change during checkout, the customer must confirm the revised offer.
 - **Connect.** Choose a device for instructions, one-tap import, a link or a QR code. There is a separate TV tab. Supported apps include Happ, v2RayTun, Incy, OneXray, Karing and Hiddify. Availability depends on the platform and device ID policy.
 - **Check import.** The store records when a client fetches its settings. Use the VPN app to check the connection itself.

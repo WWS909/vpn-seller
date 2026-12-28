@@ -437,6 +437,25 @@ td.num,th.num{text-align:right}
 .alert.y{background:var(--warn-weak);border:1px solid rgba(var(--accent-rgb),.35)}
 .alert .ic{flex:none;margin-top:1px}
 a.alert{color:var(--txt);text-decoration:none}a.alert:hover{border-color:var(--accent)}
+.updnotes[open] summary{margin-bottom:12px}
+.updrun span{flex:1;min-width:0;overflow-wrap:anywhere}
+.updrun b,#updStage{display:block;margin-bottom:4px}
+#updStage{font-size:13px;color:var(--accent)}
+.updsteps{display:flex;gap:5px;margin:9px 0 11px}
+.updsteps i{height:5px;background:var(--brd);flex:1;border-radius:4px}
+.updsteps .past{background:var(--ok)}.updsteps .current{background:var(--accent)}
+.updfile,.updtools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.updfile{justify-content:space-between;font-size:14px}
+.updfile span{color:var(--muted);font-size:12px}
+.updtools{margin-top:13px}
+.updtools .btn{min-height:38px;white-space:normal}
+#updBackupResult{color:var(--ok);font-weight:600}
+#updBackupResult:empty{display:none}
+#updHour{width:100%}
+body[data-page=updates] .card h3{flex-wrap:wrap}
+body[data-page=updates] .grid>div{min-width:0}
+body[data-page=updates] .rows .r b{overflow-wrap:anywhere;word-break:normal}
+@media(prefers-reduced-motion:reduce){.updrun .ic{animation:none}}
 .updcur{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:2px 0 10px}
 .rows .r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--brd);font-size:13px}
 .rows .r span{color:var(--muted)}.rows .r b{text-align:right;word-break:break-all}
@@ -1627,15 +1646,15 @@ ru: {
   updAvail:"Вышла версия {v}", updUnknown:"ещё не проверяли", updErrShort:"Не удалось проверить", updLatestV:"Последняя на GitHub",
   updChecked:"Проверено", updRepo:"Репозиторий", updWhatsNew:"Что нового в {v}", updNoNotes:"Список изменений не найден.",
   updNow:"Обновить до {v}", updByHand:"Кнопка заработает после первого обновления на сервере — выполните там одну команду:",
-  updSafe:"Перед обновлением делается копия базы. Если новая версия не запустится, магазин сам вернётся на прежнюю и пришлёт сообщение. Клиенты и настройки не трогаются.",
+  updSafe:"Перед установкой сервер сохраняет базу и текущий код. Если новая версия не запустится, сервер попробует вернуть прежний код. База останется актуальной.",
   updAutoT:"Автообновление", updAuto:"Обновлять самому ночью", updAutoN:"В выбранный час магазин сам поставит новую версию. Одна попытка на версию: если не вышло — ждёт вас.",
   updHour:"Час (по времени сервера)", updHourN:"Сейчас на сервере {now}. 01:00 по серверу — это 04:00 по Москве, если сервер в UTC.",
   updAutoNeeds:"Нужна кнопка «Обновить» — она появится после первого обновления командой vpn-seller update.",
-  updHowT:"Как это работает", updHow:"Раз в 6 часов магазин смотрит файл VERSION в вашем репозитории на GitHub. Если там версия новее — владельцам приходит сообщение в Telegram с тем, что нового, и кнопкой «Обновить». Обновление идёт на сервере: копия базы → новый код → пересборка → проверка, что магазин отвечает. Не ответил — возвращается прежний код.",
+  updHowT:"Как это работает", updHow:"Раз в 6 часов магазин смотрит файл VERSION в вашем репозитории на GitHub. Если там версия новее — владельцам приходит сообщение в Telegram с тем, что нового, и кнопкой «Обновить». Обновление идёт на сервере: копия базы → новый код → пересборка → проверка, что магазин отвечает. Если магазин не ответит, установщик попробует вернуть прежний код.",
   updLog:"Журнал последнего обновления", updRunning:"Идёт обновление {from} → {to}", updRunningN:"Магазин перезапустится — эта страница обновится сама. Обычно 2–5 минут.",
   updQueued:"Ждём, когда сервер возьмёт задание…", updQueuedLong:"Сервер долго не берёт задание. Обновите на сервере командой vpn-seller update — после этого кнопка заработает.",
-  updRestart:"Магазин перезапускается…", updFailed:"Обновление до {to} не удалось — магазин вернулся на {back} и работает", updReason:"Причина",
-  updDone:"Обновлено до {v}", updAsk:"Обновить магазин до {v}? Сначала будет сделана копия базы; магазин перезапустится на 1–2 минуты.",
+  updRestart:"Магазин перезапускается…", updFailed:"Обновление до {to} не удалось. Сейчас работает версия {back}", updReason:"Причина",
+  updDone:"Обновлено до {v}", updAsk:"Обновить магазин до {v}? После резервного копирования магазин ненадолго перезапустится.",
   updStarted:"Обновление запущено", updDashN:"что нового и обновление", updDashFresh:"посмотреть, что нового",
   updErr_no_repo:"Адрес репозитория не задан. Выложите код на GitHub (bash scripts/publish-github.sh) или впишите UPDATE_REPO=ник/vpn-seller в .env на сервере.",
   updErr_not_found:"GitHub не нашёл {repo} или файл VERSION в нём. Если репозиторий закрытый — впишите GITHUB_TOKEN в .env на сервере.",
@@ -2171,15 +2190,15 @@ en: {
   updAvail:"Version {v} is out", updUnknown:"not checked yet", updErrShort:"Could not check", updLatestV:"Latest on GitHub",
   updChecked:"Checked", updRepo:"Repository", updWhatsNew:"What's new in {v}", updNoNotes:"No list of changes found.",
   updNow:"Update to {v}", updByHand:"The button works after the first update on the server — run one command there:",
-  updSafe:"A database backup is made first. If the new version does not start, the shop goes back to the previous one and sends a message. Customers and settings are not touched.",
+  updSafe:"The server saves the database and current code first. If startup fails, it tries to restore the previous code. The database stays up to date.",
   updAutoT:"Automatic update", updAuto:"Update by itself at night", updAutoN:"At the chosen hour the shop installs a new version itself. One try per version: if it fails, it waits for you.",
   updHour:"Hour (server time)", updHourN:"It is {now} on the server now.",
   updAutoNeeds:"Needs the Update button — it appears after the first update with vpn-seller update.",
-  updHowT:"How it works", updHow:"Every 6 hours the shop looks at the VERSION file in your GitHub repository. If it is newer, the owners get a Telegram message with what is new and an Update button. The update runs on the server: database backup → new code → rebuild → a check that the shop answers. If it does not, the previous code comes back.",
+  updHowT:"How it works", updHow:"Every 6 hours the shop looks at the VERSION file in your GitHub repository. If it is newer, the owners get a Telegram message with what is new and an Update button. The update runs on the server: database backup → new code → rebuild → a check that the shop answers. If it does not, the installer tries to restore the previous code.",
   updLog:"Log of the last update", updRunning:"Updating {from} → {to}", updRunningN:"The shop restarts — this page refreshes by itself. Usually 2–5 minutes.",
   updQueued:"Waiting for the server to take the job…", updQueuedLong:"The server is not taking the job. Update on the server with vpn-seller update — the button works after that.",
-  updRestart:"The shop is restarting…", updFailed:"The update to {to} failed — the shop went back to {back} and works", updReason:"Reason",
-  updDone:"Updated to {v}", updAsk:"Update the shop to {v}? A database backup is made first; the shop restarts for 1–2 minutes.",
+  updRestart:"The shop is restarting…", updFailed:"Update to {to} failed. The shop is running {back}", updReason:"Reason",
+  updDone:"Updated to {v}", updAsk:"Update the shop to {v}? The shop will briefly restart after the backup.",
   updStarted:"The update has started", updDashN:"what's new and update", updDashFresh:"see what's new",
   updErr_no_repo:"The repository is not set. Publish the code to GitHub (bash scripts/publish-github.sh) or put UPDATE_REPO=you/vpn-seller into .env on the server.",
   updErr_not_found:"GitHub did not find {repo} or its VERSION file. If the repository is private, put GITHUB_TOKEN into .env on the server.",
@@ -2693,6 +2712,7 @@ function fail(e){ if (e instanceof Stale) return; toast(e.message || t("error"),
 
 function showLogin(){
   ++ROUTE_SEQ;
+  stopUpdatePage();
   closeAll(); toggleNav(false);
   $("themeBox").close(); $("jumpBox").close(); $("dock").hidden = true;
   for (const id of ["content","nav","tbRight","pgTitle","pgSub","drawer","modal","whoName","toast"]) $(id).replaceChildren();
@@ -2845,6 +2865,7 @@ function toggleNav(on){
 matchMedia("(max-width:640px)").addEventListener("change",()=>toggleNav(false));
 $("nav").addEventListener("click",e=>{ if(e.target.closest("a")) toggleNav(false); });
 function route(){
+  stopUpdatePage();
   fontObserver?.disconnect();
   ROUTE_SEQ++;
   clearTimeout(userDebounce); clearTimeout(supportDebounce); clearTimeout(inboxTimer);clearTimeout(netTimer);clearTimeout(batchTimer);
@@ -8519,40 +8540,160 @@ function exportUsers(btn){ exportGo("users", btn, inTg()); }
 /* ============================ updates ============================ */
 // New versions from GitHub. The panel only asks: the update runs on the
 // server (install.sh), which writes how it goes; this page follows it.
-let UPD = null, UPD_FROM = "", UPD_POLL = 0;
+let UPD = null, UPD_FROM = "", UPD_POLL = 0, updateWriting = false, updateBackup = null;
+function stopUpdatePage(){
+  clearTimeout(UPD_POLL);
+  UPD = updateBackup = null;
+  updateWriting = false;
+  UPD_FROM = "";
+}
+const updateOpen = seq => page === "updates" && !!TOKEN && seq === ROUTE_SEQ;
 async function pUpdates(){
-  head(t("updates"), t("updSub"), `<button class="btn ghost sm" onclick="updCheck(this)">${ic("i-refresh", "xs")}${esc(t("updCheck"))}</button>`);
-  let d;
-  try { d = await api("/updates"); } catch (e){ return fail(e); }
-  UPD_FROM = d.current;
-  drawUpdates(d);
+  const seq = ROUTE_SEQ;
+  head(t("updates"), t("updSub"), `<button class="btn ghost sm" id="updCheck" onclick="updCheck()" disabled>${ic("i-refresh", "xs")}${esc(t("updCheck"))}</button>`);
+  try {
+    const d = await api("/updates");
+    if (!updateOpen(seq)) return;
+    UPD_FROM = d.current;
+    drawUpdates(d);
+  } catch (e){
+    if (!updateOpen(seq)) return;
+    $("content").innerHTML = `<div role="alert" class="alert r">${esc(uiText("Не удалось загрузить состояние сервера.","Could not load the server status."))}</div>
+      <button class="btn" onclick="route()">${esc(uiText("Повторить","Retry"))}</button>`;
+  }
 }
 const updNotes = d => (LANG === "en" && d.notes.en.length ? d.notes.en : d.notes.ru);
 function updSections(list){
-  return list.map(s => `<div class="updv"><div class="updh"><b>${esc(s.version)}</b>${s.date ? `<span>${esc(s.date)}</span>` : ""}</div>
+  const count = list.reduce((n,s)=>n+s.items.length,0);
+  const html = list.map(s => `<div class="updv"><div class="updh"><b>${esc(s.version)}</b>${s.date ? `<span>${esc(s.date)}</span>` : ""}</div>
     <ul>${s.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  if (count <= 4) return html;
+  return `<details class="foldbox updnotes"><summary>${ic("i-plus","xs")}${esc(uiText("Все изменения","All changes"))} · ${count}</summary>${html}</details>`;
 }
-function updBusy(d){
+const updNow = d => d.server_now || Date.now()/1000;
+const updBusy = d => d.running ?? (d.status?.state === "running" && updNow(d)-d.status.at<1800);
+const updLocked = d => !!(updBusy(d) || d.requested_at || d.database_busy);
+function updateControls(){
+  if (!UPD || !$("updAutoOn")) return;
+  const locked = updateWriting || updLocked(UPD);
+  $("updCheck").disabled = locked;
+  if ($("updGo")) $("updGo").disabled = locked || !!UPD.error;
+  for (const id of ["updAutoOn","updHour"]) $(id).disabled = !UPD.updater || locked;
+  for (const btn of document.querySelectorAll("#updBackup button")) btn.disabled = locked;
+}
+function updateStage(d){
   const st = d.status;
-  return !!(st && st.state === "running" && Date.now() / 1000 - st.at < 1800);
+  if (d.database_busy) return `<div class="alert y updrun" role="status">${ic("i-sync")}<span>${esc(uiText(
+    "Идёт переход на PostgreSQL. Обновление будет доступно после завершения.",
+    "Moving to PostgreSQL. Updates will be available when the move finishes."))}</span></div>`;
+  if (updBusy(d)){
+    const phases = [
+      ["backup",uiText("Копирование базы","Backing up the database")],
+      ["snapshot",uiText("Сохранение текущего кода","Saving the installed code")],
+      ["download",uiText("Загрузка файлов","Downloading files")],
+      ["build",uiText("Сборка и перезапуск","Building and restarting")],
+      ["health",uiText("Проверка ответа и версии","Checking health and version")],
+    ];
+    const i = phases.findIndex(([key])=>key===st.phase);
+    const label = st.phase === "rollback" ? uiText("Восстановление прежнего кода","Restoring the previous code")
+      : i < 0 ? "" : uiText("Этап ","Step ")+(i+1)+" / "+phases.length+" · "+phases[i][1];
+    return `<div class="alert y updrun" role="status">${ic("i-sync")}<span>
+      <b>${esc(t("updRunning", { from:st.from || d.current, to:st.to || "…" }))}</b>
+      ${label?`<strong id="updStage">${esc(label)}</strong>`:""}
+      ${i<0?"":`<div class="updsteps" aria-hidden="true">${phases.map((_,k)=>`<i class="${k===i?"current":k<i?"past":""}"></i>`).join("")}</div>`}
+      ${esc(t("updRunningN"))}</span></div>`;
+  }
+  if (d.requested_at) return `<div class="alert y updrun" role="status">${ic("i-sync")}<span><b>${esc(t("updQueued"))}</b>
+    ${updNow(d)-d.requested_at>150?`<br>${esc(t("updQueuedLong"))}`:""}</span></div>`;
+  if (st?.state === "running") return `<div class="alert r" role="status">${ic("i-alert")}<span>${esc(uiText(
+    "Сервер давно не подтверждал ход обновления. Проверьте журнал и версию перед повтором.",
+    "No recent update progress. Check the log and installed version before retrying."))}</span></div>`;
+  if (st?.state === "failed" && updNow(d)-st.at < 3*86400) return `<div class="alert r" role="status">${ic("i-alert")}
+    <span><b>${esc(t("updFailed", { to:st.to || "?", back:d.current }))}</b><br>${esc(t("updReason"))} · ${esc(st.reason || "—")}</span></div>`;
+  return "";
+}
+function drawUpdateBackup(){
+  const box = $("updBackup");
+  if (!box || !updateBackup) return;
+  const {item, delivery, note, failed} = updateBackup;
+  const delivered = item && delivery?.name === item.name;
+  const status = !delivered ? uiText("Копия на сервере","Local copy") :
+    delivery.state==="pending" ? uiText("Отправка в Telegram не подтверждена","Telegram delivery unconfirmed") :
+    `Telegram · ${Number(delivery.sent)||0} / ${Number(delivery.targets)||0}`;
+  box.innerHTML = `<h3>${ic("i-db")}${esc(uiText("Резервная копия","Database backup"))}</h3>
+    ${item?`<div class="updfile"><b>${esc(dtime(item.at))}</b><span>${(item.size/1024).toFixed(0)} KB</span></div>
+      <div class="hint">${esc(status)}${item.name.endsWith("-before-upgrade.zip")?esc(uiText(" · до миграции"," · before migration")):""}</div>`:
+      failed?"":`<div class="hint">${esc(t("bkNone"))}</div>`}
+    <div id="updBackupResult" role="status" class="hint">${esc(note||"")}</div>
+    <div class="updtools">
+    ${item?`<button id="updVerify" class="btn ghost sm" onclick="updArchive('verify')">${ic("i-check","xs")}${esc(uiText("Проверить","Verify"))}</button>
+      <button class="btn ghost sm" onclick="downloadBackup('${jsq(item.name)}',this)">${ic("i-download","xs")} ZIP</button>`:""}
+    ${failed?`<button class="btn ghost sm" onclick="loadUpdateBackup()">${ic("i-refresh","xs")}${esc(uiText("Обновить список","Reload list"))}</button>`:""}
+    <button id="updMake" class="btn ghost sm" onclick="updArchive('make')">${ic("i-plus","xs")}${esc(uiText("Создать на сервере","Back up locally"))}</button></div>
+    <div class="hint">${esc(uiText("Новую копию можно скачать здесь. Бот её не отправит.","Download the new copy here. It will stay out of Telegram."))}</div>`;
+  if (failed) $("updBackupResult").style.color = "var(--danger)";
+  updateControls();
+}
+async function loadUpdateBackup(){
+  const box = $("updBackup"), seq = ROUTE_SEQ;
+  if (!box) return;
+  box.innerHTML = `<div class="hint" role="status">${esc(uiText("Проверяем список архивов…","Loading backups…"))}</div>`;
+  let state;
+  try {
+    const data = await api("/backups");
+    state = {item:data.items[0],delivery:data.delivery};
+  } catch(e){
+    state = {failed:true,note:uiText("Не удалось получить список архивов.","Could not load the list of backups.")};
+  }
+  if (!updateOpen(seq) || box !== $("updBackup")) return;
+  updateBackup = state;
+  drawUpdateBackup();
+}
+async function updArchive(action){
+  if (updateWriting || !UPD || updLocked(UPD)) return;
+  const seq = ROUTE_SEQ, make = action === "make", item = updateBackup?.item;
+  if (!make && !item) return;
+  updateWriting = true;
+  updateControls();
+  const out = $("updBackupResult");
+  out.textContent = make ? uiText("Создаём и проверяем архив…","Creating and checking the backup…") : uiText("Проверяем архив…","Verifying…");
+  try {
+    const r = await api(make?"/updates/backup":"/backups/"+encodeURIComponent(item.name)+"/verify",{method:"POST"});
+    if (!updateOpen(seq)) return;
+    if (make){
+      if (!r.name || !r.size || !r.at) throw Error();
+      updateBackup = {item:r,note:uiText("Копия создана и проверена.","Backup created and verified.")};
+    } else {
+      if (!Number.isInteger(r.users) || !Number.isInteger(r.orders)) throw Error();
+      const title = r.format>=3?uiText("Проверка пройдена","Verified"):uiText("Базовая проверка старого формата","Basic legacy check");
+      updateBackup.note = title+" · "+uiText("клиентов ","customers ")+r.users+" · "+uiText("заказов ","orders ")+r.orders;
+      updateBackup.failed = false;
+    }
+  } catch(e){
+    if (!updateOpen(seq)) return;
+    updateBackup.failed = true;
+    updateBackup.note = make?uiText("Создание не подтверждено. Обновите список архивов.","Creation unconfirmed. Reload the list of backups."):
+      uiText("Не удалось проверить копию. Обновите список или создайте новую.","Verification failed. Reload the list or create a new backup.");
+  } finally {
+    if (updateOpen(seq)){
+      updateWriting = false; drawUpdateBackup();
+      $(make?"updMake":"updVerify")?.focus({preventScroll:true});
+    }
+  }
 }
 function drawUpdates(d){
   UPD = d;
   badges.updates = d.available ? 1 : 0; drawNav();
-  const st = d.status, busy = updBusy(d), queued = !!d.requested_at && !busy;
-  const waitLong = queued && Date.now() / 1000 - d.requested_at > 150;
-  const recent = st && Date.now() / 1000 - st.at < 3 * 86400;
+  const st = d.status, locked = updLocked(d);
   const err = d.error ? t("updErr_" + d.error, { repo:d.repo || "—" }) : "";
-  const chip = d.error && !d.latest ? `<span class="tag r">${esc(t("updErrShort"))}</span>`
+  const chip = d.error ? `<span class="tag r">${esc(t("updErrShort"))}</span>`
     : d.available ? `<span class="tag y">${esc(t("updAvail", { v:d.latest }))}</span>`
     : d.latest ? `<span class="tag g"><i class="d"></i>${esc(t("updLatest"))}</span>` : `<span class="tag m">${esc(t("updUnknown"))}</span>`;
   const fresh = LANG === "en" && d.fresh_en.length ? d.fresh_en : d.fresh;
   const hours = Array.from({ length:24 }, (_, h) => `<option value="${h}" ${d.hour === h ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
   $("content").innerHTML = `
-    ${busy ? `<div class="alert y updrun">${ic("i-sync")}<span><b>${esc(t("updRunning", { from:st.from || d.current, to:st.to || "…" }))}</b><br>${esc(t("updRunningN"))}</span></div>` : ""}
-    ${queued ? `<div class="alert y updrun">${ic("i-sync")}<span><b>${esc(t("updQueued"))}</b>${waitLong ? `<br>${esc(t("updQueuedLong"))}` : ""}</span></div>` : ""}
-    ${!busy && recent && st.state === "failed" ? `<div class="alert r">${ic("i-alert")}<span><b>${esc(t("updFailed", { to:st.to || "?", back:st.from || d.current }))}</b><br>${esc(t("updReason"))}: ${esc(st.reason || "—")}</span></div>` : ""}
-    ${!busy && fresh.length ? `<div class="card updok"><h3>${ic("i-check2", "")} ${esc(t("updDone", { v:d.current }))}</h3>${updSections(fresh)}</div>` : ""}
+    ${updateStage(d)}
+    ${!locked && fresh.length ? `<div class="card updok"><h3>${ic("i-check2", "")} ${esc(t("updDone", { v:d.current }))}</h3>${updSections(fresh)}</div>` : ""}
     <div class="grid g2" style="align-items:start"><div>
       <div class="card"><h3>${esc(t("updVersion"))}${chip}</h3>
         <div class="updcur mono">${esc(d.current)}</div>
@@ -8563,18 +8704,19 @@ function drawUpdates(d){
         </div>
         ${err ? `<div class="alert ${d.error === "rate" || d.error === "net" ? "y" : "r"}" style="margin:12px 0 0">${ic("i-alert")}<span>${esc(err)}</span></div>` : ""}
       </div>
+      <div class="card" id="updBackup"></div>
       ${d.available ? `<div class="card"><h3>${esc(t("updWhatsNew", { v:d.latest }))}</h3>
         ${updNotes(d).length ? updSections(updNotes(d)) : `<div class="hint">${esc(t("updNoNotes"))}</div>`}
         <div style="margin-top:14px">${d.updater
-          ? `<button class="btn" id="updGo" onclick="updRun(this)" ${busy || queued ? "disabled" : ""}>${ic("i-upload", "xs")}${esc(t("updNow", { v:d.latest }))}</button>`
+          ? `<button class="btn" id="updGo" onclick="updRun()" ${locked || d.error ? "disabled" : ""}>${ic("i-upload", "xs")}${esc(t("updNow", { v:d.latest }))}</button>`
           : `<div class="hint">${esc(t("updByHand"))}</div><div class="keybox" style="margin-top:6px"><span class="mono">vpn-seller update</span><button class="copy" onclick="copy('vpn-seller update')">${ic("i-copy", "xs")}</button></div>`}</div>
         <div class="hint" style="margin-top:10px">${esc(t("updSafe"))}</div>
       </div>` : ""}
     </div><div>
       <div class="card"><h3>${esc(t("updAutoT"))}</h3>
         <div class="rowtg"><div><div class="rt">${esc(t("updAuto"))}</div><div class="rs">${esc(t("updAutoN"))}</div></div>
-          <button type="button" class="tg ${d.auto ? "on" : ""}" id="updAutoOn" onclick="this.classList.toggle('on');updAuto()" ${d.updater ? "" : "disabled"}></button></div>
-        <div class="field" style="margin-top:12px"><label>${esc(t("updHour"))}</label>
+          <button type="button" class="tg ${d.auto ? "on" : ""}" id="updAutoOn" aria-label="${esc(t("updAuto"))}" aria-pressed="${d.auto}" onclick="updAuto(true)" ${d.updater ? "" : "disabled"}></button></div>
+        <div class="field" style="margin-top:12px"><label for="updHour">${esc(t("updHour"))}</label>
           <select id="updHour" onchange="updAuto()" ${d.updater ? "" : "disabled"}>${hours}</select>
           <div class="hint">${esc(t("updHourN", { now:d.server_time }))}</div></div>
         ${d.updater ? "" : `<div class="hint">${esc(t("updAutoNeeds"))}</div>`}
@@ -8583,37 +8725,86 @@ function drawUpdates(d){
       ${st && st.log ? `<details class="foldbox" style="margin-top:14px"><summary>${esc(t("updLog"))} · ${esc(dtime(st.at))}</summary><pre class="updlog mono">${esc(st.log)}</pre></details>` : ""}
     </div></div>`;
   clearTimeout(UPD_POLL);
-  if (busy || queued) UPD_POLL = setTimeout(updPoll, 3000);
+  updateControls();
+  if (updateBackup) drawUpdateBackup();
+  else if (!locked) loadUpdateBackup();
+  else $("updBackup").hidden = true;
+  if (locked) scheduleUpdatePoll();
 }
-async function updPoll(){
-  if (page !== "updates") return;
+function scheduleUpdatePoll(){
+  const seq = ROUTE_SEQ;
+  clearTimeout(UPD_POLL);
+  UPD_POLL = setTimeout(()=>updPoll(seq),3000);
+}
+async function updPoll(seq = ROUTE_SEQ){
+  if (!updateOpen(seq) || updateWriting) return;
+  clearTimeout(UPD_POLL);
   let d;
   try { d = await api("/updates"); }
-  catch (e){                                   // the shop is restarting: keep asking
+  catch (e){
+    if (!updateOpen(seq)) return;
     const box = document.querySelector(".updrun span");
-    if (box) box.innerHTML = `<b>${esc(t("updRestart"))}</b><br>${esc(t("updRunningN"))}`;
-    UPD_POLL = setTimeout(updPoll, 3000);
+    if (box) box.textContent = uiText("Нет ответа от сервера. Проверяем снова…","Server unreachable. Checking again…");
+    scheduleUpdatePoll();
     return;
   }
-  if (UPD_FROM && d.current !== UPD_FROM){ toast(t("updDone", { v:d.current })); setTimeout(() => location.reload(), 1200); return; }
+  if (!updateOpen(seq)) return;
+  if (UPD_FROM && d.current !== UPD_FROM && !updLocked(d) && d.status?.state === "ok" && d.status.to === d.current){
+    toast(t("updDone", { v:d.current }));
+    UPD_POLL = setTimeout(()=>{ if(updateOpen(seq)) location.reload(); },1200);
+    return;
+  }
+  if (!updLocked(d)) updateBackup = null;
   drawUpdates(d);
 }
-async function updCheck(btn){
-  btn.disabled = true;
-  try { const d = await api("/updates/check", { method:"POST" }); drawUpdates(d);
-    toast(d.error ? t("updErrShort") : d.available ? t("updAvail", { v:d.latest }) : t("updLatest"), !!d.error); }
-  catch (e){ fail(e); } finally { btn.disabled = false; }
+async function updCheck(){
+  await updateAction("check");
 }
-async function updRun(btn){
-  if (!(await ask(t("updAsk", { v:UPD.latest })))) return;
-  btn.disabled = true;
-  try { drawUpdates(await api("/updates/run", { method:"POST" })); toast(t("updStarted")); }
-  catch (e){ fail(e); btn.disabled = false; }
+async function updRun(){
+  const seq = ROUTE_SEQ, version = UPD?.latest;
+  if (!version || updateWriting || updLocked(UPD) || UPD.error) return;
+  if (await ask(t("updAsk", {v:version})) && updateOpen(seq) && version === UPD?.latest)
+    await updateAction("run?expected="+encodeURIComponent(version));
 }
-async function updAuto(){
-  try { const d = await api("/updates/auto", { method:"POST", body:{ auto:$("updAutoOn").classList.contains("on"), hour:Number($("updHour").value) } });
-    UPD = d; toast(t("saved")); }
-  catch (e){ fail(e); }
+function updAuto(toggle=false){
+  return updateAction("auto",{auto:toggle?!UPD.auto:UPD.auto,hour:Number($("updHour").value)});
+}
+async function updateAction(action,body=null){
+  const seq = ROUTE_SEQ;
+  if (!UPD || !updateOpen(seq) || updateWriting || updLocked(UPD)) return;
+  updateWriting = true; updateControls();
+  try {
+    const d = await api("/updates/"+action,{method:"POST",body});
+    if (!updateOpen(seq)) return;
+    if (!d.current || typeof d.auto!=="boolean") throw Error(t("error"));
+    if (action==="auto" && !updLocked(d)){
+      UPD = d;
+      $("updAutoOn").classList.toggle("on",d.auto);
+      $("updAutoOn").setAttribute("aria-pressed",String(d.auto));
+      $("updHour").value = d.hour;
+      toast(t("saved"));
+      return;
+    }
+    if (action==="check") updateBackup = null;
+    drawUpdates(d);
+    if (action==="check") toast(d.error?t("updErrShort"):d.available?t("updAvail",{v:d.latest}):t("updLatest"),!!d.error);
+    else if (action!=="auto") toast(t("updStarted"));
+  } catch(e){
+    if (!updateOpen(seq)) return;
+    if (action==="auto") $("updHour").value = UPD.hour;
+    if (e.message==="check_version") toast(uiText("Версия изменилась. Проверьте обновления снова.","Version changed. Check for updates again."),true);
+    else if (e.message==="running") toast(uiText("Сервер занят. Проверяю состояние…","Server busy. Checking status…"),true);
+    else fail(e);
+    if (action.startsWith("run") || action==="auto"){
+      // A lost acknowledgement is not evidence that the write failed. Read once, never repeat it.
+      try {
+        const latest = await api("/updates");
+        if (updateOpen(seq) && latest.current) drawUpdates(latest);
+      } catch (_) {}
+    }
+  } finally {
+    if (updateOpen(seq)){ updateWriting = false; updateControls(); }
+  }
 }
 // The overview: one line when a new version is out (the owner only).
 async function dashUpdate(){

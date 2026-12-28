@@ -1153,13 +1153,13 @@ json_str_esc() {  # stdin → the inside of a JSON string
 
 # The state of an update for the panel and the owners' message:
 # running | ok | failed, the versions, why it failed and the last lines of the log.
-upd_status() {  # upd_status state [reason]
+upd_status() {  # upd_status state [reason] [phase]
   local f="$DIR/data/update.status" reason log
   mkdir -p "$DIR/data" 2>/dev/null || return 0
   reason=$(printf '%s' "${2:-}" | json_str_esc)
-  log=$(tail -n 40 "$LOG" 2>/dev/null | json_str_esc || true)
-  printf '{"state":"%s","from":"%s","to":"%s","at":%s,"reason":"%s","log":"%s"}\n' \
-    "$1" "${FROM_VER:-}" "${TO_VER:-}" "$(date +%s)" "$reason" "$log" > "$f.tmp" 2>/dev/null \
+  log=$(tail -n 40 "$LOG" 2>/dev/null | LC_ALL=C awk 'length($0)<=600' | json_str_esc || true)
+  printf '{"state":"%s","from":"%s","to":"%s","at":%s,"reason":"%s","phase":"%s","log":"%s"}\n' \
+    "$1" "${FROM_VER:-}" "${TO_VER:-}" "$(date +%s)" "$reason" "${3:-}" "$log" > "$f.tmp" 2>/dev/null \
     && chmod 644 "$f.tmp" && mv -f "$f.tmp" "$f" || true
 }
 
@@ -1204,7 +1204,7 @@ fetch_tarball() {  # fetch_tarball owner/name
   branch=$(get_env UPDATE_BRANCH); branch=${branch:-$BRANCH}
   tok=$(get_env GITHUB_TOKEN)
   if [ -n "$tok" ]; then hdr=(-H "Authorization: Bearer $tok"); fi
-  tmp=$(mktemp -d)
+  tmp=$(mktemp -d) || return 1
   if ! curl -fsSL --max-time 300 -H "Accept: application/vnd.github+json" -H "User-Agent: vpn-seller" \
        ${hdr[@]+"${hdr[@]}"} "$GITHUB_API/repos/$slug/tarball/$branch" -o "$tmp/code.tgz"; then
     rm -rf "$tmp"
@@ -1212,17 +1212,24 @@ fetch_tarball() {  # fetch_tarball owner/name
                   "GitHub did not give the code of $slug ($branch). A private repository? Put GITHUB_TOKEN into .env")"
     return 1
   fi
-  mkdir "$tmp/x"
-  if ! tar -xzf "$tmp/code.tgz" -C "$tmp/x" --strip-components=1 \
-     || [ ! -f "$tmp/x/docker-compose.yml" ] || [ ! -d "$tmp/x/app" ] || [ ! -f "$tmp/x/install.sh" ]; then
+  if ! mkdir "$tmp/x" || ! tar -xzf "$tmp/code.tgz" -C "$tmp/x" --strip-components=1 \
+     || [ ! -f "$tmp/x/docker-compose.yml" ] || [ ! -s "$tmp/x/app/main.py" ] || [ ! -f "$tmp/x/install.sh" ] \
+     || ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' "$tmp/x/VERSION"; then
     rm -rf "$tmp"
     upd_fail "$(t "архив с GitHub не похож на VPN Seller" "the archive from GitHub does not look like VPN Seller")"
     return 1
   fi
   rm -rf "$tmp/x/data" "$tmp/x/.env" "$tmp/x/docker-compose.override.yml"
   # new files, not rewritten ones: a script that is running keeps its own copy
-  cp -a --remove-destination "$tmp/x/." "$DIR/"
-  chmod +x "$DIR/install.sh" 2>/dev/null || true
+  if ! cp -a --remove-destination "$tmp/x/." "$DIR/" || ! chmod +x "$DIR/install.sh"; then
+    rm -rf "$tmp"
+    if restore_code; then
+      upd_fail "$(t "не удалось записать обновление, прежние файлы восстановлены" "could not write the update, previous files restored")"
+    else
+      upd_fail "$(t "ошибка записи и восстановления файлов, проверьте data/update-prev.tgz" "write and restore failed, check data/update-prev.tgz")"
+    fi
+    return 1
+  fi
   rm -rf "$tmp"
 }
 
@@ -1288,6 +1295,7 @@ remove_updater() {
 
 # The new version did not start: the previous code goes back and is started again.
 rollback() {  # rollback "why"
+  upd_status running "$1" rollback
   warn "$1"
   info "$(t "возвращаю версию" "going back to") ${FROM_VER:-?}"
   if ! restore_code; then
@@ -1325,11 +1333,20 @@ cmd_update() {
   mkdir -p "$DIR/data"
   exec {update_lock}>>"$DIR/data/update.lock"
   command -v flock >/dev/null || die "$(t "для безопасного обновления нужен flock (util-linux)" "safe updates require flock (util-linux)")"
-  flock -n "$update_lock" || die "$(t "другое обновление уже выполняется" "another update is already running")"
+  # The panel holds the same lock for the instant it publishes the request.
+  local wait_lock=0
+  [ "${FROM_PANEL:-0}" = 1 ] && wait_lock=2
+  flock -w "$wait_lock" "$update_lock" || die "$(t "другое обновление уже выполняется" "another update is already running")"
+  if [ "$FROM_PANEL" = 1 ] && [ ! -f "$DIR/data/update.request" ]; then
+    flock -u "$update_lock"; exec {update_lock}>&-
+    return 0
+  fi
   # The panel's database page asks through the same unit as the Update button.
-  if [ "$FROM_PANEL" = 1 ] && grep -qs '"action": *"postgres"' "$DIR/data/update.request"; then
+  if grep -qs '"action": *"postgres"' "$DIR/data/update.request"; then
+    [ "$FROM_PANEL" = 1 ] || die "$(t "в очереди переход на PostgreSQL" "a move to PostgreSQL is queued")"
+    db_status running
     rm -f "$DIR/data/update.request"
-    cmd_db_postgres
+    cmd_db_postgres locked
     flock -u "$update_lock"; exec {update_lock}>&-
     return
   fi
@@ -1339,8 +1356,8 @@ cmd_update() {
   FROM_VER=$(code_version) TO_VER="" UPD_REASON=""
   UPD_REASON_FILE=$(mktemp)
   TO_VER=$(sed -n 's/.*"to": *"\([0-9.]*\)".*/\1/p' "$DIR/data/update.request" 2>/dev/null | head -1 || true)
+  upd_status running "" backup
   rm -f "$DIR/data/update.request"
-  upd_status running
   # Fail closed: before fetching or restarting anything, require both a
   # completed database backup and a readable rollback-code archive.
   if ! spin "$(t "Резервная копия базы" "Database backup")" update_database_backup; then
@@ -1348,11 +1365,13 @@ cmd_update() {
     rm -f "$UPD_REASON_FILE"
     upd_status failed "$UPD_REASON"; die "$UPD_REASON"
   fi
+  upd_status running "" snapshot
   if ! snapshot_code; then
     UPD_REASON=$(t "копия прежнего кода не создана — обновление остановлено, магазин не менялся" "previous code backup failed — update stopped, the shop was not changed")
     rm -f "$UPD_REASON_FILE"
     upd_status failed "$UPD_REASON"; die "$UPD_REASON"
   fi
+  upd_status running "" download
   local rc=0
   if [ -d "$DIR/.git" ]; then
     spin "$(t "Скачиваю новую версию (git)" "Downloading the new version (git)")" fetch_code || rc=$?
@@ -1367,11 +1386,11 @@ cmd_update() {
                 "where to take new versions from is not set (UPDATE_REPO in .env) — rebuilding only")" ;;
     *) UPD_REASON=$(cat "$UPD_REASON_FILE" 2>/dev/null || true); rm -f "$UPD_REASON_FILE"
        [ -n "$UPD_REASON" ] || UPD_REASON=$(t "не удалось скачать новую версию" "could not download the new version")
-       rm -f "${PREV_TGZ:-}"
        upd_status failed "$UPD_REASON"; die "$UPD_REASON" ;;
   esac
   rm -f "$UPD_REASON_FILE"
   TO_VER=$(code_version)
+  upd_status running "" build
   if [ -n "$FROM_VER" ] && [ "$TO_VER" = "$FROM_VER" ]; then info "$(t "версия" "version") $TO_VER"
   else info "$(t "версия" "version") ${FROM_VER:-?} → ${TO_VER:-?}"; fi
   # Older installs: no INSTALL_MODE/COMPOSE_PROFILES in .env yet.
@@ -1379,6 +1398,7 @@ cmd_update() {
   grep -q '^COMPOSE_PROFILES=' "$DIR/.env" || { [ "$MODE" = caddy ] && set_profiles caddy || set_profiles ""; }
   spin "$(t "Пересобираю и перезапускаю" "Rebuilding and restarting")" compose up -d --build --remove-orphans \
     || rollback "$(t "новая версия не собралась" "the new version did not build")"
+  upd_status running "" health
   spin "$(t "Жду ответа новой версии" "Waiting for the new version")" wait_app "$TO_VER" \
     || rollback "$(t "новая версия не отвечает или версия не совпадает" "the new version does not answer or reports the wrong version")"
   docker image prune -f >> "$LOG" 2>&1 || true
@@ -1438,10 +1458,21 @@ db_copy() {  # db_copy URL OUTFILE — one-off container, the shop stopped
 
 cmd_db_postgres() {
   need_root; installed || die "$(t "не установлено в" "not installed in") $DIR"
+  if [ "${1:-}" != locked ]; then
+    local move_lock
+    mkdir -p "$DIR/data"
+    exec {move_lock}>>"$DIR/data/update.lock"
+    flock -n "$move_lock" || die "$(t "обновление или восстановление уже выполняется" "an update or restore is already running")"
+    [ ! -e "$DIR/data/update.request" ] || die "$(t "в очереди уже есть команда" "a job is already queued")"
+  fi
   load_env
   step "·" "$(t "Переход на PostgreSQL" "Moving to PostgreSQL")"
   [ "$FROM_PANEL" = 1 ] && info "$(t "запущено из админ-панели" "started from the admin panel")"
-  if [ "$(db_kind)" = postgres ]; then ok "$(t "магазин уже работает на PostgreSQL" "the shop already runs on PostgreSQL")"; return 0; fi
+  if [ "$(db_kind)" = postgres ]; then
+    [ "$FROM_PANEL" = 1 ] && db_status ok
+    ok "$(t "магазин уже работает на PostgreSQL" "the shop already runs on PostgreSQL")"
+    return 0
+  fi
   local mem; mem=$(mem_mb)
   if [ "$FROM_PANEL" != 1 ]; then
     say "  $(t "Что будет:" "What happens:")"
@@ -1531,6 +1562,7 @@ cmd_restore() {
   exec {restore_lock}>>"$DIR/data/update.lock"
   command -v flock >/dev/null || die "$(t "для безопасного восстановления нужен flock (util-linux)" "safe restores require flock (util-linux)")"
   flock -n "$restore_lock" || die "$(t "обновление или восстановление уже выполняется" "an update or restore is already running")"
+  [ ! -e "$DIR/data/update.request" ] || die "$(t "в очереди уже есть команда" "a job is already queued")"
   staged=$(mktemp "$DIR/data/.restore.XXXXXX") || die "$(t "не удалось подготовить архив" "could not stage the archive")"
   if ! cp "$file" "$staged"; then rm -f "$staged"; die "$(t "не удалось скопировать архив" "could not copy the archive")"; fi
   container_file="/app/data/$(basename "$staged")"

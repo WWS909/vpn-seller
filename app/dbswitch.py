@@ -18,7 +18,6 @@ starts again on SQLite.
 from __future__ import annotations
 
 import json
-import os
 import shutil
 
 from sqlalchemy import text
@@ -126,9 +125,7 @@ def request(db: Session, who: str) -> dict:
     if running() or updates.running() or updates.requested_at():
         raise ValueError("running")
     payload = {"action": ACTION, "at": now(), "by": str(who)[:64]}
-    tmp = env.data_dir / (updates.REQUEST + ".tmp")
-    tmp.write_text(json.dumps(payload), encoding="utf-8")
-    os.replace(tmp, env.data_dir / updates.REQUEST)
+    updates.publish_request(payload)
     core.audit(db, "Move to PostgreSQL requested", who, f"customers {db.query(User).count()}", level="warn")
     return view(db)
 
