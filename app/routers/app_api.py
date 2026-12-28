@@ -8,7 +8,7 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func
+from sqlalchemy import BigInteger, case, func, literal
 from sqlalchemy.orm import Session
 
 from .. import access, android_release, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
@@ -206,14 +206,7 @@ def profile_out(db: Session, user: User, tg: dict | None = None, *, vpn_only: bo
         core.log.exception("vip: could not set the owner's access")
         is_vip = vip.is_vip(user)
     plan = user.plan
-    preparing = db.query(Transaction).filter(
-        Transaction.user_id == user.id, Transaction.kind == "purchase",
-        Transaction.status.in_(("paid", "processing")),
-        (Transaction.method == "gift") | (
-            (Transaction.amount > 0) & Transaction.gateway.is_distinct_from("test") &
-            ((Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"))
-        ),
-    ).order_by(Transaction.id.desc()).first()
+    preparing = billing.preparing_purchase(db, user)
     if not user.app_opened_at:
         user.app_opened_at = now()              # the funnel: the app was opened
         db.commit()
@@ -373,6 +366,7 @@ class ExpectedTerms(BaseModel):
 
 class OrderBody(BaseModel):
     expected: ExpectedTerms | None = None
+    expected_balance: float | None = Field(None, ge=0, allow_inf_nan=False)
     kind: str = "purchase"              # purchase | gift | devices | traffic | bypass
     plan_id: int | None = None
     devices: int = 0
@@ -438,6 +432,8 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
         fail(user, "channel_required", 403)
     if plan and plan.is_trial and body.kind == "purchase" and channel.gate(db, user, "trial"):
         fail(user, "channel_trial", 403)
+    if body.kind == "purchase" and billing.preparing_purchase(db, user) is not None:
+        fail(user, "purchase_preparing", 409)
     # the usual four, and a second card / crypto gateway by its name; an
     # unconfigured one is refused further on ("method_unavailable")
     method = body.method
@@ -450,9 +446,13 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
                                qty=body.qty, gb=body.gb, promo_code=body.promo,
                                expected=body.expected.model_dump() if body.expected else None)
         tx.checkout_promo = (body.promo or "").strip().upper()[:64]
-        pay = payments.start(db, tx, user)
+        if method == "balance":
+            pay = payments.start(db, tx, user, expected_balance=body.expected_balance)
+        else:
+            pay = payments.start(db, tx, user)
     except billing.OrderError as e:
-        order_error(user, e, 409 if e.args[0] == "terms_changed" else 400)
+        conflicts = ("terms_changed", "balance_changed", "purchase_preparing")
+        order_error(user, e, 409 if e.args[0] in conflicts else 400)
     except payments.PaymentError as e:
         fail(user, e.args[0], 502)
     except access.AccessError:
@@ -463,14 +463,27 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
 
 
 @router.get("/orders")
-def my_orders(before: int = Query(0, ge=0, le=2**63 - 1), tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+def my_orders(before: int = Query(0, ge=0, le=2**63 - 1),
+              order_id: int | None = Query(None, gt=0, le=2**63 - 1),
+              kind: str | None = Query(None, pattern="^(purchase|gift|devices|traffic|bypass)$"),
+              status: str | None = Query(None, pattern="^(success|waiting)$"),
+              tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     """Read-only purchase history. Browsing it never polls a payment provider."""
     user = current_user(db, tg)
+    # Waiting means delivery after payment. An unpaid checkout is never history.
+    statuses = {None: ("success", "paid", "processing"), "success": ("success",),
+                "waiting": ("paid", "processing")}[status]
     q = (db.query(Transaction, Receipt.uuid).outerjoin(Receipt, (Receipt.tx_id == Transaction.id) &
                                                      (Receipt.status == "sent")).filter(
-             Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing"))))
+             Transaction.user_id == user.id, Transaction.status.in_(statuses)))
+    if order_id is not None:
+        # The API accepts 64-bit input. Bind it as such even on PostgreSQL
+        # installations where the order primary key is still INTEGER.
+        q = q.filter(Transaction.id == literal(order_id, BigInteger()))
+    if kind is not None:
+        q = q.filter(Transaction.kind == kind)
     if before:
-        q = q.filter(Transaction.id < before)
+        q = q.filter(Transaction.id < literal(before, BigInteger()))
     rows = q.order_by(Transaction.id.desc()).limit(21).all()
     return {"items": [_order_out(tx, receipt_id) for tx, receipt_id in rows[:20]],
             "next_before": rows[19][0].id if len(rows) > 20 else None}

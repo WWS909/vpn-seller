@@ -11,7 +11,7 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, exists, func, or_, update
+from sqlalchemy import BigInteger, and_, exists, func, literal, or_, update
 from sqlalchemy.orm import Session
 
 from .. import access, auth, billing, clients, core, fleet, loyalty, monitor, notify, operations, payments
@@ -1927,7 +1927,9 @@ def orders(status: str = "", limit: int = 100, offset: int = 0, order_id: int | 
     if order_id is not None:
         if not 0 < order_id < 2**63:
             return {"total": 0, "items": []}
-        q = q.filter(Transaction.id == order_id)
+        # The API accepts 64-bit input. Bind it as such even on PostgreSQL
+        # installations where the order primary key is still INTEGER.
+        q = q.filter(Transaction.id == literal(order_id, BigInteger()))
     if status == "unpaid":
         q = q.filter(Transaction.status.in_(UNPAID))
     elif status == "all":

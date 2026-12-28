@@ -377,7 +377,37 @@ td.num,th.num{text-align:right}
 .tabs button.on{background:var(--surface4);color:var(--txt)}
 .pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:14px;color:var(--muted);font-size:12.5px}
 .order-error{max-width:260px;overflow-wrap:anywhere;white-space:normal}
+.order-tools,.order-loading{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 10px 10px}
+.order-tools>select{max-width:100%;min-width:0;background:var(--surface2);color:var(--txt);border:1px solid var(--brd2);
+  font:550 13px var(--font-b);border-radius:10px;padding:7px 10px;min-height:38px}
+.order-tools .btn{min-height:38px;min-width:38px;justify-content:center}
+.order-tools output,.order-loading{font-size:12px;color:var(--muted)}
+.order-tools output{margin-left:auto}
+#orderNotice{margin:0 10px 10px;align-items:center;flex-wrap:wrap}
+#orderNotice span{flex:1;min-width:min(120px,100%)}
+#olist[aria-busy=true] .delivery-table,#olist[data-stale] .delivery-table{opacity:.65}
+.delivery-table button.order-open{display:inline-flex;gap:4px;align-items:center;min-height:32px;cursor:pointer;
+  font:inherit;color:var(--accent-txt,var(--accent));padding:0;border:0;background:none}
+.delivery-table .order-user a[href]{text-decoration:underline;text-decoration-color:var(--brd2);text-underline-offset:3px}
+.delivery-table .order-user a[href]:hover,.delivery-table button.order-open:hover{text-decoration:underline}
+#orderCard{overflow-wrap:anywhere}
+#orderCard .order-total{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+#orderCard .order-total strong{font-size:24px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#orderCard dl{padding:0;margin:0}
+#orderCard .order-fact{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;
+  font-size:13px;border-bottom:1px solid var(--brd);padding:10px 0}
+#orderCard dt{color:var(--muted)}
+#orderCard dd{margin:0 0 0 auto;text-align:right;font-weight:600}
+#orderCard .alert{margin:12px 0;white-space:pre-line}
+#orderCard .copy{padding:9px;align-self:center}
+#orderCard .order-client{width:100%;justify-content:center;margin-top:18px;min-height:42px}
 @media(max-width:700px){
+  .order-tools{gap:8px}
+  .order-tools>select{flex:1 1 145px}
+  .order-tools .btn,.order-tools>select{min-height:42px}
+  .order-search .search input{min-width:0}
+  .order-search:has(#orderReset) .search{flex-basis:calc(100% - 100px)}
+  #orderReset{margin-left:auto}
   .order-filters .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   .order-search .search{min-width:0;flex:1}
   .order-filters .tabs button,.order-search .btn,.delivery-table .order-action .btn{min-height:42px}
@@ -387,7 +417,7 @@ td.num,th.num{text-align:right}
   .delivery-table tr+tr{border-top:1px solid var(--brd)}
   .delivery-table td{border:0;padding:0;white-space:normal;min-width:0}
   .delivery-table .order-id{grid-area:1/1;font-weight:700;color:var(--txt)}
-  .delivery-table .order-id::before{content:"#"}
+  .delivery-table button.order-open::before{content:"#"}
   .delivery-table .order-date{grid-area:1/2;color:var(--muted);font-size:12px}
   .delivery-table .order-user{grid-area:2/1;overflow-wrap:anywhere}
   .delivery-table .num{grid-area:2/2}
@@ -396,6 +426,10 @@ td.num,th.num{text-align:right}
   .delivery-table .order-state,.delivery-table .order-action{grid-column:1/-1;margin-top:8px}
   .delivery-table .order-state .usub{margin-top:5px;font-size:13px;line-height:1.45;color:var(--txt)}
   .delivery-table .order-state .order-error{max-width:none;color:var(--danger)}
+}
+@media(max-width:365px){
+  .order-tools:has(select){display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .order-tools select+output{grid-row:2;grid-column:1/-1;margin:0}
 }
 .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:11px;margin-bottom:14px;font-size:13px;line-height:1.5}
 .alert.g{background:var(--ok-weak);border:1px solid rgba(91,214,160,.32)}
@@ -1804,6 +1838,13 @@ cleanFont:"Для этого стиля поставил шрифт Golos — е
   rcSend:"Деньги пришли — создать", rcSendQ:"Деньги по этому заказу точно пришли? Магазин создаст чек.", rcResumed:"Вход работает — очередь чеков снова идёт",
   rcOnTag:"включены", rcOffTag:"выключены", rcCheck:"Проверить вход", rcCheckOk:"Вход в «Мой налог» работает",
   deliveryQueue:"Ждут выдачи", orderNumber:"Номер заказа", findOrder:"Найти", clearOrder:"Сбросить поиск", retryDelivery:"Повторить выдачу",
+  orderPaidGroup:"Все оплаченные", orderUnpaidGroup:"Все неоплаченные", orderCount:"Заказов · {n}",
+  orderInfo:"Заказ №{id}", orderMade:"Создан", orderMoneyIn:"Оплата подтверждена", orderDelivered:"Выполнен",
+  orderRef:"ID платежа у провайдера", orderRefCopy:"Скопировать ID платежа", orderPerson:"Открыть карточку клиента",
+  orderLoading:"Загружаем заказы…", orderUnavailable:"Не удалось загрузить заказы.",
+  receiptLoading:"Загружаем чеки…", receiptUnavailable:"Не удалось загрузить чеки.",
+  orderStale:"Не удалось обновить заказы. Показаны прежние данные. Обновите список перед действиями.",
+  orderMiss:"Заказ с таким номером не найден.", orderNoMatch:"Нет заказов с этим статусом.",
   deliveryManual:"Подтверждение оплаты требует проверки", deliveryPaidAt:"Оплата подтверждена {at}", deliveryTries:"Неудачных повторов · {n}",
   deliveryNext:"Следующая попытка после {at}", deliveryDue:"В очереди на ближайшую проверку", deliveryOpen:"Открыть очередь",
   orderRangePrev:"Предыдущие заказы", orderRangeNext:"Следующие заказы",
@@ -2341,6 +2382,13 @@ cleanFont:"Golos is set for this style — you can change it below", fkOdd:"Unus
   rcSend:"Money came — create", rcSendQ:"Did the money for this order really come? The shop will create the receipt.", rcResumed:"Sign-in works — the receipt queue goes on",
   rcOnTag:"on", rcOffTag:"off", rcCheck:"Check sign-in", rcCheckOk:"Sign-in to «Мой налог» works",
   deliveryQueue:"Awaiting delivery", orderNumber:"Order number", findOrder:"Find", clearOrder:"Clear search", retryDelivery:"Retry delivery",
+  orderPaidGroup:"All paid orders", orderUnpaidGroup:"All unpaid orders", orderCount:"Orders · {n}",
+  orderInfo:"Order #{id}", orderMade:"Created", orderMoneyIn:"Payment confirmed", orderDelivered:"Completed",
+  orderRef:"Provider payment ID", orderRefCopy:"Copy payment ID", orderPerson:"Open customer profile",
+  orderLoading:"Loading orders…", orderUnavailable:"Could not load orders.",
+  receiptLoading:"Loading receipts…", receiptUnavailable:"Could not load receipts.",
+  orderStale:"Could not refresh orders. Previous results are shown. Refresh before taking action.",
+  orderMiss:"No order with this number.", orderNoMatch:"No orders with this status.",
   deliveryManual:"Payment confirmation needs review", deliveryPaidAt:"Payment confirmed {at}", deliveryTries:"Failed retries · {n}",
   deliveryNext:"Next attempt after {at}", deliveryDue:"Queued for the next check", deliveryOpen:"Open delivery queue",
   orderRangePrev:"Previous orders", orderRangeNext:"Next orders",
@@ -2580,7 +2628,7 @@ function showLogin(){
   for (const id of ["content","nav","tbRight","pgTitle","pgSub","drawer","modal","whoName","toast"]) $(id).replaceChildren();
   clearTimeout(netTimer); clearTimeout(batchTimer); netResult=null; poolCache=[]; seenUsers=[];pickedUsers.clear();
   netState={days:7,id:0,scope:"all",q:"",seq:0};
-  resetInbox(); supportDrafts.clear(); sendingReplies.clear(); orderScope = {};
+  resetInbox(); supportDrafts.clear(); sendingReplies.clear(); orderScope = {}; orderReturn = null; orderFocus = null;
   $("jumpQ").value = ""; $("jumpList").replaceChildren();
   badges = {}; uq = {q:"",status:"",offset:0}; orderSearch = ""; oStatus = ""; orderOffset = 0;
   rFilter = {status:"pending",q:"",stars:"0",photos:"all",sort:"newest",page:1}; rBusy.clear();
@@ -2736,7 +2784,7 @@ function route(){
   if (!PAGES.some(p => p[0] !== "sep" && p[0] === page) && !Object.hasOwn(SUBPAGES,page)) page = "dash";
   if (document.body.dataset.page !== page) window.scrollTo(0,0);
   if (document.body.dataset.page === "orders" && page !== "orders"){
-    orderScope = {}; oStatus = ""; orderSearch = ""; orderOffset = 0;
+    orderScope = {}; oStatus = ""; orderSearch = ""; orderOffset = 0; orderReturn = null; orderFocus = null;
   }
   document.body.dataset.page = page;
   if (!TOKEN){ showLogin(); return; }
@@ -2772,6 +2820,8 @@ function closeAll(){
   // Off-screen forms must stop accepting input at the start of the slide.
   $("drawer").inert=true;
   ["modal", "drawer", "ovl"].forEach(id => $(id).classList.remove("show"));
+  if (orderFocus?.isConnected && page==="orders") orderFocus.focus({preventScroll:true});
+  orderFocus=null;
 }
 let drawerSeq = 0;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
@@ -3870,7 +3920,6 @@ async function userCard(tgId){
   let u;
   try { u = await api(`/users/${tgId}`); } catch (e){ if (seq === drawerSeq) fail(e); return; }
   if (seq !== drawerSeq) return;
-  const kinds = { purchase:"kPurchase", gift:"kGift", devices:"kDevices", traffic:"kTraffic", bypass:"kBypass" };
   openDrawer(`${mh(u.first_name || u.username || String(u.tg_id), (u.username ? "@" + u.username + " · " : "") + u.tg_id)}
     <div style="display:flex;gap:10px;align-items:center">${userTag(u)} <span class="usub">${esc(t("lang"))}: ${esc(u.lang || "—")} · ${esc(t("syncedAt"))}: ${esc(ago(u.synced_at))}${u.source ? " · " + esc(t("cameFrom", { s:u.source })) : ""}</span></div>
     ${u.sync_error ? `<div class="alert y" style="margin-top:10px">${ic("i-alert")}<span>${esc(u.sync_error)}</span></div>` : ""}
@@ -3920,7 +3969,7 @@ async function userCard(tgId){
     <div class="sect">${esc(t("ordersL"))}</div>
     ${pageAllowed("orders") ? `<button class="btn ghost sm" id="clientOrders" onclick="closeAll();showOrders('','',{user:${u.tg_id}})">${ic("i-card")}${esc(t("qView"))}</button>` : ""}
     ${u.orders.length ? u.orders.map(o => `<div class="hrow"><span>${dtime(o.created_at)}</span>
-      <span><a ${pageAllowed("orders") ? `href="#orders" onclick="closeAll();showOrders('all',String(${Number(o.id)}));return false"` : ""}>#${o.id}</a> ${esc(t(kinds[o.kind] || o.kind))} · ${statusTag(o.status, o)}</span><b>${money(o.amount)}</b></div>`).join("")
+      <span><a ${pageAllowed("orders") ? `href="#orders" onclick="closeAll();showOrders('all',String(${Number(o.id)}));return false"` : ""}>#${o.id}</a> ${esc(orderKindName(o))} · ${statusTag(o.status, o)}</span><b>${esc(orderAmount(o))}</b></div>`).join("")
       : `<div class="usub">${esc(t("noOrders"))}</div>`}
     <div class="sect">${esc(t("message"))}</div>
     <div class="field"><textarea id="uMsg" maxlength="4000"></textarea></div>
@@ -3947,12 +3996,35 @@ async function uAct(tgId, body, question){
 
 /* ============================ orders ============================ */
 let oStatus = "", orderSearch = "", orderOffset = 0, orderScope = {};
+let orderReturn = null, orderFocus = null;
 const ORDERS_PER_PAGE = 50;
+const ORDER_STATES = [
+  ["","orderPaidGroup"],["success","sSuccess"],["processing","sProcessing"],["paid","deliveryQueue"],
+  ["unpaid","orderUnpaidGroup"],["pending","sPending"],["failed","sFailed"],["cancelled","sCancelled"]
+];
+const ORDER_KINDS = { purchase:"kPurchase", gift:"kGift", devices:"kDevices", traffic:"kTraffic", bypass:"kBypass" };
 function showOrders(status, id = "", scope = {}){
+  if (page==="orders" && id && !orderSearch && oStatus!=="receipts"){
+    orderReturn = {status:oStatus,offset:orderOffset,scope:orderScope,
+      scroll:{top:window.scrollY,left:document.querySelector("#olist .delivery-table")?.scrollLeft || 0}};
+  } else if (!id || page!=="orders") orderReturn=null;
   orderScope = scope;
   oStatus = status; orderSearch = id; orderOffset = 0;
   if (page === "orders") pOrders();
   else location.hash = "#orders";
+}
+function restoreOrderList(){
+  const saved=orderReturn;
+  if (!saved) return showOrders("");
+  orderReturn=null;
+  oStatus=saved.status; orderOffset=saved.offset; orderScope=saved.scope; orderSearch="";
+  pOrders(saved.scroll);
+}
+function searchOrder(value){
+  const id=value.trim().replace(/^#/,"");
+  if (id) showOrders("all",id);
+  else if (orderSearch) restoreOrderList();
+  else readOrders();
 }
 function pageOrders(offset){ orderOffset = offset; pOrders(); }
 function deliveryInfo(o){
@@ -3970,27 +4042,121 @@ function statusTag(s, order){
               cancelled:["m", "sCancelled"], failed:["r", "sFailed"] }[s] || ["m", s];
   return `<span class="tag ${m[0]}">${esc(t(m[1]))}</span>`;
 }
-async function pOrders(){
+function orderKindName(o){
+  return t(ORDER_KINDS[o.kind] || o.kind)+(o.qty ? " +"+o.qty : "")+(o.gb ? " "+o.gb+" GB" : "");
+}
+function orderAmount(o){
+  // Older purchases keep their original currency when shop settings change.
+  if (!o.currency || o.currency===CUR.currency) return money(o.amount);
+  return Number(o.amount).toLocaleString(LANG==="ru" ? "ru-RU" : "en-US",{maximumFractionDigits:2})+" "+o.currency;
+}
+async function showOrderCustomer(id,opener){
+  if (!id || !pageAllowed("users")) return;
+  orderFocus=opener;
+  await userCard(id);
+  if (orderFocus===opener && opener.isConnected && !$("drawer").inert && !$("orderCard")){
+    $("drawer").scrollTop=0;
+    $("drawer").querySelector(".mh .x")?.focus({preventScroll:true});
+  }
+}
+function orderDetails(o,opener){
+  if (!opener.isConnected || page!=="orders") return;
+  ++drawerSeq;
+  orderFocus=opener;
+  const fact=(key,value)=>`<div class="order-fact"><dt>${esc(t(key))}</dt><dd>${esc(value)}</dd></div>`;
+  const stamp=ts=>new Date(ts*1000).toLocaleString(LANG==="ru"?"ru-RU":"en-GB");
+  const person=[o.username?"@"+o.username:"",o.tg_id].filter(Boolean).join(" · ");
+  openDrawer(`${mh(t("orderInfo",{id:o.id}),orderKindName(o))}<div id="orderCard">
+    <div class="order-total"><strong>${esc(orderAmount(o))}</strong>${statusTag(o.status,o)}</div>
+    <dl>${fact("oUser",person || "—")}${fact("oMethod",payName(o))}
+      ${o.devices ? fact("devices",o.devices) : ""}
+      ${o.created_at ? fact("orderMade",stamp(o.created_at)) : ""}
+      ${o.money_at && !o.receipt_hold ? fact("orderMoneyIn",stamp(o.money_at)) : ""}
+      ${o.status==="success" && o.paid_at ? fact("orderDelivered",stamp(o.paid_at)) : ""}</dl>
+    ${o.receipt_hold ? `<div class="alert y">${ic("i-alert")}<span>${esc(t("deliveryManual"))}</span></div>` : ""}
+    ${o.status==="paid" ? `<p class="usub">${o.tries ? esc(t("deliveryTries",{n:o.tries}))+"<br>" : ""}
+      ${esc(o.next_try_at>Date.now()/1000 ? t("deliveryNext",{at:stamp(o.next_try_at)}) : t("deliveryDue"))}</p>` : ""}
+    ${o.error ? `<div class="alert r">${ic("i-alert")}<span>${esc(o.error)}</span></div>` : ""}
+    ${o.external_id ? `<div class="sect">${esc(t("orderRef"))}</div>
+      <div class="keybox"><span>${esc(o.external_id)}</span><button class="copy" aria-label="${esc(t("orderRefCopy"))}">${ic("i-copy")}</button></div>` : ""}
+    ${pageAllowed("users") && o.tg_id ? `<button class="btn ghost order-client">${ic("i-users")}${esc(t("orderPerson"))}</button>` : ""}
+    </div>`);
+  const card=$("orderCard");
+  card.querySelector(".copy")?.addEventListener("click",()=>copy(o.external_id));
+  card.querySelector(".order-client")?.addEventListener("click",()=>showOrderCustomer(o.tg_id,opener));
+  $("drawer").scrollTop=0;
+  $("drawer").querySelector(".mh .x").focus({preventScroll:true});
+}
+async function pOrders(scroll=null){
+  if (orderFocus) closeAll();
   head(t("orders"), t("ordersSub"), `<button class="btn ghost sm" aria-label="${esc(t("exExcel"))}" onclick="exportModal()">${ic("i-download", "xs")}${esc(t("exExcel"))}</button>`);
   const tabs = [["", "oPaidTab"], ["paid", "deliveryQueue"], ["unpaid", "oUnpaidTab"], ["receipts", "rcTab"]];
+  const group=["failed","pending","cancelled"].includes(oStatus) ? "unpaid" :
+    ["success","processing"].includes(oStatus) ? "" : oStatus;
   $("content").innerHTML = `<div class="filters order-filters"><div class="tabs">${tabs.map(([k, l]) =>
-    `<button class="${oStatus === k ? "on" : ""}" onclick="showOrders('${k}', '', orderScope.user && '${k}' !== 'receipts' ? orderScope : {})">${esc(t(l))}${
+    `<button class="${group === k ? "on" : ""}" aria-pressed="${group===k}" onclick="showOrders('${k}', '', orderScope.user && '${k}' !== 'receipts' ? orderScope : {})">${esc(t(l))}${
       k === "receipts" && badges.receipts ? ` <span class="tag r" style="padding:0 6px">${badges.receipts}</span>` : ""}</button>`).join("")}</div></div>
-    ${oStatus === "receipts" ? "" : `<form class="filters order-search" onsubmit="showOrders(this.elements.orderId.value ? 'all' : '', this.elements.orderId.value);return false">
-      <label class="search">${ic("i-search")}<input name="orderId" aria-label="${esc(t("orderNumber"))}" placeholder="${esc(t("orderNumber"))}" inputmode="numeric" pattern="[0-9]{1,19}" maxlength="19" value="${esc(orderSearch)}"></label>
+    ${oStatus === "receipts" ? "" : `<form class="filters order-search" onsubmit="searchOrder(this.elements.orderId.value);return false">
+      <label class="search">${ic("i-search")}<input name="orderId" aria-label="${esc(t("orderNumber"))}" placeholder="${esc(t("orderNumber"))}" inputmode="numeric" pattern="#?[0-9]{1,19}" maxlength="20" value="${esc(orderSearch)}"></label>
       <button class="btn ghost sm" type="submit">${esc(t("findOrder"))}</button>
-      ${orderSearch ? `<button class="btn ghost sm" type="button" onclick="showOrders('')">${esc(t("clearOrder"))}</button>` : ""}</form>`}
+      ${orderSearch ? `<button class="btn ghost sm" type="button" id="orderReset" onclick="restoreOrderList()">${esc(t("clearOrder"))}</button>` : ""}</form>`}
     ${orderContext()}
-    <div class="card" style="padding:12px 5px"><div id="olist"></div></div>`;
+    <div class="card" style="padding:12px 5px">
+      ${oStatus==="receipts" ? "" : `<div class="order-tools">
+        ${orderSearch || orderScope.day ? "" : `<select id="orderExact" aria-label="${esc(t("oStatus"))}" onchange="showOrders(this.value,'',orderScope)">
+          ${ORDER_STATES.map(([status,key])=>`<option value="${status}" ${oStatus===status?"selected":""}>${esc(t(key))}</option>`).join("")}
+        </select>`}
+        <output id="orderCount"></output>
+        <button id="orderReload" class="btn ghost sm" aria-label="${esc(t("refresh"))}" title="${esc(t("refresh"))}" onclick="readOrders()">${ic("i-refresh")}</button>
+      </div>`}
+      <div id="orderNotice" class="alert y" role="alert" hidden></div>
+      <div id="olist"></div></div>`;
   if (oStatus === "receipts") return receiptsList();
+  return readOrders(scroll);
+}
+function orderReadError(box,receipts=false){
+  if (!box.isConnected) return;
+  const notice=$("orderNotice");
+  const stale=!!box.querySelector(".delivery-table,.empty");
+  if (stale){
+    box.dataset.stale="1";
+    box.querySelectorAll(".order-action button").forEach(b=>b.disabled=true);
+  }else box.replaceChildren();
+  notice.hidden=false;
+  notice.innerHTML=`${ic("i-alert")}<span>${esc(t(receipts?"receiptUnavailable":stale?"orderStale":"orderUnavailable"))}</span>
+    <button class="btn ghost sm">${esc(t("retryLoad"))}</button>`;
+  notice.querySelector("button").onclick=()=>receipts ? receiptsList() : readOrders();
+}
+async function readOrders(scroll=null){
   const list = $("olist");
+  if (!list || oStatus==="receipts" || list.inert) return;
+  if (!list.dataset.stale && list.querySelector(".order-action button:disabled")) return;
+  const reload=$("orderReload"), count=$("orderCount");
+  $("orderNotice").hidden=true;
+  reload.disabled=true;
+  list.inert=true;
+  list.setAttribute("aria-busy","true");
+  count.textContent=t("orderLoading");
   const query = new URLSearchParams({status:oStatus, limit:ORDERS_PER_PAGE, offset:orderOffset});
   if (orderSearch) query.set("order_id", orderSearch);
   if (orderScope.day) query.set("paid_day",orderScope.day);
   if (orderScope.user) query.set("tg_id",orderScope.user);
   let d;
-  try { d = await api("/orders?" + query); } catch (e){ if (list.isConnected) fail(e); return; }
+  try {
+    d=await api("/orders?" + query);
+    if (!Array.isArray(d?.items) || !Number.isSafeInteger(d.total)) throw Error();
+  } catch (e){
+    count.textContent="";
+    if (!(e instanceof Stale)) orderReadError(list);
+    return;
+  } finally {
+    reload.disabled=false;
+    list.inert=false;
+    list.setAttribute("aria-busy","false");
+  }
   if (!list.isConnected) return;
+  delete list.dataset.stale;
+  count.textContent=t("orderCount",{n:d.total});
   if (orderScope.day && $("daySummary")){
     $("daySummary").innerHTML = `<b>${esc(money(d.revenue))}</b>
       <span>${esc(t("saleSummary",{n:d.total}))} · ${esc(t("saleTime"))}</span>`;
@@ -3998,25 +4164,36 @@ async function pOrders(){
   if (!d.items.length && orderOffset){
     return pageOrders(Math.max(0, Math.floor((d.total - 1) / ORDERS_PER_PAGE) * ORDERS_PER_PAGE));
   }
-  const kinds = { purchase:"kPurchase", gift:"kGift", devices:"kDevices", traffic:"kTraffic", bypass:"kBypass" };
+  const previousLeft=scroll?.left ?? list.querySelector(".delivery-table")?.scrollLeft ?? 0;
   list.innerHTML = d.items.length ? `<div class="tblwrap delivery-table"><table><thead><tr><th>${esc(t("oId"))}</th><th>${esc(t("oDate"))}</th>
     <th>${esc(t("oUser"))}</th><th>${esc(t("oKind"))}</th><th class="num">${esc(t("oAmount"))}</th><th>${esc(t("oMethod"))}</th>
     <th>${esc(t("oStatus"))}</th><th></th></tr></thead><tbody>
-    ${d.items.map(o => `<tr><td class="mono order-id">${o.id}</td><td class="order-date">${orderScope.day ? esc(o.shop_time) : dtime(o.created_at)}</td>
-      <td class="order-user"><a ${pageAllowed("users") ? `href="#users?u=${o.tg_id}"` : ""} style="color:var(--txt)">${esc(o.username ? "@" + o.username : o.tg_id)}</a></td>
-      <td class="order-kind">${esc(t(kinds[o.kind] || o.kind))}${o.qty ? " +" + o.qty : ""}${o.gb ? " " + o.gb + " GB" : ""}</td>
-      <td class="num">${money(o.amount)}</td><td class="order-method">${esc(payName(o))}</td>
+    ${d.items.map(o => `<tr><td class="mono order-id"><button class="order-open" aria-label="${esc(t("orderInfo",{id:o.id}))}">${esc(o.id)}${ic("i-forward","xs")}</button></td><td class="order-date">${orderScope.day ? esc(o.shop_time) : dtime(o.created_at)}</td>
+      <td class="order-user"><a ${pageAllowed("users") && o.tg_id ? `href="#users?u=${esc(o.tg_id)}"` : ""} style="color:var(--txt)">${esc(o.username ? "@" + o.username : o.tg_id)}</a></td>
+      <td class="order-kind">${esc(orderKindName(o))}</td>
+      <td class="num">${esc(orderAmount(o))}</td><td class="order-method">${esc(payName(o))}</td>
       <td class="order-state">${statusTag(o.status, o)}${deliveryInfo(o)}${o.error ? `<div class="usub order-error">${esc(o.error)}</div>` : ""}</td>
       <td class="order-action">${o.status === "paid" ? `<button class="btn ok sm" onclick="retryDelivery(${o.id}, this)">${esc(t("retryDelivery"))}</button>` : ""}
         ${["pending", "failed"].includes(o.status) ? `<button class="btn ok sm" onclick="changeOrder(${o.id},this,'grant')">${esc(t("grant"))}</button>` : ""}
         ${["pending", "failed"].includes(o.status) ? `<button class="btn ghost sm" onclick="changeOrder(${o.id},this,'cancel')">${esc(t("cancel"))}</button>` : ""}</td></tr>`).join("")}
-    </tbody></table></div>` : `<div class="empty">${ic("i-card", "")}${esc(t("noOrders"))}</div>`;
+    </tbody></table></div>` : `<div class="empty">${ic("i-card", "")}${esc(t(orderSearch?"orderMiss":oStatus?"orderNoMatch":"noOrders"))}</div>`;
+  list.querySelectorAll("tbody tr").forEach((row,i)=>{
+    const o=d.items[i], open=row.querySelector(".order-open"), link=row.querySelector(".order-user a[href]");
+    open.onclick=()=>orderDetails(o,open);
+    if (link) link.onclick=e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+      e.preventDefault();
+      showOrderCustomer(o.tg_id,link);
+    };
+  });
   if (d.total > ORDERS_PER_PAGE){
     const end = orderOffset + d.items.length;
     list.insertAdjacentHTML("beforeend", `<div class="pager"><span>${esc(t("shown", {a:orderOffset+1, b:end, n:d.total}))}</span>
       <button class="btn ghost sm" aria-label="${esc(t("orderRangePrev"))}" onclick="pageOrders(${orderOffset-ORDERS_PER_PAGE})" ${orderOffset ? "" : "disabled"}>‹</button>
       <button class="btn ghost sm" aria-label="${esc(t("orderRangeNext"))}" onclick="pageOrders(${end})" ${end < d.total ? "" : "disabled"}>›</button></div>`);
   }
+  if (previousLeft && d.items.length) list.querySelector(".delivery-table").scrollLeft=previousLeft;
+  if (scroll) window.scrollTo(0,scroll.top);
 }
 /* «Мой налог» receipts. An uncertain one is never resent by the shop:
    the admin looks in the app and says what is there. */
@@ -4024,8 +4201,22 @@ const RC_TAG = { pending:["m", "rcPending"], sending:["y", "rcSending"], sent:["
                  uncertain:["y", "rcUncertain"], skipped:["m", "rcSkipped"] };
 async function receiptsList(){
   const box = $("olist");
+  if (!box || oStatus!=="receipts" || box.inert) return;
+  $("orderNotice").hidden=true;
+  box.inert=true;
+  box.setAttribute("aria-busy","true");
+  box.innerHTML=`<div class="order-loading">${esc(t("receiptLoading"))}</div>`;
   let d;
-  try { d = await api("/receipts?limit=300"); } catch (e){ if (box.isConnected) fail(e); return; }
+  try {
+    d = await api("/receipts?limit=300");
+    if (!Array.isArray(d?.items) || !Array.isArray(d.gateways) || !d.counts) throw Error();
+  } catch (e){
+    if (!(e instanceof Stale)) orderReadError(box,true);
+    return;
+  } finally {
+    box.inert=false;
+    box.setAttribute("aria-busy","false");
+  }
   if (!box.isConnected) return;
   badges.receipts = d.attention;
   if (!d.on && !d.items.length){ box.innerHTML = `<div class="alert y" style="margin:8px 10px">${ic("i-alert")}<span>${esc(t("rcOff"))}</span></div>`; return; }

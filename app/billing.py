@@ -206,6 +206,18 @@ def quote(db: Session, user: User, plan: Plan, devices: int = 0,
 # ---------------------------------------------------------------------------
 #  Orders
 # ---------------------------------------------------------------------------
+def preparing_purchase(db: Session, user: User) -> Transaction | None:
+    """Latest funded subscription or redeemed gift still awaiting delivery."""
+    return db.query(Transaction).filter(
+        Transaction.user_id == user.id, Transaction.kind == "purchase",
+        Transaction.status.in_(("paid", "processing")),
+        (Transaction.method == "gift") | (
+            (Transaction.amount > 0) & Transaction.gateway.is_distinct_from("test") &
+            ((Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"))
+        ),
+    ).order_by(Transaction.id.desc()).first()
+
+
 def new_order(db: Session, user: User, kind: str, method: str, *, plan: Plan | None = None,
               devices: int = 0, qty: int = 0, gb: int = 0, promo_code: str = "",
               expected: dict | None = None) -> Transaction:
