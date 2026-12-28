@@ -491,6 +491,46 @@ a{color:var(--sig-txt);text-decoration:none}
       color:var(--txt-2);border:1px solid var(--line-soft);transition:.16s}
 .tool:hover{color:var(--txt);border-color:var(--line)}
 .tool.spin svg{animation:spin .7s linear infinite}
+/* Personal notifications, with account-local read markers. */
+#btnActivity{position:relative;overflow:visible}
+#activityBadge{position:absolute;right:0;top:-1px;min-width:16px;line-height:16px;text-align:center;border-radius:9px;
+  padding:0 3px;background:var(--sig);color:var(--on-sig);font-size:10px;font-weight:700;box-shadow:0 0 0 2px var(--ground)}
+:root[data-layout="flow"] #activityBadge{background:#c73926;color:white;box-shadow:none;top:1px;right:1px}
+#activityPanel [hidden],#activityBadge[hidden],#btnActivity[hidden]{display:none!important}
+#activityPanel .activity-tabs,#activityPanel .activity-toolbar,#activityPanel .activity-state{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#activityPanel .activity-tabs .chips{margin:0;flex:1;display:flex;flex-wrap:nowrap;min-width:0}
+#activityPanel .chip{flex:1;min-width:0;min-height:40px;white-space:normal;padding:7px 4px}
+#activityPanel .chip[aria-pressed="true"]{background:var(--card);color:var(--txt);box-shadow:inset 0 0 0 1px var(--sig);font-weight:600}
+#activityRefresh{width:42px;height:42px;flex:none}
+#activityPanel .activity-toolbar button,#activityRetry{display:inline-flex;align-items:center;gap:3px;font-size:13.5px;min-height:43px;color:var(--sig-txt);font-weight:600}
+#activityPanel #activitySeen:disabled{color:var(--txt-2);font-weight:400}
+#activityPanel #activityMsg{padding:7px 0;color:var(--txt-2);font-size:13px}
+#activityPanel h4{margin:16px 0 6px}
+#activityPanel .event-item{display:flex;gap:12px;align-items:center;width:100%;min-height:68px;text-align:left;padding:13px 0;border-bottom:1px solid var(--line-soft)}
+#activityPanel .event-symbol{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:var(--r-s);color:var(--txt-2);background:var(--card-2)}
+#activityPanel .event-copy{min-width:0;display:grid;gap:4px;flex:1;font-size:13px;color:var(--txt-2);line-height:1.38;overflow-wrap:anywhere}
+#activityPanel .event-copy b{color:var(--txt);font-weight:540;font-size:15px}
+#activityPanel small{font-size:12px;font-variant-numeric:tabular-nums}
+#activityPanel .event-end{display:flex;align-items:center;gap:4px;color:var(--txt-2)}
+#activityPanel .event-end i{border-radius:50%;width:7px;height:7px;background:var(--sig)}
+#activityPanel [data-fresh="true"] .event-copy b{font-weight:650}
+#activityPanel [data-fresh="true"] .event-symbol{background:rgba(var(--sig-rgb),.12);color:var(--sig-txt)}
+:root[data-layout="flow"] #activityPanel [data-fresh="true"] .event-symbol{color:var(--ink);background:var(--tint);border-radius:13px}
+:root[data-layout="flow"] #activityPanel .event-end i{background:#e45638}
+#activityPanel .activity-foot,#activityLimit{font-size:12.5px;line-height:1.45;color:var(--txt-2);margin-top:14px}
+@media(max-width:440px){
+  :root:has(#btnActivity:not([hidden])) .top{gap:6px}
+  :root:has(#btnActivity:not([hidden])) .top .tools{gap:2px}
+  :root:has(#btnActivity:not([hidden])) .top .tools .tool{width:clamp(32px,9.6vw,40px)}
+}
+@media(max-width:355px){
+  :root:has(#btnActivity:not([hidden])) .top .tools{gap:0}
+  :root:has(#btnActivity:not([hidden])) .top .brand{gap:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion="off"]) #activityPanel .event-item:active{transform:scale(.986);transition:transform .12s}
+}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 
 #app{max-width:520px;margin:0 auto;min-height:100%;
@@ -4653,6 +4693,37 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 .usage-total>div+div small{line-height:1.4;font-size:12px}
 .usage-total strong{letter-spacing:-.035em;font-size:clamp(22px,6.6vw,32px);color:var(--txt)}
 .usage-warn{color:var(--bad);font-size:14px;font-weight:550;margin-top:12px}
+#flowUsage strong small{display:block;font-weight:500;color:var(--txt-2);font-size:12px;
+  letter-spacing:0;line-height:1.35;margin-top:3px}
+#flowUsage[data-low=true] strong small{color:var(--bad)}
+#usageContent .usage-total strong,#usageExtra{font-variant-numeric:tabular-nums}
+#usageContent .usage-warn{line-height:1.45}
+#usageContent .flow-report{margin-bottom:14px}
+#usageContent .flow-report div{padding:12px 0}
+#usageExtraJump{display:flex;align-items:center;gap:8px;width:100%;padding:9px 13px;
+  border-radius:15px;margin-top:10px;background:var(--card-2);text-align:left;color:var(--sig-txt)}
+#usageExtraJump svg{flex:none}
+#usageExtraJump svg:last-child{transform:rotate(90deg)}
+#usageExtraJump span{flex:1;min-width:0;font-size:13px;color:var(--txt);font-weight:600;line-height:1.4}
+#usageExtraJump small{display:block;color:var(--txt-2);font-size:12px;font-weight:500}
+#usageExtra{padding:14px 15px;margin:14px 0;border:1px solid var(--line);
+  border-radius:18px;background:var(--card);line-height:1.4;overflow-wrap:anywhere}
+#usageExtra h4{display:flex;align-items:center;gap:6px;font-size:15px;margin:0;letter-spacing:-.015em}
+#usageExtra h4 svg{flex:none;color:var(--sig-txt)}
+#usageExtra p{font-size:13px;color:var(--txt-2);margin:4px 0 0}
+#usageExtra b{display:block;margin-top:10px;font-size:18px;letter-spacing:-.02em}
+#usageExtra .usage-track{background:var(--card-2);border-radius:5px;height:6px;margin:9px 0}
+#usageExtra .usage-track i{display:block;background:var(--sig-txt);height:100%;border-radius:inherit}
+#usageExtra[data-low=true] .usage-track i{background:var(--bad)}
+#usageExtra[data-low=true] b{color:var(--bad)}
+#usageBypassPacks,#usageRefresh{display:flex;align-items:center;gap:5px;min-height:44px;
+  font-size:14px;font-weight:600;color:var(--sig-txt);margin-top:4px}
+#usageBypassPacks{margin-bottom:-8px}
+#usageContent :is(#usageBypassPacks,#usageRefresh,#usageExtraJump,#usageExtra):focus-visible{outline:2px solid var(--sig-txt)}
+@media(max-width:350px){
+  #usageContent .usage-total{gap:10px;padding:14px 10px}
+  #usageContent .flow-report div{font-size:14px;gap:7px}
+}
 .usage-plan{margin:13px 0 0;border-radius:18px;background:var(--card);border:1px solid var(--line-soft);
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .usage-plan summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:14px;font-size:14px;line-height:1.35}
@@ -5319,6 +5390,13 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
     </button>
     <button class="tool" id="btnSync" onclick="syncNow()" data-aria="refresh">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-ref"/></svg>
+    </button>
+    <button class="tool" type="button" id="btnActivity" hidden onclick="activityHub.open()" aria-haspopup="dialog">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.6 10A6.4 6.4 0 0 1 12 3.8 6.4 6.4 0 0 1 18.4 10c.1 3.1.8 5.1 2.1 6.7-4.6 1.3-12.4 1.3-17 0C4.8 15 5.5 13.1 5.6 10Z"/>
+        <path d="M9.7 20.1a3.1 3.1 0 0 0 4.6 0M12 2v1.8"/>
+      </svg>
+      <span id="activityBadge" aria-hidden="true" hidden></span>
     </button>
     <button class="tool" onclick="sheetProfile()" data-aria="profile">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"/></svg>
@@ -6269,7 +6347,7 @@ async function fetchShop(){
 async function syncNow(){
   if (loading) return;
   await loadAll();
-  if (API.live) toast(t("updated"));
+  if (API.live){ activityHub.refresh(); toast(t("updated")); }
 }
 
 /* A gift link (t.me/bot?start=giftXXXX → /app?gift=XXXX) opens redemption
@@ -6844,7 +6922,7 @@ function openSheet(html, conversation = false){
     sh.setAttribute("aria-labelledby", title.id);
     if(!conversation && document.documentElement.dataset.layout==="flow" &&
        title.previousElementSibling?.classList.contains("sheet-x") &&
-       (sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm") ||
+       (sh.querySelector("#setupTrack,#usageContent,#diagnosticContent,#locPanel,#deviceNameForm,#activityPanel") ||
         (isFuraiIsland() && sh.querySelector("#rvPanel,#stageTabs")))){
       const heading=document.createElement("div");
       heading.className="sheet-heading";
@@ -6923,6 +7001,7 @@ function drawAll(){
   bindFavourites();
   drawBrand(); drawEmergency(); drawArt(); drawResume();
   drawHome(); drawLocs(); drawDevs(); drawSub(); drawNav(); syncChrome(); drawGate();
+  activityHub.sync();
   updateLocationSheet();
 }
 
@@ -7448,15 +7527,72 @@ function accountSummary(used,limit){
   const [u,uu]=accountMeasure(used),[l,lu]=accountMeasure(limit);
   return u+(uu===lu?"":" "+uu)+uiText(" из "," of ")+l+" "+lu;
 }
-function usageGauge(used,limit){
-  const ratio=limit>0?Math.min(100,Math.max(0,used/limit*100)):0;
-  const badge=!limit?"∞":ratio>0 && ratio<1?"<1%":ratio>99 && ratio<100?">99%":Math.round(ratio)+"%";
-  return `<div class="usage-gauge" data-low="${ratio>=90}" aria-hidden="true">
-    <svg viewBox="0 0 112 112" fill="none" stroke-width="9">
+// Two independent counters. A zero main allowance is unlimited. A zero
+// extra allowance is an empty pack unless the owner has unlimited access.
+function usageBalance(used,limit,unlimited=limit===0){
+  if(![used,limit].every(n=>Number.isSafeInteger(n) && n>=0))return null;
+  if(unlimited)limit=0;
+  const left=Math.max(0,limit-used),over=limit?Math.max(0,used-limit):0;
+  const ratio=limit?Math.min(100,used/limit*100):0;
+  const badge=unlimited?"∞":ratio>0 && ratio<1?"<1%":ratio>99 && ratio<100?">99%":Math.round(ratio)+"%";
+  const cap=unlimited?uiText("Безлимит","Unlimited"):accountVolume(limit);
+  // Rounding the used amount must not make a non-empty pack look exhausted.
+  const volume=accountVolume(used);
+  const spend=limit && volume===cap && used!==limit?(left?"< ":"> ")+volume:volume;
+  const status=[uiText("Использовано ","Used ")+spend,uiText("Лимит · ","Allowance · ")+cap,
+    unlimited?"":uiText("Осталось ","Remaining ")+accountVolume(left),
+    over?uiText("Сверх лимита ","Over allowance ")+accountVolume(over):""].filter(Boolean).join(". ");
+  return {used,limit,left,over,unlimited,ratio,badge,cap,spend,status,low:limit>0 && left<=limit/10};
+}
+function usageMeter(balance,label){
+  if(!balance.limit)return `role="img" aria-label="${esc(label+" · "+balance.cap)}"`;
+  return `role="meter" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100"
+    aria-valuenow="${balance.ratio}" aria-valuetext="${esc(balance.badge+". "+balance.status)}"`;
+}
+function usageGauge(balance){
+  const {ratio,badge,limit}=balance;
+  return `<div class="usage-gauge" data-low="${balance.low}" ${usageMeter(balance,t("traffic"))}>
+    <svg viewBox="0 0 112 112" fill="none" stroke-width="9" aria-hidden="true">
       <circle cx="56" cy="56" r="47" stroke="var(--line)"/>
       <circle cx="56" cy="56" r="47" transform="rotate(-90 56 56)" pathLength="100"
        stroke="currentColor" stroke-linecap="round" stroke-dasharray="${limit?ratio+" 100":"3 5"}" opacity="${limit&&ratio===0?0:1}"/>
     </svg><b>${esc(badge)}</b><small>${limit?uiText("расход","used"):uiText("безлимит","unlimited")}</small></div>`;
+}
+function usageExtraStatus(pack){
+  return pack.unlimited?pack.cap:!pack.limit?uiText("Нет пакета","No pack"):
+    !pack.left?uiText("Пакет исчерпан","Pack used up"):uiText("Осталось ","Remaining ")+accountVolume(pack.left);
+}
+function usageExtra(pack,canShop){
+  if(!pack)return "";
+  const details=[uiText("Использовано ","Used ")+pack.spend,
+    pack.limit?uiText("из ","of ")+pack.cap+" · "+pack.badge:"",
+    pack.over?uiText("· сверх лимита ","· over allowance ")+accountVolume(pack.over):""].filter(Boolean);
+  const offer=canShop && !pack.unlimited && CFG?.bypass && CFG.bypass_packs?.length;
+  return `<section id="usageExtra" tabindex="-1" data-low="${pack.low}" aria-labelledby="usageExtraTitle">
+    <h4 id="usageExtraTitle">${svg("i-bolt",17)} ${esc(t("bypassT"))}</h4>
+    <p>${uiText("Расход учитывается отдельно от тарифа.","Counted separately from your plan data.")}</p>
+    <b>${esc(usageExtraStatus(pack))}</b>
+    ${pack.limit?`<div class="usage-track" ${usageMeter(pack,t("bypassT"))}><i style="width:${pack.ratio}%"></i></div>`:""}
+    <p>${esc(details.join(" "))}</p>
+    ${offer?`<button type="button" id="usageBypassPacks" onclick="usageChild(sheetBypass,this)">${uiText("Посмотреть пакеты","View packs")} ${svg("i-chev",15)}</button>`:""}
+  </section>`;
+}
+function usageHomeCard(next){
+  const data=usageBalance(ME.traffic_used,ME.traffic_limit);
+  if(!data)return `<button id="flowUsage" onclick="flowUsage()">
+    ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
+    <strong>${uiText("Нет данных","No data")}</strong>${next}</button>`;
+  const {used,limit,ratio,low,left,unlimited}=data;
+  const value=unlimited?data.cap:accountSummary(used,limit);
+  const hint=ME.traffic_blocked && left?uiText("Доступ приостановлен","Access paused"):
+    unlimited?uiText("Потрачено ","Used ")+data.spend:
+    !left?uiText("Лимит исчерпан","No data left"):
+    left<GB && used>limit*.9?uiText("Потрачено ","Used ")+data.badge:uiText("Осталось ","Left ")+accountVolume(left);
+  const bar=limit?`<i class="shore-meter" data-low="${low}" aria-hidden="true"><i style="width:${ratio}%"></i></i>`:"";
+  return `<button id="flowUsage" data-low="${low}" onclick="flowUsage()" aria-label="${esc(t("traffic")+". "+data.status)}">
+    ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
+    <strong>${esc(value)}<small>${esc(hint)}</small></strong>${next}${bar}
+  </button>`;
 }
 // The provider's remaining allowance covers the whole plan. A scenario is local,
 // not a forecast from the phone's session history. Count a partial last day in full.
@@ -7468,13 +7604,14 @@ function trafficBudget(account,now){
     account.traffic_used<0 || account.traffic_limit<=0 || left<days*2)return null;
   return {days,left,daily:left/days};
 }
-function dailyPlanner(budget){
+function dailyPlanner(budget,separate){
   if(!budget)return "";
   const perDay=accountVolume(budget.daily)+uiText(" в день"," a day");
   const even=uiText("Поровну на ","Split over ")+budget.days+" "+pl(budget.days,"dN");
+  const title=separate?uiText("Расчёт по тарифу","Plan data calculator"):uiText("Рассчитать расход","Explore data use");
   return `<details class="usage-plan" id="dailyPlan">
     <summary id="dailySummary">${svg("flow-traffic",21)}
-      <span>≈ ${esc(perDay)}<small>${uiText("Рассчитать расход","Explore data use")} · ${budget.days} ${esc(pl(budget.days,"dN"))}</small></span>
+      <span>≈ ${esc(perDay)}<small>${title} · ${budget.days} ${esc(pl(budget.days,"dN"))}</small></span>
       ${svg("i-chev",17)}</summary>
     <div><label for="dailyRate">${uiText("Если тратить в день","If you use this much per day")}</label>
       <b id="dailyVolume"></b>
@@ -7517,35 +7654,84 @@ function flowUsage(){
   onSheetClose=()=>$("usageContent")?.replaceChildren();
   renderUsage();
 }
+// Keep the selected daily scenario when inspecting a pack or running a check.
+function usageChild(action,button){
+  const parent=onSheetBack, owner=ME?.tg_id, top=$("sheet").scrollTop;
+  const rate=$("dailyRate")?.value, expanded=$("dailyPlan")?.open, focus=button.id;
+  action();
+  if ($("usageContent") || !sheetOpen() || onSheetBack) return;
+  onSheetBack=()=>{
+    if (!ME || owner!==ME.tg_id) return closeSheet();
+    if (!ME.has_subscription || ME.blocked) return parent?parent():closeSheet();
+    flowUsage();
+    onSheetBack=parent;
+    if ($("dailyPlan") && rate){
+      $("dailyPlan").open=expanded;
+      $("dailyRate").value=rate;
+      $("dailyRate").oninput();
+    }
+    $("sheet").scrollTop=top;
+    ($(focus)||$("sheet")).focus({preventScroll:true});
+  };
+}
+function usagePlanReport(data,budget,pack){
+  if(!data)return "";
+  const {used,limit,left,over}=data;
+  const rows=[[uiText("Использовано","Used"),data.spend],[uiText("Лимит","Allowance"),data.cap]];
+  if(limit)rows.push([uiText("Осталось","Remaining"),accountVolume(left)]);
+  if(over)rows.push([uiText("Сверх лимита","Over allowance"),accountVolume(over)]);
+  const end=ME.vip?t("vipNoEnd"):ME.expires_at?t("fjUntil",{d:dateStr(ME.expires_at)}):"";
+  const label=limit?uiText("Осталось","Remaining"):uiText("Использовано","Used");
+  const warning=limit && left===0?uiText("Лимит трафика исчерпан.","Your data allowance has run out."):
+    ME.traffic_blocked?uiText("Доступ приостановлен по лимиту трафика.","Access is paused due to the data limit."):
+    data.low?uiText("Осталось 10% трафика или меньше.","10% or less of your data remains."):"";
+  return `<div class="usage-total">
+      ${usageGauge(data)}
+      <div><span>${label}</span><strong>${esc(accountVolume(limit?left:used))}</strong>
+      <small>${esc([ME.plan?planName(ME.plan):"",end].filter(Boolean).join(" · "))}</small></div>
+    </div>
+    ${warning?`<p class="usage-warn">${warning}</p>`:""}
+    ${pack?`<button type="button" id="usageExtraJump" aria-controls="usageExtra"
+      onclick="$('usageExtra').focus({preventScroll:true});$('usageExtra').scrollIntoView({block:'center'})">
+      ${svg("i-bolt",17)}<span>${esc(t("bypassT"))}<small>${esc(usageExtraStatus(pack))}</small></span>${svg("i-chev",15)}
+    </button>`:""}
+    ${dailyPlanner(budget,!!pack)}
+    <div class="flow-report">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>`;
+}
+async function refreshUsage(button){
+  if(button.hasAttribute("aria-busy"))return;
+  button.setAttribute("aria-busy","true");
+  const label=button.innerHTML;
+  button.textContent=uiText("Обновляем…","Refreshing…");
+  try{await loadAll();}
+  finally{
+    button.removeAttribute("aria-busy");
+    button.innerHTML=label;
+  }
+}
 function renderUsage(){
   const panel=$("usageContent");
   if(!panel || !sheetOpen())return;
   if(!ME?.has_subscription || ME.blocked){closeSheet();return;}
-  const budget=trafficBudget(ME,observationTime());
-  const used=Math.max(0,ME.traffic_used||0),limit=Math.max(0,ME.traffic_limit||0);
-  const left=Math.max(0,limit-used), topUp=limit>0 && !salesPaused() && CFG?.traffic_packs?.length;
-  const rows=[[uiText("Использовано","Used"),accountVolume(used)],
-    [uiText("Лимит","Allowance"),limit?accountVolume(limit):uiText("Безлимит","Unlimited")]];
-  if(limit)rows.push([uiText("Осталось","Remaining"),accountVolume(left)]);
-  if(ME.bypass_limit)rows.push([t("bypassT"),accountVolume(Math.max(0,ME.bypass_limit-(ME.bypass_used||0)))+" / "+accountVolume(ME.bypass_limit)]);
-  const end=ME.vip?t("vipNoEnd"):ME.expires_at?t("fjUntil",{d:dateStr(ME.expires_at)}):"";
-  const label=limit?uiText("Доступно","Available"):uiText("Использовано","Used");
-  const warn=limit>0 && left<=limit/10;
-  const main=topUp?`<button id="usagePacks" class="btn pri wide" onclick="sheetTraffic()">${svg("i-plus",17)} ${esc(t("topUp"))}</button>`:"";
+  const data=usageBalance(ME.traffic_used,ME.traffic_limit);
+  const budget=data && trafficBudget(ME,observationTime());
+  const separate=CFG?.bypass || ME.bypass_limit || ME.bypass_used;
+  const pack=separate?usageBalance(ME.bypass_used,ME.bypass_limit,!!ME.vip):null;
+  const message=!data?uiText("Нет данных о расходе по тарифу.","Plan usage is unavailable."):
+    separate && !pack?uiText("Нет данных об отдельном пакете.","Separate pack usage is unavailable."):
+    !API.live && !PREVIEW?uiText("Данные не обновились. Показан последний известный расход.","Refresh failed. Showing the last known usage."):"";
+  const canShop=!message && !salesPaused();
+  const topUp=data?.limit>0 && canShop && CFG?.traffic_packs?.length;
   const html=`<p class="lead">${uiText("По всем устройствам подписки","Across all devices on this plan")}</p>
-    ${!API.live && !PREVIEW?`<p class="usage-warn">${uiText("Не удалось обновить данные.","Could not refresh your account.")}</p>`:""}
-    <div class="usage-total">
-      ${usageGauge(used,limit)}
-      <div><span>${label}</span><strong>${esc(accountVolume(limit?left:used))}</strong>
-      <small>${esc([ME.plan?planName(ME.plan):"",end].filter(Boolean).join(" · "))}</small></div>
-    </div>
-    ${warn?`<p class="usage-warn">${left===0?uiText("Лимит трафика исчерпан.","Your data allowance has run out."):uiText("Осталось 10% трафика или меньше.","10% or less of your data remains.")}</p>`:""}
-    ${dailyPlanner(budget)}
-    <div class="flow-report">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</div>
-    ${main}
-    <button class="btn ${topUp?"gho":"pri"} wide" onclick="closeSheet();go('devs')">${esc(t("devices"))} · ${ME.devices.length} ${svg("i-chev",17)}</button>
+    ${message?`<p class="usage-warn" role="status">${message}</p>
+      <button type="button" id="usageRefresh" onclick="refreshUsage(this)">${esc(t("refresh"))} ${svg("i-chev",15)}</button>`:""}
+    ${usagePlanReport(data,budget,pack)}
+    ${topUp?`<button id="usagePacks" class="btn pri wide" onclick="usageChild(sheetTraffic,this)">${svg("i-plus",17)}
+      ${pack?uiText("Пакеты для тарифа","View plan data packs"):esc(t("topUp"))}</button>`:""}
+    ${usageExtra(pack,canShop)}
+    <button id="usageDevices" class="btn ${topUp?"gho":"pri"} wide" onclick="closeSheet();go('devs')">${esc(t("devices"))} · ${ME.devices.length} ${svg("i-chev",17)}</button>
     ${CFG?.furai_android && detectOs()==="android"?`<button id="usageAndroid" class="btn gho wide" onclick="openFurai('traffic')">${uiText("На этом телефоне в FURAI","This phone in FURAI")} ${svg("i-arr",17)}</button>`:""}
-    <button class="btn gho wide" onclick="connectionHelp()">${esc(t("diagTitle"))}</button>`;
+    <button id="usageDiagnostics" class="btn gho wide" onclick="usageChild(connectionHelp,this)">${esc(t("diagTitle"))}</button>`;
   if(html===panel._html && budget?.left===panel._balance)return;
   const expanded=$("dailyPlan")?.open,rate=$("dailyRate")?.value;
   const focus=panel.contains(document.activeElement)?document.activeElement:null;
@@ -7622,20 +7808,14 @@ function drawFlow(){
   drawFlowNetwork();
   stats.hidden=!st.has || blocked;
   if(stats.hidden){ stableFuraiMarkup(stats,""); return; }
-  const traffic=limited ? accountSummary(ME.traffic_used||0,ME.traffic_limit) : uiText("Безлимит","Unlimited");
   const devices=st.lim ? st.used+uiText(" из "," of ")+st.lim : st.used+" / ∞";
   const next=svg("i-chev",15);
-  const percent=limited?Math.min(100,Math.max(0,100*ME.traffic_used/ME.traffic_limit)):0;
-  const trafficBar=limited?`<i class="shore-meter" data-low="${percent>=90}" aria-hidden="true"><i style="width:${percent}%"></i></i>`:"";
   stableFuraiMarkup(stats,`
     <button onclick="go('devs')">
       ${svg("flow-devs",22)}<span>${esc(t("devices"))}</span>
       <strong>${esc(devices)}</strong>${next}${flowSlots(st.used,st.lim)}
     </button>
-    <button onclick="flowUsage()">
-      ${svg("flow-traffic",22)}<span>${esc(t("traffic"))}</span>
-      <strong>${esc(traffic)}</strong>${next}${trafficBar}
-    </button>`);
+    ${usageHomeCard(next)}`);
 }
 
 function drawHome(){
@@ -9566,7 +9746,7 @@ async function order(body, title, after, trial){
           plan_id:body.plan_id,devices:body.devices,method:body.method,promo:body.promo || ""};
       } else ME.pending_checkout = null;
       if (pay.type === "paid") markPreparing(r);
-      drawResume();
+      else { drawResume(); activityHub.sync(); }
     }
     if (pay.type === "done"){ await finished({ ...r, trial:!!trial }, after, inView); return; }
     if (!inView()){
@@ -9743,6 +9923,7 @@ function markPreparing(r){
   if (ME.pending_checkout?.id === r.order_id) ME.pending_checkout = null;
   drawResume();
   drawSub();
+  activityHub.sync();
 }
 function waitFor(r, after, paid){
   if ((paid || r.status === "processing") && !ME?.subscription_preparing) markPreparing(r);
@@ -10647,6 +10828,291 @@ function sheetSessions(fromProfile){
   load();
 }
 
+/* Notification centre. The server supplies an account-scoped list of recent
+   events. Current reminders are derived from the profile. Only read markers,
+   never message text, balances or receipt links, persist on this device. */
+const activityHub = (() => {
+  let state = null, delayed;
+  const title = () => uiText("Уведомления","Notifications");
+  const visible = () => sheetOpen() && !!$("activityPanel");
+  const account = () => !ME?.gate && !sessionExpired && ME?.tg_id ? String(ME.tg_id) : "";
+  const same = s => s && s===state && s.owner===account();
+  const storageKey = s => "vpn.seen." + s.owner;
+  function read(s){
+    if (PREVIEW) return [];
+    try {
+      const keys = JSON.parse(localStorage.getItem(storageKey(s)));
+      return Array.isArray(keys) ? keys.filter(k=>typeof k==="string" && k.length<=90).slice(-120) : [];
+    } catch { return []; }
+  }
+  function bind(){
+    const owner = account();
+    if (owner !== (state?.owner || "")){
+      clearTimeout(delayed);
+      state = owner ? {owner,items:[],seen:new Set(),fetched:0,busy:false,error:false,more:false,unread:false} : null;
+      if (state) state.seen = new Set(read(state));
+      if (visible()) closeSheet();
+    }
+    $("btnActivity").hidden = !state;
+    return state;
+  }
+  function remember(keys){
+    if (!same(state) || !keys.length) return;
+    const recent = [...new Set([...read(state), ...state.seen, ...keys])].slice(-120);
+    state.seen = new Set(recent);
+    if (!PREVIEW){
+      try { localStorage.setItem(storageKey(state),JSON.stringify(recent)); } catch {}
+    }
+    paint();
+  }
+  function seenReply(messages){
+    if (!same(state) || visualSuspended() || !sheetOpen() || !$("chatBox")) return;
+    const message = messages?.findLast ? messages.findLast(m=>m.from_admin) :
+      (messages || []).slice().reverse().find(m=>m.from_admin);
+    const key = "reply." + message?.id;
+    if (message?.id && !state.seen.has(key)) remember([key]);
+  }
+  function reminders(){
+    const m = ME, alerts = [], now = observationTime();
+    const add = (key,icon,name,note,action) => alerts.push({key,icon,name,note,action});
+    const order = m.preparing_order, pending = m.pending_checkout;
+    const delivered = o => o && state.items.some(e=>e.type==="order" && e.id===o.id);
+    if (m.subscription_preparing && !delivered(order)){
+      add("preparing."+(order?.id || 0),"i-shield",t(m.gift_preparing?"giftReserved":"paymentReceived"),
+        t(m.gift_preparing?"giftPreparing":"purchasePreparing"), order ? ()=>details(order) : ()=>navigate("sub"));
+    } else if (pending?.id && !m.blocked && !delivered(pending)){
+      add("pending."+pending.id,"i-wallet",uiText("Есть открытый счёт","Open invoice"),
+        t("orderNumber",{id:pending.id})+" · "+orderAmount(pending),()=>navigate("home"));
+    }
+    if (m.blocked){
+      const help = CFG?.support_chat || supportUrl();
+      add("blocked."+m.expires_at,"i-shield",uiText("Доступ ограничен","Access restricted"),
+        help?uiText("Уточните причину у поддержки","Contact support for help"):uiText("Подключение недоступно","Connection unavailable"),
+        help?()=>sheetSupport():null);
+      return alerts;
+    }
+    const remaining = m.expires_at - now;
+    if (!m.vip && !m.subscription_preparing && !pending && m.expires_at>0 && remaining<=3*86400 && remaining>=-30*86400){
+      const ended = remaining<=0;
+      const grace = m.grace_until>now ? m.grace_until : (m.tg_only_until || 0);
+      const note = grace>now && ended ?
+        (m.grace_until>now ? uiText("Льготный доступ до ","Grace period until ") : uiText("Только Telegram до ","Telegram only until "))+fmtTime(grace) :
+        (ended ? uiText("Выбрать тариф","Choose a plan") : uiText("До ","Until ")+fmtTime(m.expires_at));
+      add((ended?"ended.":"ending.")+m.expires_at,"i-shield",
+        ended ? uiText("Срок подписки истёк","Subscription expired") : uiText("Подписка скоро закончится","Subscription ending soon"),
+        note,()=>navigate("sub"));
+    }
+    const balance = !m.vip && m.has_subscription && remaining>0 && usageBalance(m.traffic_used,m.traffic_limit);
+    if (balance?.low){
+      const full = balance.left===0;
+      add((full?"empty.":"low.")+m.expires_at+"."+m.traffic_limit,"i-down",
+        full?uiText("Трафик закончился","Traffic limit reached"):uiText("Осталось мало трафика","Running low on data"),
+        uiText("Использовано ","Used ")+balance.badge+" · "+uiText("Посмотреть расход","View usage"),flowUsage);
+    }
+    return alerts;
+  }
+  function eventCard(e){
+    const key = e.type+"."+e.id, at = e.at;
+    if (e.type==="reply" && CFG?.support_chat)
+      return {key,at,icon:"i-chat",name:uiText("Ответ поддержки","Support replied"),note:uiText("Открыть переписку","Open conversation"),action:()=>sheetSupport()};
+    if (e.type==="order" && e.order){
+      const o = e.order;
+      return {key,at,icon:o.kind==="gift"?"i-gift":"i-wallet",name:orderKind(o)+" · "+orderAmount(o),
+        note:t("orderNumber",{id:o.id})+" · "+orderState(o),action:()=>details(o)};
+    }
+    if (e.type==="reward"){
+      const note = [e.days>0?"+"+e.days+" "+pl(e.days,"dN"):"",e.money>0?"+"+money(e.money):""].filter(Boolean).join(" · ");
+      if (note) return {key,at,icon:"i-gift",name:uiText("Бонус за приглашение","Referral reward"),note,action:inviteRow()?sheetInvite:null};
+    }
+    if (e.type==="payout"){
+      const label = {paid:"poPaid",rejected:"poRejected",cancelled:"poCancelled"}[e.status];
+      if (label) return {key,at,icon:"i-wallet",name:uiText("Вывод средств","Withdrawal")+" · "+orderAmount(e),note:t(label),action:sheetInvite};
+    }
+    return null;
+  }
+  function entries(){
+    const cutoff=observationTime()-30*86400;
+    return [...reminders(), ...state.items.filter(e=>e.at>=cutoff).map(eventCard).filter(Boolean)];
+  }
+  function navigate(tab){
+    closeSheet();
+    go(tab);
+    if (tab==="home" && !$("checkoutResume").hidden){
+      const pending=$("checkoutResume");
+      pending.querySelector("button")?.focus({preventScroll:true});
+      pending.scrollIntoView({block:"center"});
+    }
+  }
+  function details(o){
+    sheetOrderDetails(o,returnToList);
+    if ($("ordersBack")) $("ordersBack").textContent=title();
+  }
+  function returnToList(){
+    if (same(state)) open(true);
+  }
+  function follow(row){
+    const s=state;
+    if (!same(s)) return;
+    s.scroll=$("sheet").scrollTop;
+    s.focus=row.key;
+    // An unsuccessful chat request must leave the reply unread.
+    if (!row.key.startsWith("reply.")) remember([row.key]);
+    if (!row.action) return;
+    const prev=$("activityPanel");
+    Promise.resolve(row.action()).then(()=>{
+      if (same(s) && !prev.isConnected && sheetOpen() && !onSheetBack &&
+          ($("chatBox") || $("supportLinkTitle") || $("usageContent") || $("referralHeading"))) onSheetBack=returnToList;
+    }).catch(e=>{ if (same(s)) toast(apiError(e),"bad"); });
+  }
+  function paint(){
+    const s=state;
+    if (!same(s)) return;
+    const all=entries(), fresh=all.filter(o=>!s.seen.has(o.key)), n=fresh.length;
+    const badge=$("activityBadge");
+    badge.hidden=!n;
+    badge.textContent=n>9?"9+":String(n);
+    $("btnActivity").setAttribute("aria-label",title()+(n?" · "+uiText("Новых","Unread")+" "+n:""));
+    if (!visible()) return;
+    const sh=$("sheet"), top=sh.scrollTop, focus=document.activeElement?.dataset?.eventKey;
+    const list=$("activityItems");
+    $("activityAll").setAttribute("aria-pressed",String(!s.unread));
+    $("activityNew").setAttribute("aria-pressed",String(s.unread));
+    $("activityNew").textContent=uiText("Новые","Unread")+(n?" · "+n:"");
+    $("activitySeen").disabled=!n;
+    $("activitySeen").textContent=n?uiText("Прочитать все","Mark all as read"):uiText("Всё прочитано","All read");
+    $("activityRefresh").disabled=s.busy;
+    $("activityRefresh").classList.toggle("spin",s.busy);
+    $("activityMsg").textContent=s.busy?uiText("Обновляем…","Refreshing…"):
+      s.error?uiText("Не удалось обновить события. Повторите позже.","Couldn’t refresh events. Try again later."):"";
+    $("activityMsg").hidden=!s.busy && !s.error;
+    $("activityRetry").hidden=!s.error || s.busy;
+    const rows=s.unread?fresh:all;
+    const render = (part,label)=>part.length?`<h4>${esc(label)}</h4>${part.map(o=>{
+      const unread=!s.seen.has(o.key);
+      return `<button class="event-item" data-event-key="${esc(o.key)}" data-fresh="${unread}">
+        <span class="event-symbol" aria-hidden="true">${svg(o.icon,19)}</span>
+        <span class="event-copy">
+          ${o.at?`<small>${esc(fmtTime(o.at))}</small>`:""}
+          <b>${esc(o.name)}</b>
+          <span>${esc(o.note)}</span>
+        </span>
+        <span class="event-end">${unread?`<i role="img" aria-label="${uiText("Новое","Unread")}"></i>`:""}
+        ${o.action?svg("i-chev",14,'aria-hidden="true"'):""}</span>
+      </button>`;
+    }).join("")}`:"";
+    const reminders=rows.filter(r=>!r.at), recent=rows.filter(r=>r.at);
+    list.innerHTML=render(reminders,uiText("Сейчас","Now"))+
+      render(recent,uiText("За последние 30 дней","Last 30 days"))+
+      (!rows.length && !s.busy && !s.error ? `<div class="empty">${svg("i-shield",28)}<b>${s.unread?uiText("Новых уведомлений нет","No unread notifications"):uiText("Пока без уведомлений","No notifications yet")}</b></div>`:"");
+    list.querySelectorAll(".event-item").forEach((button,i)=>button.onclick=()=>follow(rows[i]));
+    $("activityLimit").hidden=!s.more;
+    if (focus) restoreFocus(focus);
+    sh.scrollTop=top;
+  }
+  function restoreFocus(key){
+    const row=[...$("activityItems").querySelectorAll("button")].find(el=>el.dataset.eventKey===key);
+    (row || $(state.unread?"activityNew":"activityAll")).focus({preventScroll:true});
+  }
+  async function refresh(includeProfile=false){
+    const s=state;
+    clearTimeout(delayed);
+    if (!same(s) || s.busy || PREVIEW || visualSuspended()) return;
+    s.busy=true;
+    paint();
+    try {
+      if (navigator.onLine===false) throw Error();
+      if (includeProfile) await loadAll();
+      if (!same(s)) return;
+      if (!API.live) throw Error();
+      const history=s.history;
+      const result=await API.call("/api/app/activity");
+      if (!same(s)) return;
+      // A purchase completed while this request was in flight.
+      if (s.history!==history){
+        s.fetched=0;
+        delayed=setTimeout(()=>{if(same(s)) refresh();},0);
+        return;
+      }
+      if (!Array.isArray(result?.items)) throw Error();
+      s.items=result.items;
+      // The feed can observe delivery before the profile refreshed in the background.
+      const outstanding=ME.preparing_order || ME.pending_checkout;
+      if (outstanding && s.items.some(e=>e.type==="order" && e.id===outstanding.id) && !includeProfile)
+        loadAll();
+      s.more=!!result.has_more;
+      s.fetched=Date.now();
+      s.error=false;
+    } catch (e){
+      if (!same(s)) return;
+      s.error=true;
+      s.fetched=Date.now();
+      if (e?.status===401 || e?.status===403){
+        s.items=[];
+        s.more=false;
+        if (!loading) reload();
+      }
+    } finally {
+      s.busy=false;
+      if (same(s)) paint();
+    }
+  }
+  function sync(){
+    const s=bind();
+    if (!s) return;
+    const history = (ME.history || []).map(o=>o.id).join(",");
+    const changed = s.history!==undefined && s.history!==history;
+    s.history=history;
+    if (changed) s.fetched=0;
+    paint();
+    if (!PREVIEW && API.live && !visualSuspended() && !s.busy && Date.now()-s.fetched>=60000){
+      clearTimeout(delayed);
+      delayed=setTimeout(()=>{ if (same(s)) refresh(); },changed || visible()?0:1300);
+    }
+  }
+  function open(back=false){
+    const s=bind();
+    if(!s)return;
+    if(!back){s.unread=false;s.scroll=0;s.focus=null;}
+    openSheet(`<h3>${title()}</h3><div id="activityPanel">
+      <div class="activity-tabs">
+        <div class="chips seg" role="group" aria-label="${title()}">
+          <button class="chip" id="activityAll">${uiText("Все","All")}</button>
+          <button class="chip" id="activityNew"></button>
+        </div>
+        <button class="tool" id="activityRefresh" aria-label="${esc(t("refresh"))}">${svg("i-ref",19)}</button>
+      </div>
+      <div class="activity-state"><span id="activityMsg" role="status" hidden></span>
+        <button id="activityRetry" hidden>${esc(t("retry"))}</button></div>
+      <div class="activity-toolbar"><button id="activitySeen"></button>
+        <button id="activityHistory">${esc(t("history"))}${svg("i-chev",14)}</button></div>
+      <div id="activityItems"></div>
+      <p id="activityLimit" hidden>${uiText("Показаны 30 последних событий.","Showing the 30 most recent events.")}</p>
+      <p class="activity-foot">${uiText("Отметки о прочтении хранятся на этом устройстве.","Read status is kept on this device.")}</p>
+    </div>`);
+    $("activityAll").onclick=()=>{s.unread=false;paint();};
+    $("activityNew").onclick=()=>{s.unread=true;paint();};
+    $("activitySeen").onclick=()=>{remember(entries().map(e=>e.key));$(s.unread?"activityNew":"activityAll").focus({preventScroll:true});};
+    $("activityHistory").onclick=()=>{s.scroll=$("sheet").scrollTop;s.focus=null;sheetHistory(null,returnToList);};
+    $("activityRefresh").onclick=$("activityRetry").onclick=()=>refresh(true);
+    $("activityRefresh").hidden=PREVIEW;
+    paint();
+    if(back){
+      $("sheet").scrollTop=s.scroll;
+      if (s.focus) restoreFocus(s.focus);
+      else $("activityHistory").focus({preventScroll:true});
+    }
+    const stale=Date.now()-lastAccountTime*1000>=15000;
+    if (!s.fetched || s.error || stale || Date.now()-s.fetched>=15000) refresh(stale);
+  }
+  window.addEventListener("storage",e=>{
+    if (same(state) && e.key===storageKey(state)){
+      state.seen=new Set(read(state));
+      paint();
+    }
+  });
+  return {sync,open,refresh,seenReply};
+})();
+
 function sheetProfile(){
   const u = (!PREVIEW && tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
   const name = (ME && ME.first_name) || u.first_name || t("yourProfile");
@@ -10737,8 +11203,10 @@ function inviteRow(){
 }
 let REFD = null;
 async function sheetInvite(){
+  const inView=checkoutView();
   let d;
-  try { d = await API.call("/api/app/referrals"); } catch (e){ return toast(apiError(e), "bad"); }
+  try { d = await API.call("/api/app/referrals"); } catch (e){ if(inView())toast(apiError(e), "bad"); return; }
+  if (!inView()) return;
   REFD = d;
   if (!d.enabled && !d.wallet) return toast(t("inviteOff"), "bad");
   const w = d.wallet;
@@ -10753,7 +11221,7 @@ async function sheetInvite(){
   const topPeriod = { week:"perWeek", month:"perMonth2", all:"perAll" }[d.top_period] || "perAll";
   const pend = w && (w.history || []).find(h => h.status === "pending");
   const st = { pending:"poPending", paid:"poPaid", rejected:"poRejected", cancelled:"poCancelled" };
-  openSheet(`<h3>${esc(t(d.enabled ? "invite" : "walletT"))}<i>.</i></h3>
+  openSheet(`<h3 id="referralHeading">${esc(t(d.enabled ? "invite" : "walletT"))}<i>.</i></h3>
     <p class="lead">${esc(d.enabled ? rule : t("refEnded"))}</p>
     ${w ? walletHtml(w, pend) : ""}
     ${d.enabled ? (d.link ? `<div class="reflink">${svg("i-link", 18)}<span>${esc(d.link)}</span></div>
@@ -10942,9 +11410,18 @@ function sheetOrderDetails(o, back = sheetHistory){
   if (back !== sheetHistory) onSheetBack = back;
   $("copyOrder").onclick = () => copyText(o.id,uiText("Номер скопирован","Order number copied"));
   if ($("orderReceipt")) $("orderReceipt").onclick = () => openPay(o.receipt_url, false);
-  if ($("orderToSupport")) $("orderToSupport").onclick = () => sheetSupport([title, orderKind(o), orderAmount(o), orderState(o)].join(" · ") + "\n");
+  if ($("orderToSupport")) $("orderToSupport").onclick = () => {
+    const label=$("ordersBack").textContent, owner=ME?.tg_id;
+    sheetSupport([title, orderKind(o), orderAmount(o), orderState(o)].join(" · ") + "\n");
+    if ($("chatBox") || $("supportLinkTitle")) onSheetBack=()=>{
+      if (!ME || owner!==ME.tg_id) return closeSheet();
+      sheetOrderDetails(o,back);
+      $("ordersBack").textContent=label;
+      $("orderToSupport")?.focus();
+    };
+  };
 }
-function sheetHistory(saved){
+function sheetHistory(saved, parent=null){
   const totals = (ME?.spent_by_currency || []).map(o => orderAmount(o)).join(" · ");
   const kinds = ["purchase","gift","devices","traffic","bypass"];
   const search = uiText("Номер заказа","Order number");
@@ -10973,6 +11450,7 @@ function sheetHistory(saved){
     <div class="rows" id="purchaseList"></div>
     <p id="purchaseProblem" role="alert"></p>
     <button class="btn gho wide" id="olderOrders" hidden></button>`);
+  if (parent) onSheetBack=parent;
   const list = $("purchaseList"), button = $("olderOrders"), owner = ME?.tg_id;
   const number = $("purchaseNumber"), kind = $("purchaseKind"), status = $("purchaseStatus");
   const count = $("purchaseCount"), problem = $("purchaseProblem"), reset = $("purchaseReset");
@@ -10999,7 +11477,7 @@ function sheetHistory(saved){
       <span class="v">${esc(orderAmount(o))}</span>`;
     row.onclick = () => {
       const state = {items, before, scroll:$("sheet").scrollTop, selected:o.id, number:number.value, kind:kind.value, status:status.value};
-      sheetOrderDetails(o, () => sheetHistory(state));
+      sheetOrderDetails(o, () => sheetHistory(state,parent));
     };
     list.append(row);
   }
@@ -11406,13 +11884,17 @@ function drawChat(list, sent=false, hasMore=false){
   box.dataset.last = String(list.at(-1)?.id || 0);
   box.scrollTop = !list.length ? 0 : follow ? box.scrollHeight : top;
   box.dataset.follow = String(follow || nearChatEnd(box));
-  const bottom = () => { box.scrollTop = box.scrollHeight; update.hidden = true; };
+  if (follow || nearChatEnd(box)) activityHub.seenReply(list);
+  const bottom = () => { box.scrollTop = box.scrollHeight; update.hidden = true; activityHub.seenReply(box._chat); };
   update.hidden = follow || nearChatEnd(box);
   update.textContent = t("moreMessages") + " ↓";
   update.onclick = bottom;
   box.onscroll = () => {
     box.dataset.follow = String(nearChatEnd(box));
-    if (nearChatEnd(box) && update.onclick === bottom) update.hidden = true;
+    if (nearChatEnd(box) && update.onclick === bottom){
+      update.hidden = true;
+      activityHub.seenReply(box._chat);
+    }
   };
 }
 async function sendSupport(retry=false){
@@ -11458,14 +11940,16 @@ function fmtTime(ts){
   return d.toLocaleString(LANG === "ru" ? "ru-RU" : "en-GB", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" });
 }
 function sheetSupportLink(){
+  const parent=$("chatBox") && onSheetBack;
   const url = supportUrl();
   const id = (ME && ME.tg_id) || "";
-  openSheet(`<h3>${esc(t("support"))}<i>.</i></h3>
+  openSheet(`<h3 id="supportLinkTitle">${esc(t("support"))}<i>.</i></h3>
     ${url ? `<p class="lead">${esc(t("supportLead", { id }))}</p>
       <button class="btn pri wide" onclick="openSupport()">${esc(t("writeSupport"))}</button>
       <button class="btn gho wide" onclick="copyText('${jsq(id)}','${jsq(t("idCopied"))}')">${esc(t("copyId"))}</button>`
     : `<p class="lead">${esc(t("noSupport"))}</p>
       <button class="btn gho wide" onclick="closeSheet()">${esc(t("ok"))}</button>`}`);
+  if (parent) onSheetBack=parent;
 }
 function openSupport(){
   const url = supportUrl();

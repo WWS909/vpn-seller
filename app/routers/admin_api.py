@@ -891,6 +891,25 @@ def _get_user(db: Session, tg_id: int) -> User:
     return user
 
 
+def _customer_order_summary(db: Session, user_id: int) -> dict:
+    """Full history, including delivery work older than the 30 most recent orders."""
+    tx = Transaction
+    rows = (db.query(tx.status, tx.currency, func.count(tx.id), func.sum(tx.amount), func.max(tx.paid_at))
+            .filter(tx.user_id == user_id, or_(
+                tx.status.in_(("paid", "processing")),
+                and_(tx.status == "success", tx.amount > 0, tx.gateway.is_distinct_from("test"),
+                     tx.method.is_distinct_from("test"), tx.receipt_hold.is_not(True))))
+            .group_by(tx.status, tx.currency).order_by(tx.currency).all())
+    summary = {"payments": [], "waiting": 0, "processing": 0}
+    for status, currency, count, amount, completed_at in rows:
+        if status == "success":
+            summary["payments"].append({"currency": currency, "amount": round(amount, 2),
+                                        "count": count, "completed_at": completed_at or 0})
+        else:
+            summary["waiting" if status == "paid" else "processing"] += count
+    return summary
+
+
 @router.get("/users/{tg_id}")
 def user_card(tg_id: int, db: Session = Depends(get_db), _=A):
     user = _get_user(db, tg_id)
@@ -904,7 +923,8 @@ def user_card(tg_id: int, db: Session = Depends(get_db), _=A):
             "email": access.email_for(user),
             "devices": access.devices(db, user),
             "orders": [_tx_out(t) for t in orders],
-            # The order list is a page of history. The total must include older purchases too.
+            "order_summary": _customer_order_summary(db, user.id),
+            # Legacy scalar for older clients. The panel uses order_summary by currency.
             "spent": round(db.query(func.sum(Transaction.amount)).filter(
                 Transaction.user_id == user.id, Transaction.status == "success").scalar() or 0, 2),
             "synced_at": user.synced_at or 0,
@@ -923,12 +943,18 @@ def _bl_out(db: Session, user: User) -> dict | None:
 # Device/import history is intentionally separate from raw logs and connection credentials.
 class CustomerNote(BaseModel):
     note: str = Field(max_length=2000)
+    previous: str | None = Field(None, max_length=2000)
 
 
 @router.put("/users/{tg_id}/note")
 def customer_note(tg_id: int, body: CustomerNote, db: Session = Depends(get_db), admin=A):
     u = _get_user(db, tg_id)
-    u.admin_note = body.note.strip()
+    change = update(User).where(User.id == u.id)
+    if body.previous is not None:
+        change = change.where(func.coalesce(User.admin_note, "") == body.previous)
+    if not db.execute(change.values(admin_note=body.note.strip())
+                      .execution_options(synchronize_session=False)).rowcount:
+        raise HTTPException(409, "Customer note changed")
     loyalty.event(db, u, "note")
     core.audit(db, "Customer note updated", admin, f"tg:{tg_id}")
     return {"ok": True}

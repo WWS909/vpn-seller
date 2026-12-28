@@ -2,6 +2,9 @@
 
 ## 1.5.0 — 2026-12-25
 
+- The Mini App bell opens reminders for expiry, data usage and outstanding invoices, plus the latest support reply, purchases, rewards and withdrawal decisions. Open a related screen or filter to unread events. Read status is stored separately per account on this device.
+- Data usage now separates the main and extra allowances, remaining data and overages. Incomplete counters prompt a refresh and hide the purchase action.
+- Customer profiles have section navigation, lifetime totals per currency and delivery counts. Note and message drafts stay in the current tab. Conflicting note edits show both versions to the second operator.
 - Compare plans for a minimum number of devices, including extra slots and automatic discounts. Sort by total, daily price or term. The shop rechecks promo codes after selection. Expired plans no longer promise free renewal of extra slots.
 - Each invoice shows the order number, total and a manual status check. Checks resume on reconnection. A late response leaves the current support chat and newer selections untouched. An order being fulfilled no longer shows a payment link.
 - The Mini App declines a new subscription checkout while an earlier subscription awaits delivery. Balance checkout checks the displayed balance in the debit itself. A changed balance requires confirmation again. Previously paid orders and provider notifications still go through the delivery queue.

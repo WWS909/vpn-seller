@@ -88,7 +88,9 @@ Customers choose a plan in Telegram, then open their preferred VPN app to connec
 
 <p align="center"><em>Cost per day　·　Android setup　·　Device management</em></p>
 
-- **Compare plans.** See duration, allowances, daily price, discounts and the new expiry date. If terms change during checkout, the customer must confirm the revised offer.
+- **Notifications.** The bell shows renewal, data and open invoice reminders. See up to 30 events from the past 30 days, including the latest support reply, purchases, referral rewards and withdrawal decisions. Unread status is specific to this account and device.
+- **Data usage.** Check remaining data and overages for the main and separate allowances. The daily calculator estimates how long the balance will last at a chosen rate. Refresh counters if data is incomplete.
+- **Choose a plan.** See duration, allowances, daily price, discounts and the new expiry date. If terms change during checkout, the customer must confirm the revised offer.
 - **Connect.** Choose a device for instructions, one-tap import, a link or a QR code. There is a separate TV tab. Supported apps include Happ, v2RayTun, Incy, OneXray, Karing and Hiddify. Availability depends on the platform and device ID policy.
 - **Check import.** The store records when a client fetches its settings. Use the VPN app to check the connection itself.
 - **Find a location.** Search countries, save favourites on the device and filter by load. Refresh the subscription to pick up newly added locations.
@@ -202,7 +204,9 @@ Start with the **Needs attention** queue. Open orders awaiting delivery, servers
 
 <p align="center"><em>Purchases and expiry　·　Usage by location　·　Personal offers</em></p>
 
-The profile brings together the plan, payments, savings, loyalty tier, acquisition source, devices and import times. Review previous events, compare daily usage across locations, add a private staff note or open the conversation.
+The profile shows lifetime payments by currency and counts orders awaiting delivery or being processed. Review the plan, savings, loyalty tier, acquisition source, devices, import times and data usage.
+
+Note and message drafts stay in memory in the current tab for each customer. If another operator edits the note first, compare both versions before saving. Check the customer's name and ID before confirming a block or resetting devices.
 
 **When a customer replaces a phone**, an operator can check for a free slot, help unlink the previous device and check whether the new client fetched its settings. Owners can adjust expiry and limits, retry synchronisation, block access or make a personal offer.
 

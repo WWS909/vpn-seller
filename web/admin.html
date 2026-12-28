@@ -1186,6 +1186,75 @@ body:has(#jumpBox[open],.ovl.show){overflow:hidden}
 .crm .inrow input{flex:1 0 55px;width:60px}
 .crm .field input,.crm .field select,.crm .field textarea{background:var(--surface)}
 #customerNote{margin-bottom:8px}
+/* Customer drawer. All sections stay reachable by scrolling and keyboard. */
+#drawer:has(#customerWorkbench){height:100dvh;overscroll-behavior:contain;scroll-padding-top:105px;padding:0 18px 28px}
+#customerWorkbench{overflow-wrap:anywhere;min-width:0}
+#customerWorkbench :is(button,input,textarea,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#customerWorkbench .btn{max-width:100%;white-space:normal;min-height:36px}
+#customerWorkbench .mh{gap:4px;margin:0;padding:12px 0 10px}
+#customerWorkbench .mh>div{flex:1;min-width:0}
+#customerWorkbench .mh h3,#customerWorkbench .mh .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#customerWorkbench .mh .x,#customerRefresh{display:grid;place-items:center;flex:none;width:38px;height:38px}
+#customerRefresh{color:var(--muted);background:var(--surface2);border:1px solid var(--brd);border-radius:10px;cursor:pointer}
+#customerRefresh:disabled{opacity:.6;cursor:progress}
+#customerHead{position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:9px;border-bottom:1px solid var(--brd)}
+#customerNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.26fr);gap:2px}
+#customerNav button{position:relative;min-width:0;min-height:38px;font:600 12px var(--font-b);padding:4px 2px;
+  color:var(--muted);border:0;border-radius:9px;background:none;cursor:pointer;transition:background-color .16s,color .16s}
+#customerNav button:hover{color:var(--txt);background:var(--surface2)}
+#customerNav [aria-current]{background:var(--accent-weak);color:var(--accent-txt,var(--accent))}
+#customerNav [data-draft]::after{content:"";position:absolute;top:3px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+#customerWorkbench section{min-width:0}
+#customerWorkbench .customer-area{padding-top:15px}
+#customerWorkbench .customer-area+.customer-area{margin-top:16px;border-top:1px solid var(--brd)}
+#customerWorkbench .customer-area:focus{outline:none}
+#customerWorkbench h4{margin:0 0 10px;font-size:15px}
+#customerWorkbench .customer-id{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#customerWorkbench .customer-id .usub{flex:1 1 160px}
+#customerWorkbench .mini-stat{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
+#customerWorkbench .mini-stat>div{min-width:0;padding:10px;font-variant-numeric:tabular-nums;line-height:1.45}
+#customerWorkbench .mini-stat span{display:block;font-size:11.5px}
+#customerWorkbench .mini-stat b{font-size:14px;font-weight:600}
+#customerWorkbench .mini-stat button,.customer-queue button{display:inline-flex;align-items:center;gap:5px;color:var(--accent-txt,var(--accent));padding:0;border:0;cursor:pointer;background:none;font:inherit;text-align:left}
+#customerWorkbench .mini-stat button:hover,.customer-queue button:hover{text-decoration:underline}
+#customerTrafficMeter{display:block;width:100%;height:5px;margin-top:7px;accent-color:var(--accent)}
+#customerMoney{border:1px solid var(--brd);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--muted);margin-bottom:8px}
+#customerMoney .crm-line{margin-top:5px;gap:3px 10px}
+#customerMoney b{color:var(--txt);font-size:14px}
+.customer-queue{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:13px;margin:10px 0 13px;color:var(--muted)}
+.customer-queue button{font-weight:600;min-height:30px}
+#customerWorkbench .customer-savings{margin-top:8px;color:var(--muted)}
+.customer-savings summary{cursor:pointer;color:var(--txt)}
+#customerWorkbench .hrow{grid-template-columns:auto minmax(0,1fr) auto}
+#customerWorkbench .hrow>*{min-width:0}
+#customerWorkbench .hrow a[href]{color:var(--accent-txt,var(--accent));text-decoration:underline;text-underline-offset:3px}
+#customerWorkbench .field,#customerWorkbench .two>*{min-width:0}
+#customerWorkbench .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#customerWorkbench .keybox span{min-width:0}
+#customerWorkbench .customer-compose{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.customer-compose output{flex:1;min-width:110px;font-size:12px;color:var(--muted);line-height:1.45}
+#customerNoteConflict{border:1px solid var(--brd2);padding:10px;border-radius:10px;font-size:12px;margin:4px 0 12px}
+#customerNoteConflict summary{cursor:pointer;color:var(--accent-txt,var(--accent))}
+#customerNoteConflict p{white-space:pre-wrap;max-height:28dvh;overflow:auto}
+#customerWorkbench .crm-tabs button{min-height:36px}
+@media(max-width:480px){
+  #drawer:has(#customerWorkbench){padding-inline:14px;scroll-padding-top:115px}
+  #customerWorkbench .btn,#customerWorkbench .crm-tabs button,#customerNav button{min-height:42px}
+  #customerWorkbench .crm-tabs button{flex:1 1 42%}
+  #customerWorkbench .crm-tabs:has([data-ct=offers]) button{flex-basis:30%}
+  #customerWorkbench .hrow{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+  #customerWorkbench .hrow span:first-child{grid-column:1/-1;font-size:11.5px}
+  #customerWorkbench .hrow b{max-width:115px}
+  #customerWorkbench .two{grid-template-columns:minmax(0,1fr);gap:0}
+  #customerNav button{font-size:11.5px}
+}
+@media(max-height:480px){
+  #customerHead .mh{padding-block:5px}
+  #customerHead #customerNav button{min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  #drawer:has(#customerWorkbench),#customerNav button{transition:none}
+}
 .fleet-head{justify-content:space-between}
 .fleet-head h3{margin:0}
 .fleet-head .tabs button{white-space:nowrap}
@@ -2616,7 +2685,8 @@ async function api(path, { method = "GET", body = null } = {}){
   try { data = await r.json(); } catch (e) {}
   if (TOKEN !== sessionToken || (method === "GET" && seq !== ROUTE_SEQ)) throw new Stale("stale");
   if (r.status === 401 && path !== "/login"){ showLogin(); throw new Error(t("badLogin")); }
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : (data.detail ? JSON.stringify(data.detail) : t("error") + " " + r.status));
+  if (!r.ok) throw Object.assign(new Error(typeof data.detail === "string" ? data.detail :
+    (data.detail ? JSON.stringify(data.detail) : t("error") + " " + r.status)), {status:r.status});
   return data;
 }
 function fail(e){ if (e instanceof Stale) return; toast(e.message || t("error"), true); }
@@ -2629,6 +2699,7 @@ function showLogin(){
   clearTimeout(netTimer); clearTimeout(batchTimer); netResult=null; poolCache=[]; seenUsers=[];pickedUsers.clear();
   netState={days:7,id:0,scope:"all",q:"",seq:0};
   resetInbox(); supportDrafts.clear(); sendingReplies.clear(); orderScope = {}; orderReturn = null; orderFocus = null;
+  customerDrafts.clear(); customerWrites.clear();
   $("jumpQ").value = ""; $("jumpList").replaceChildren();
   badges = {}; uq = {q:"",status:"",offset:0}; orderSearch = ""; oStatus = ""; orderOffset = 0;
   rFilter = {status:"pending",q:"",stars:"0",photos:"all",sort:"newest",page:1}; rBusy.clear();
@@ -2809,6 +2880,8 @@ function openModal(html){ $("modal").innerHTML = html; $("modal").classList.add(
   const f = $("modal").querySelector("input,textarea,select"); if (f) f.focus(); }
 function openDrawer(html){
   const drawer=$("drawer");
+  drawer.removeAttribute("aria-labelledby");
+  drawer.onscroll=null;
   drawer.innerHTML=html;
   drawer.inert=false;
   drawer.classList.add("show");
@@ -3784,8 +3857,11 @@ function accountTools(u){
     <div class="crm-tabs">${tabs.map(([k,label],i)=>`<button data-ct="${k}" aria-pressed="${!i}" onclick="accountTab(this)">${esc(label)}${k==="note"&&a.note?" •":""}</button>`).join("")}</div>
     <div data-area="summary">
       ${l?`<div class="tier-badge">${ic("i-star")} ${esc(l.current.name)} · ${l.current.percent}%<b>${esc(l.spent+" "+l.currency)}</b></div>`:""}
-      ${a.totals.map(x=>row(uiText("Покупки / скидки","Paid / saved"),x.paid+" / "+x.saved+" "+x.currency)).join("")}
-      ${a.totals.length?`<div class="hint">${uiText("Скидки учитываются с момента обновления.","Savings tracked since this update.")}</div>`:""}
+      ${a.totals.length?`<details class="customer-savings">
+        <summary>${uiText("Суммы заказов и скидки","Order totals and savings")}</summary>
+        ${a.totals.map(x=>row(x.currency,[x.paid,x.saved].map(n=>Number(n).toLocaleString(LANG==="ru"?"ru-RU":"en-US",{maximumFractionDigits:2})).join(" / "))).join("")}
+        <div class="hint">${uiText("Сумма всех выполненных заказов / скидки. Включены тестовые и ручные выдачи. Скидки учитываются с момента обновления.",
+          "All completed orders / savings. Includes test and manual grants. Savings tracked since this update.")}</div></details>`:""}
       ${row(uiText("Первый импорт","First import"),dtime(u.first_import_at))}
       ${row(uiText("Последний импорт","Last import"),dtime(Math.max(u.first_import_at||0,a.last_settings||0,...a.devices.map(d=>d.last||0))))}
       ${u.source?row(uiText("Источник","Source"),u.source):""}
@@ -3807,25 +3883,99 @@ function accountTools(u){
         "Imports are requests for settings. They do not verify a VPN connection. Repeat fetches within an hour are grouped.")}</p>
     </div>
     <div data-area="note" class="field" hidden>
-      <label>${uiText("Видно только сотрудникам с доступом к клиентам","Visible to customer management staff only")}</label>
-      <textarea id="customerNote" rows="4" maxlength="2000">${esc(a.note)}</textarea>
-      <button id="saveNote" class="btn sm" onclick="saveCustomerNote(this)">${esc(t("save"))}</button>
+      <label for="customerNote">${uiText("Видно только сотрудникам с доступом к клиентам","Visible to customer management staff only")}</label>
+      <details id="customerNoteConflict" hidden>
+        <summary>${uiText("Заметка изменилась. Сравнить с сохранённой","Note changed. Compare with saved text")}</summary>
+        <p></p><button type="button" class="btn ghost sm" onclick="useSavedNote()">${uiText("Взять сохранённую версию","Use saved version")}</button>
+      </details>
+      <textarea id="customerNote" rows="4" maxlength="2000" aria-describedby="noteStatus"
+        oninput="editCustomerDraft(this,'note')">${esc(a.note)}</textarea>
+      <div class="customer-compose"><output id="noteStatus" for="customerNote"></output>
+        <button id="saveNote" class="btn sm" onclick="saveCustomerNote(this)">${esc(t("save"))}</button></div>
     </div>
     <div data-area="offers" hidden>${"…"}</div>
   </section>`;
 }
+// Only this signed-in tab can restore a draft. Never put messages or notes into Web Storage.
+const customerDrafts=new Map(), customerWrites=new Map();
+let customerRevision=0;
+function customerRoot(id){
+  const root=$("customerWorkbench");
+  return root && !$("drawer").inert && root.dataset.id===String(id) ? root : null;
+}
+function editCustomerDraft(field,kind){
+  const id=field.closest("#customerWorkbench").dataset.id;
+  const drafts=customerDrafts.get(id)||{};
+  if (field.value===field.defaultValue && customerWrites.get(id)?.kind!==kind) delete drafts[kind];
+  else drafts[kind]={text:field.value,base:drafts[kind]?.base ?? field.defaultValue};
+  if (drafts.note || drafts.message) customerDrafts.set(id,drafts);
+  else customerDrafts.delete(id);
+  customerControls(id);
+}
+function customerControls(id){
+  const root=customerRoot(id);
+  if (!root) return;
+  const {note,message}=customerDrafts.get(id)||{}, busy=customerWrites.get(id)?.kind;
+  root.querySelectorAll("#customerAccess .acts-grid button,#customerAccess .inrow button,#clearCustomerDevices")
+    .forEach(b=>b.disabled=!!busy);
+  $("customerRefresh").disabled=!!busy || root.dataset.loading==="1";
+  if ($("customerNote")){
+    const saved=$("customerNote").defaultValue;
+    $("saveNote").disabled=!!busy || !note;
+    $("noteStatus").textContent=busy==="note" ? uiText("Сохраняем…","Saving…") :
+      note ? uiText("Не сохранено","Unsaved changes") : "";
+    root.querySelector('[data-ct="note"]').textContent=uiText("Заметка","Note")+(saved?" •":"")+(note?" *":"");
+    const conflict=$("customerNoteConflict");
+    conflict.hidden=!note || note.base===saved;
+    conflict.querySelector("p").textContent=conflict.hidden ? "" : saved||uiText("Заметка удалена","Note cleared");
+    conflict.querySelector("button").disabled=!!busy;
+  }
+  $("sendCustomerMessage").disabled=!!busy || !message?.text.trim();
+  $("messageStatus").textContent=busy==="message" ? uiText("Отправляем…","Sending…") :
+    message?.warning || (message ? t("draftReply") : "");
+  root.querySelector('[aria-controls="customerOverview"]').toggleAttribute("data-draft",!!note);
+  root.querySelector('[aria-controls="customerMessage"]').toggleAttribute("data-draft",!!message);
+}
+function useSavedNote(){
+  const field=$("customerNote");
+  field.value=field.defaultValue;
+  editCustomerDraft(field,"note");
+  field.focus();
+}
+function finishCustomerWrite(id,write){
+  if (customerWrites.get(id)!==write) return;
+  customerWrites.delete(id);
+  const drafts=customerDrafts.get(id);
+  if (!drafts?.note && !drafts?.message) customerDrafts.delete(id);
+  customerControls(id);
+}
 async function saveCustomerNote(btn){
-  const root=btn.closest(".crm"), note=root.querySelector("textarea").value;
-  btn.disabled=true;
+  const id=btn.closest(".crm").dataset.customer, previous=$("customerNote").defaultValue;
+  const snapshot=customerDrafts.get(id)?.note;
+  if (!snapshot || customerWrites.has(id) || !customerRoot(id)) return;
+  const write={kind:"note"}, seq=drawerSeq;
+  customerWrites.set(id,write); customerControls(id);
   try {
-    await api("/users/"+root.dataset.customer+"/note",{method:"PUT",body:{note}});
-    if (root.isConnected){
-      delete root.dataset.read;
-      root.querySelector('[data-ct="note"]').textContent=uiText("Заметка","Note")+(note.trim()?" •":"");
-      delete root.dataset.read; delete root.dataset.next;
+    if (previous!==snapshot.base && !(await ask(uiText("Заменить изменённую заметку своим текстом?","Replace the updated note with your draft?")))) return;
+    if (seq!==drawerSeq || snapshot!==customerDrafts.get(id)?.note) return;
+    await api("/users/"+id+"/note",{method:"PUT",body:{note:snapshot.text,previous}});
+    ++customerRevision;
+    const drafts=customerDrafts.get(id), saved=snapshot.text.trim();
+    if (drafts?.note===snapshot) delete drafts.note;
+    else if (drafts?.note) drafts.note.base=saved;
+    const crm=customerRoot(id)?.querySelector(".crm");
+    if (crm){
+      delete crm.dataset.read; delete crm.dataset.next;
+      $("customerNote").defaultValue=saved;
+      if (!drafts?.note) $("customerNote").value=saved;
       toast(t("saved"));
     }
-  } catch(e){fail(e);} finally{btn.disabled=false;}
+  } catch(e){
+    if (customerRoot(id) && seq===drawerSeq && e.status===409){
+      toast(uiText("Заметка изменилась. Ваш черновик сохранён.","Note changed. Your draft has been kept."),true);
+      await userCard(id);
+    } else if (customerRoot(id)) fail(e);
+  } finally {finishCustomerWrite(id,write);}
 }
 function eventRow(item){
   const labels={manual:["Ручная выдача, дней","Manual grant, days"],quota:["Лимит трафика, ГБ","Traffic limit, GB"],pool:["Смена группы","Access group changed"],vip_on:["VIP-оформление включено","VIP look enabled"],vip_off:["VIP-оформление отключено","VIP look disabled"],device:["Новое устройство","Device added"],removed:["Удалено устройство","Device removed"],restored:["Возврат устройства","Device restored"],
@@ -3904,9 +4054,7 @@ async function loadDeals(root){
       const r=await api("/users/"+id+"/"+kind,{method:kind==="deal"?"PUT":"POST",body});
       if (root.isConnected && $("drawer").classList.contains("show")){
         toast(r.kept?uiText("Сохранено более выгодное предложение","Better existing offer retained"):t("saved"));
-        const draft=root.querySelector("textarea").value;
         await userCard(Number(id));
-        if(document.querySelector(".crm")?.dataset.customer===id) $("customerNote").value=draft;
       }
     }catch(err){fail(err);}finally{btn.disabled=false;}
   }
@@ -3914,44 +4062,124 @@ async function loadDeals(root){
   $("offerForm").onsubmit=e=>send(e,"offer",{percent:+val("offerPercent"),days:+val("offerDays")});
 }
 
+function customerHeader(u){
+  const name=u.first_name || u.username || String(u.tg_id);
+  const links=[["customerOverview",uiText("Обзор","Overview")],["customerAccess",uiText("Доступ","Access")],
+    ["customerOrders",t("ordersL")],["customerMessage",uiText("Написать","Message")]];
+  return `<header id="customerHead">
+    <div class="mh"><div><h3 id="customerName" title="${esc(name)}">${esc(name)}</h3>
+      <div class="sub">${esc(u.username?"@"+u.username+" · ":"")}${esc(u.tg_id)}</div></div>
+      <button id="customerRefresh" onclick="userCard(${u.tg_id})" aria-label="${esc(t("refresh"))}" title="${esc(t("refresh"))}">${ic("i-refresh")}</button>
+      <button class="x" onclick="closeAll()" aria-label="${esc(t("close"))}">${ic("i-x")}</button></div>
+    <nav id="customerNav" aria-label="${uiText("Разделы карточки","Customer sections")}">
+      ${links.map(([id,label])=>`<button aria-controls="${id}" onclick="customerJump('${id}')">${esc(label)}</button>`).join("")}
+    </nav></header>`;
+}
+function customerJump(id){
+  const drawer=$("drawer"), target=$(id);
+  if (!target || drawer.inert) return;
+  const top=drawer.scrollTop+target.getBoundingClientRect().top-$("customerHead").getBoundingClientRect().bottom;
+  (id==="customerMessage"?$("uMsg"):target).focus({preventScroll:true});
+  drawer.scrollTo({top,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  highlightCustomerSection();
+}
+function highlightCustomerSection(){
+  const drawer=$("drawer"), head=$("customerHead");
+  if (!head || drawer.inert) return;
+  const buttons=[...$("customerNav").children], edge=head.getBoundingClientRect().bottom+4;
+  let current=buttons[0];
+  for (const button of buttons){
+    if ($(button.getAttribute("aria-controls")).getBoundingClientRect().top<=edge) current=button;
+  }
+  if (drawer.scrollTop>0 && drawer.scrollHeight-drawer.scrollTop-drawer.clientHeight<=2)
+    current=$("customerOrders").contains(document.activeElement)?buttons[2]:buttons.at(-1);
+  for (const b of buttons){
+    if (b===current) b.setAttribute("aria-current","location"); else b.removeAttribute("aria-current");
+  }
+}
+function customerTabKey(e){
+  if (e.key!=="Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+  const controls=[...e.currentTarget.querySelectorAll("button,input,textarea,select,a[href],summary")]
+    .filter(el=>!el.disabled && el.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if (e.shiftKey && e.target===first){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && e.target===last){ e.preventDefault(); first.focus(); }
+}
+function customerSnapshot(u){
+  const summary=u.order_summary;
+  const amounts=summary?.payments || (u.account?.totals||[]).filter(x=>x.paid>0).map(x=>({...x,amount:x.paid}));
+  const payments=amounts.map(x=>{
+    const total=Number(x.amount).toLocaleString(LANG==="ru"?"ru-RU":"en-US",{maximumFractionDigits:2})+" "+(x.currency||"—");
+    const detail=[x.count?t("orderCount",{n:x.count}):"",x.completed_at?date(x.completed_at):""].filter(Boolean).join(" · ");
+    return `<div class="crm-line"><b>${esc(total)}</b><span>${esc(detail)}</span></div>`;
+  }).join("");
+  const queue=(count,status,label)=>{
+    if (!count) return "";
+    const text=esc(label+" · "+count);
+    return pageAllowed("orders") ? `<button data-queue="${status}" onclick="closeAll();showOrders('${status}','',{user:${u.tg_id}})">${text} ${ic("i-forward","xs")}</button>` : `<span>${text}</span>`;
+  };
+  return `<div class="mini-stat">
+      <div><span>${u.plan ? esc(t("until")+" · "+u.plan) : uiText("Срок действия","Access until")}</span><b>${date(u.expires_at)}</b></div>
+      <div><span>${uiText("Активность на ноде","Node activity")}</span><b title="${esc(dtime(u.active_at))}">${esc(ago(u.active_at))}</b></div>
+      <div><span>${esc(t("deviceL"))}</span><b><button id="customerDeviceCount" aria-controls="customerDevices" onclick="customerJump('customerDevices')">
+        ${u.devices.length} / ${u.device_limit || "∞"} ${ic("i-forward","xs")}</button></b></div>
+      <div><span>${esc(t("traffic"))}</span><b>${trafficSize(u.traffic_used)} / ${u.traffic_limit ? trafficSize(u.traffic_limit) : "∞"}</b>
+        ${u.traffic_limit?`<progress aria-label="${esc(t("traffic"))}" id="customerTrafficMeter" max="${u.traffic_limit}" value="${Math.min(u.traffic_used,u.traffic_limit)}"></progress>`:""}</div>
+    </div>
+    <div id="customerMoney">${payments?uiText("Оплачено по выполненным заказам","Paid on completed orders")+payments:uiText("Нет завершённых платежей","No completed payments")}</div>
+    ${summary?`<div class="customer-queue">${queue(summary.waiting,"paid",t("deliveryQueue"))+
+      queue(summary.processing,"processing",uiText("В обработке","Processing"))||uiText("Нет заказов в очереди","No deliveries pending")}</div>`:""}`;
+}
 async function userCard(tgId){
   if (!pageAllowed("users")) return;
-  const seq = ++drawerSeq;
-  let u;
-  try { u = await api(`/users/${tgId}`); } catch (e){ if (seq === drawerSeq) fail(e); return; }
-  if (seq !== drawerSeq) return;
-  openDrawer(`${mh(u.first_name || u.username || String(u.tg_id), (u.username ? "@" + u.username + " · " : "") + u.tg_id)}
-    <div style="display:flex;gap:10px;align-items:center">${userTag(u)} <span class="usub">${esc(t("lang"))}: ${esc(u.lang || "—")} · ${esc(t("syncedAt"))}: ${esc(ago(u.synced_at))}${u.source ? " · " + esc(t("cameFrom", { s:u.source })) : ""}</span></div>
+  const seq=++drawerSeq, id=String(tgId), drawer=$("drawer"), previous=customerRoot(id);
+  if (previous){previous.dataset.loading="1";customerControls(id);}
+  let u,revision;
+  try {
+    do {
+      revision=customerRevision;
+      u=await api(`/users/${tgId}`);
+      if (seq!==drawerSeq) return;
+      if (String(u?.tg_id)!==id || !Array.isArray(u.devices) || !Array.isArray(u.orders)) throw Error(t("error"));
+    } while (revision!==customerRevision);
+  } catch (e){ if (seq===drawerSeq) fail(e); return; }
+  finally {
+    if (previous && seq===drawerSeq){delete previous.dataset.loading;customerControls(id);}
+  }
+  // Read live edits after the request resolves. The operator can keep typing while waiting.
+  const scroll=previous?drawer.scrollTop:0;
+  const active=previous?.querySelector('[data-ct][aria-pressed="true"]')?.dataset.ct;
+  const field=previous && ["customerNote","uMsg"].includes(document.activeElement.id)?document.activeElement:null;
+  const selected=field?[field.selectionStart,field.selectionEnd]:null;
+  openDrawer(`<div id="customerWorkbench" data-id="${u.tg_id}">${customerHeader(u)}
+    <section class="customer-area" id="customerOverview" tabindex="-1" aria-labelledby="customerName">
+    <div class="customer-id">${userTag(u)} <span class="usub">${esc(t("lang"))}: ${esc(u.lang || "—")} · ${esc(t("syncedAt"))}: ${esc(ago(u.synced_at))}${u.source ? " · " + esc(t("cameFrom", { s:u.source })) : ""}</span></div>
     ${u.sync_error ? `<div class="alert y" style="margin-top:10px">${ic("i-alert")}<span>${esc(u.sync_error)}</span></div>` : ""}
     ${u.blacklisted ? `<div class="alert r" style="margin-top:10px">${ic("i-alert")}<span>${esc(t("blHit", { s:(u.blacklisted.source.split("/")[2] || u.blacklisted.source),
         r:u.blacklisted.reason ? ": " + u.blacklisted.reason : "", a:t({ off:"blHitOff", trial:"blHitTrial", block:"blHitBlock" }[u.blacklisted.action]) }))}</span></div>` : ""}
     ${u.support && pageAllowed("support") ? `<div class="usub" style="margin-top:8px"><a href="#support" onclick="supportThread(${u.tg_id});return false"
       style="color:var(--accent)">${esc(t("ucSupport", { n:u.support }))}</a></div>` : ""}
-    <div class="mini-stat">
-      <div><b>${date(u.expires_at)}</b><span>${esc(t("until"))} · ${esc(u.plan || "—")}</span></div>
-      <div><b>${money(u.spent)}</b><span>${esc(t("spent"))}</span></div>
-      <div><b>${u.devices.length} / ${u.device_limit || "∞"}</b><span>${esc(t("devices"))}</span></div>
-      <div><b>${gbf(u.traffic_used)}${u.traffic_limit ? " / " + gbf(u.traffic_limit) : ""}</b><span>${esc(t("traffic"))}</span></div>
-    </div>
-    ${accountTools(u)}
+    ${customerSnapshot(u)}${accountTools(u)}</section>
+    <section class="customer-area" id="customerAccess" tabindex="-1" aria-labelledby="customerAccessTitle">
+    <h4 id="customerAccessTitle">${uiText("Управление доступом","Manage access")}</h4>
     <div class="sect">${esc(t("subLink"))}</div>
-    <div class="keybox"><span>${esc(u.sub_url)}</span><button class="copy" onclick="copy('${jsq(u.sub_url)}')">${ic("i-copy", "xs")}</button></div>
+    <div class="keybox"><span>${esc(u.sub_url)}</span><button class="copy" aria-label="${uiText("Скопировать ссылку подписки","Copy subscription link")}" onclick="copy('${jsq(u.sub_url)}')">${ic("i-copy", "xs")}</button></div>
     <details class="subqr" ontoggle="drawCustomerQR(this)"><summary>QR · ${esc(t("subLink"))}</summary>
       <div class="customer-qr"></div><span class="hint">${uiText("Код открывает доступ. Показывайте его только клиенту.","This code grants access. Only show it to the customer.")}</span></details>
     <div class="usub" style="margin-top:6px">${esc(t("panelEmail"))}: <span class="mono">${esc(u.email)}</span></div>
     <div class="sect">${esc(t("extend"))}</div>
     <div class="acts-grid">${[7, 30, 90, 365].map(n => `<button class="btn ghost sm" onclick="uAct(${u.tg_id},{action:'extend',days:${n}})">+${esc(t("daysN", { n }))}</button>`).join("")}</div>
-    <div class="field" style="margin-top:10px"><label>${esc(t("customDays"))}</label>
+    <div class="field" style="margin-top:10px"><label for="uDays">${esc(t("customDays"))}</label>
       <div class="inrow"><input id="uDays" type="number" placeholder="−3, 14…">
         <button class="btn ghost" onclick="uAct(${u.tg_id},{action:'extend',days:+val('uDays')})">${esc(t("apply"))}</button></div></div>
     <div class="sect">${esc(t("limitsL"))}</div>
-    <div class="two"><div class="field"><label>${esc(t("setDevices"))}</label>
+    <div class="two"><div class="field"><label for="uDev">${esc(t("setDevices"))}</label>
         <div class="inrow"><input id="uDev" type="number" min="0" value="${u.device_limit}">
           <button class="btn ghost" onclick="uAct(${u.tg_id},{action:'devices',devices:+val('uDev')})" aria-label="${esc(t("save"))}" title="${esc(t("save"))}">${ic("i-check", "xs")}</button></div></div>
-      <div class="field"><label>${esc(t("setTraffic"))}</label>
+      <div class="field"><label for="uGb">${esc(t("setTraffic"))}</label>
         <div class="inrow"><input id="uGb" type="number" min="0" value="${Math.round(u.traffic_limit / GB)}">
           <button class="btn ghost" onclick="uAct(${u.tg_id},{action:'traffic',gb:+val('uGb')})" aria-label="${esc(t("save"))}" title="${esc(t("save"))}">${ic("i-check", "xs")}</button></div></div></div>
-    ${u.bypass_limit || u.bypass_used || u.bypass_servers ? `<div class="field"><label>${esc(t("byUsed"))}: ${gbf(u.bypass_used)} / ${gbf(u.bypass_limit)}</label>
+    ${u.bypass_limit || u.bypass_used || u.bypass_servers ? `<div class="field"><label for="uBy">${esc(t("byUsed"))}: ${gbf(u.bypass_used)} / ${gbf(u.bypass_limit)}</label>
         <div class="inrow"><input id="uBy" type="number" min="0" value="${Math.max(0, Math.round((u.bypass_limit - u.bypass_used) / GB))}" title="${esc(t("bySetQ"))}">
           <button class="btn ghost" onclick="uAct(${u.tg_id},{action:'bypass',gb:+val('uBy')})" aria-label="${esc(t("bySet"))}" title="${esc(t("bySet"))}">${ic("i-check", "xs")}</button></div>
         <div class="hint">${esc(t("bySetQ"))}</div></div>` : ""}
@@ -3960,38 +4188,76 @@ async function userCard(tgId){
       <button class="btn ghost sm" onclick="uAct(${u.tg_id},{action:'sync'})">${ic("i-sync", "xs")}${esc(t("sync"))}</button>
       <button class="btn ghost sm" onclick="uAct(${u.tg_id},{action:'reissue'}, t('reissueQ'))">${esc(t("reissue"))}</button>
       ${u.blocked ? `<button class="btn ok sm" onclick="uAct(${u.tg_id},{action:'unblock'})">${esc(t("unblock"))}</button>`
-        : `<button class="btn danger sm" onclick="uAct(${u.tg_id},{action:'block'})">${esc(t("block"))}</button>`}
+        : `<button class="btn danger sm" id="blockCustomer" onclick="uAct(${u.tg_id},{action:'block'})">${esc(t("block"))}</button>`}
     </div>
-    <div class="sect">${esc(t("deviceL"))}${u.devices.length ? ` · <a href="#" style="color:var(--danger)" onclick="uAct(${u.tg_id},{action:'clear_devices'});return false">${esc(t("clearDev"))}</a>` : ""}</div>
+    <div class="sect" id="customerDevices" tabindex="-1">${esc(t("deviceL"))} · ${u.devices.length}</div>
     ${u.devices.length ? u.devices.map(d => `<div class="hrow"><span>${esc(ago(d.last_seen))}</span>
       <span>${esc(d.nickname || d.model || d.app || "—")}</span><b>${esc([d.os, d.os_version].filter(Boolean).join(" "))}</b></div>`).join("")
       : `<div class="usub">${esc(t("noDevices"))}</div>`}
-    <div class="sect">${esc(t("ordersL"))}</div>
+    ${u.devices.length ? `<button id="clearCustomerDevices" class="btn danger sm" style="margin-top:8px" onclick="uAct(${u.tg_id},{action:'clear_devices'})">${esc(t("clearDev"))}</button>` : ""}
+    </section>
+    <section class="customer-area" id="customerOrders" tabindex="-1" aria-labelledby="customerOrdersTitle">
+    <h4 id="customerOrdersTitle">${esc(t("ordersL"))}</h4>
     ${pageAllowed("orders") ? `<button class="btn ghost sm" id="clientOrders" onclick="closeAll();showOrders('','',{user:${u.tg_id}})">${ic("i-card")}${esc(t("qView"))}</button>` : ""}
     ${u.orders.length ? u.orders.map(o => `<div class="hrow"><span>${dtime(o.created_at)}</span>
       <span><a ${pageAllowed("orders") ? `href="#orders" onclick="closeAll();showOrders('all',String(${Number(o.id)}));return false"` : ""}>#${o.id}</a> ${esc(orderKindName(o))} · ${statusTag(o.status, o)}</span><b>${esc(orderAmount(o))}</b></div>`).join("")
       : `<div class="usub">${esc(t("noOrders"))}</div>`}
-    <div class="sect">${esc(t("message"))}</div>
-    <div class="field"><textarea id="uMsg" maxlength="4000"></textarea></div>
-    <button class="btn" onclick="uAct(${u.tg_id},{action:'message',text:val('uMsg')})">${ic("i-send", "xs")}${esc(t("send"))}</button>`);
+    </section>
+    <section class="customer-area" id="customerMessage" aria-labelledby="customerMessageTitle">
+    <h4 id="customerMessageTitle"><label for="uMsg">${esc(t("message"))}</label></h4>
+    <div class="field"><textarea id="uMsg" maxlength="4000" rows="4" aria-describedby="messageStatus" oninput="editCustomerDraft(this,'message')"></textarea></div>
+    <div class="customer-compose"><output id="messageStatus" for="uMsg"></output>
+      <button id="sendCustomerMessage" class="btn" onclick="uAct(${u.tg_id},{action:'message',text:val('uMsg')})">${ic("i-send", "xs")}${esc(t("send"))}</button></div>
+    </section></div>`);
+  drawer.setAttribute("aria-labelledby","customerName");
+  $("customerWorkbench").onkeydown=customerTabKey;
+  const drafts=customerDrafts.get(id);
+  if (drafts?.note && $("customerNote")) $("customerNote").value=drafts.note.text;
+  if (drafts?.message) $("uMsg").value=drafts.message.text;
+  customerControls(id);
+  if (active && !["summary","offers"].includes(active)) drawer.querySelector(`[data-ct="${active}"]`)?.click();
+  if (field && $(field.id)){
+    $(field.id).focus({preventScroll:true});
+    $(field.id).setSelectionRange(...selected);
+  }else $("customerHead").querySelector(".x").focus({preventScroll:true});
+  drawer.scrollTop=scroll;
+  drawer.onscroll=highlightCustomerSection;
+  highlightCustomerSection();
 }
 async function uAct(tgId, body, question){
-  const seq = drawerSeq, actions = $("drawer").querySelector(".acts-grid");
-  if (!actions || actions.dataset.busy) return;
-  const buttons = [...$("drawer").querySelectorAll("button:enabled:not(.x)")];
-  actions.dataset.busy = "1";
-  buttons.forEach(b=>b.disabled = true);
+  const id=String(tgId), seq=drawerSeq, root=customerRoot(id);
+  if (!root || customerWrites.has(id)) return;
+  const write={kind:body.action}, snapshot=customerDrafts.get(id)?.message;
+  const recipient=$("customerName").textContent+" · "+id;
+  if (body.action==="block") question=uiText("Заблокировать доступ к VPN для ","Block VPN access for ")+recipient+"?";
+  if (body.action==="clear_devices") question=uiText("Отвязать все устройства клиента ","Remove all devices for ")+recipient+
+    uiText("? Будут удалены и записи о ранее отключённых устройствах.","? Previously disabled device records will also be deleted.");
+  customerWrites.set(id,write); customerControls(id);
   try {
     if (question && !(await ask(question))) return;
-    if (seq !== drawerSeq) return;
+    if (seq!==drawerSeq || root!==customerRoot(id)) return;
     const r = await api(`/users/${tgId}/action`, { method:"POST", body });
-    if (body.action === "message") toast(r.delivered ? t("sent") : t("notDelivered"), !r.delivered);
-    else if (r.sync) toast(t("syncRes", { ok:r.sync.ok, f:r.sync.failed }), r.sync.failed > 0);
-    else toast(t("done"));
-    if (seq === drawerSeq) await userCard(tgId);
+    ++customerRevision;
+    if (body.action==="message"){
+      const drafts=customerDrafts.get(id);
+      if (snapshot && drafts?.message===snapshot){
+        if (r.delivered){
+          delete drafts.message;
+          if (customerRoot(id)) $("uMsg").value="";
+        } else snapshot.warning=t("notDelivered");
+      }
+      if (customerRoot(id)) toast(r.delivered?t("sent"):t("notDelivered"),!r.delivered);
+    } else if (customerRoot(id)){
+      if (r.sync) toast(t("syncRes", { ok:r.sync.ok, f:r.sync.failed }), r.sync.failed > 0);
+      else toast(t("done"));
+    }
+    if (customerRoot(id) && seq===drawerSeq) await userCard(id);
     if (page === "users" && TOKEN) loadUsers();
-  } catch (e){ fail(e); }
-  finally { delete actions.dataset.busy; buttons.forEach(b=>b.disabled = false); }
+  } catch (e){
+    if (body.action==="message" && snapshot && snapshot===customerDrafts.get(id)?.message)
+      snapshot.warning=uiText("Доставка не подтверждена. Проверьте перед повтором.","Delivery not confirmed. Check before resending.");
+    if (customerRoot(id)) fail(e);
+  } finally {finishCustomerWrite(id,write);}
 }
 
 /* ============================ orders ============================ */

@@ -9,14 +9,14 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import BigInteger, case, func, literal
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only, raiseload
 
 from .. import access, android_release, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
 from .. import reviews as reviews_mod
 from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
-from ..models import Device, Gift, Payout, Plan, Receipt, Review, Server, Transaction, User, now
+from ..models import Device, Gift, Payout, Plan, Receipt, RefReward, Review, Server, SupportMessage, Transaction, User, now
 from . import android_links
 
 router = APIRouter(prefix="/api/app", tags=["mini app"])
@@ -487,6 +487,58 @@ def my_orders(before: int = Query(0, ge=0, le=2**63 - 1),
     rows = q.order_by(Transaction.id.desc()).limit(21).all()
     return {"items": [_order_out(tx, receipt_id) for tx, receipt_id in rows[:20]],
             "next_before": rows[19][0].id if len(rows) > 20 else None}
+
+
+@router.get("/activity")
+def activity(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Recent personal events, without registering a customer or updating their profile."""
+    uid = db.query(User.id).filter(User.tg_id == tg["id"]).scalar()
+    if uid is None:
+        return {"items": [], "has_more": False}
+    end = now()
+    start = end - 30 * 86400
+    limit = 30
+    items = []
+    # Each source is sorted as in the merged feed. Its first 31 rows suffice
+    # for both the visible events and the overflow flag, even on a busy account.
+    delivered = func.coalesce(func.nullif(Transaction.paid_at, 0), Transaction.created_at)
+    orders = (db.query(Transaction, Receipt.uuid, delivered)
+              .options(raiseload("*"), load_only(
+                  Transaction.id, Transaction.kind, Transaction.status, Transaction.gateway, Transaction.stars,
+                  Transaction.amount, Transaction.currency, Transaction.method, Transaction.created_at,
+                  Transaction.paid_at, Transaction.days, Transaction.bonus_days, Transaction.devices,
+                  Transaction.traffic_gb, Transaction.bypass_gb, Transaction.qty, Transaction.gb, raiseload=True))
+              .outerjoin(Receipt, (Receipt.tx_id == Transaction.id) & (Receipt.status == "sent"))
+              .filter(Transaction.user_id == uid, Transaction.status == "success", delivered.between(start, end))
+              .order_by(delivered.desc(), Transaction.id.desc()).limit(limit + 1))
+    for tx, receipt_id, at in orders:
+        items.append({"type": "order", "id": tx.id, "at": at, "order": _order_out(tx, receipt_id)})
+
+    if support.enabled(db):
+        reply = (db.query(SupportMessage.id, SupportMessage.at)
+                 .filter(SupportMessage.user_id == uid, SupportMessage.from_admin.is_(True),
+                         SupportMessage.at.between(start, end))
+                 .order_by(SupportMessage.at.desc(), SupportMessage.id.desc()).first())
+        if reply:
+            items.append({"type": "reply", "id": reply.id, "at": reply.at})
+
+    rewards = (db.query(RefReward.id, RefReward.created_at, RefReward.days, RefReward.money)
+               .filter(RefReward.referrer_id == uid, RefReward.created_at.between(start, end))
+               .order_by(RefReward.created_at.desc(), RefReward.id.desc()).limit(limit + 1))
+    for row in rewards:
+        items.append({"type": "reward", "id": row.id, "at": row.created_at,
+                      "days": row.days or 0, "money": row.money or 0})
+
+    payouts = (db.query(Payout.id, Payout.done_at, Payout.amount, Payout.currency, Payout.status)
+               .filter(Payout.user_id == uid, Payout.status.in_(("paid", "rejected", "cancelled")),
+                       Payout.done_at.between(start, end))
+               .order_by(Payout.done_at.desc(), Payout.id.desc()).limit(limit + 1))
+    for row in payouts:
+        items.append({"type": "payout", "id": row.id, "at": row.done_at, "amount": row.amount,
+                      "currency": row.currency, "status": row.status})
+
+    items.sort(key=lambda item: (-item["at"], item["type"], -item["id"]))
+    return {"items": items[:limit], "has_more": len(items) > limit}
 
 
 @router.get("/order/{order_id}")
