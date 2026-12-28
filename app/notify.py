@@ -102,7 +102,8 @@ def setup(db: Session) -> list[str]:
     done.append(f"menu button: {'ok' if res.get('ok') else res.get('description')}")
     for lang in ("ru", "en"):
         payload = {"commands": [{"command": "start", "description": brand[:256]},
-                                {"command": "support", "description": core.t(lang, "cmd_support")}]}
+                                {"command": "support", "description": core.t(lang, "cmd_support")},
+                                {"command": "android_app", "description": "Скачать Android" if lang == "ru" else "Download Android"}]}
         if lang != env.default_lang:
             payload["language_code"] = lang
         call("setMyCommands", payload)
@@ -165,12 +166,14 @@ def follow_tunnel(db: Session) -> bool:
 
 
 # ---------------------------------------------------------------------------
-def send(chat_id: int, text: str, button: str = "", query: str = "") -> bool:
+def send(chat_id: int, text: str, button: str = "", query: str = "", *, extra_row: list[dict] | None = None) -> bool:
     """Send a message; raises Blocked if the person blocked the bot."""
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML",
                "disable_web_page_preview": True}
     if button and env.https:
         payload["reply_markup"] = open_button(button, query)
+    if extra_row:
+        payload.setdefault("reply_markup", {"inline_keyboard": []})["inline_keyboard"].append(extra_row)
     for _ in range(3):
         res = call("sendMessage", payload)
         if res.get("ok"):

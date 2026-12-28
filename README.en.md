@@ -16,7 +16,7 @@ Host the application and database on your server. Connect **VPN Seller Node**, *
 
 <div align="center">
 
-[Version 1.4.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
+[Version 1.5.0](CHANGELOG.en.md)　·　[Tests](https://github.com/WWS909/vpn-seller/actions/workflows/tests.yml)　·　[Download ZIP](https://github.com/WWS909/vpn-seller/archive/refs/heads/main.zip)　·　[MIT licence](LICENSE)
 
 </div>
 
@@ -88,12 +88,17 @@ Customers choose a plan in Telegram, then open their preferred VPN app to connec
 
 <p align="center"><em>Cost per day　·　Android setup　·　Device management</em></p>
 
-- **Compare plans.** See duration, allowances, daily price, discounts and the new expiry date. If terms change during checkout, the customer must confirm the revised offer.
+- **Notifications.** The bell shows renewal, data and open invoice reminders. See up to 30 events from the past 30 days, including the latest support reply, purchases, referral rewards and withdrawal decisions. Unread status is specific to this account and device.
+- **Data usage.** Check remaining data and overages for the main and separate allowances. The daily calculator estimates how long the balance will last at a chosen rate. Refresh counters if data is incomplete.
+- **Daily usage.** Choose 7 or 30 days. Tap a bar to inspect the locations for that date or choose **Peak**. The chart combines recorded usage from all packs by server day. Missing readings appear as gaps.
+- **Choose a plan.** See duration, allowances, daily price, discounts and the new expiry date. If terms change during checkout, the customer must confirm the revised offer.
 - **Connect.** Choose a device for instructions, one-tap import, a link or a QR code. There is a separate TV tab. Supported apps include Happ, v2RayTun, Incy, OneXray, Karing and Hiddify. Availability depends on the platform and device ID policy.
 - **Check import.** The store records when a client fetches its settings. Use the VPN app to check the connection itself.
 - **Find a location.** Search countries, save favourites on the device and filter by load. Refresh the subscription to pick up newly added locations.
-- **Manage devices.** Check recent activity, rename a device or unlink it. Enforcing a device limit requires an app that sends an HWID. Customers can replace a lost link.
-- **Renew.** Purchase history includes order numbers, amounts and delivery status. A reminder can include a Telegram Stars invoice for the same plan.
+- **Manage devices.** See free slots, filter by connection state, search and sort longer lists. The shop returns up to 20 unlinked devices. After a lost reply you can check the result without sending the command again. Device limits require an app that sends an HWID. You can rename devices and replace a lost subscription link.
+- **Compare plans.** Choose how many devices you need and sort by daily rate, total or term. The comparison includes automatic discounts. Selecting a plan rechecks your promo code. Setup remembers your VPN app for each platform and account on this device.
+- **Renew.** A reminder can include a Telegram Stars invoice for the same plan. Check an existing invoice without creating a new one. If a subscription is awaiting delivery, wait for activation. When paying from the referral balance, review any changed balance before confirming again.
+- **Purchases.** Search all pages by order number, type and delivery status. Copy an order number or open support with a summary. Review the message before sending.
 
 <details>
 <summary><strong>Extra slots and data</strong></summary>
@@ -135,6 +140,12 @@ remains available.
 
 [Protocol, configuration, session lifetimes and Kotlin example](docs/android-telegram-auth.md)
 
+**App download.** The owner can make a finished APK available for download.
+Distribute only a verified build with the intended package identifier and signing
+certificate; VPN Seller does not sign APKs or replace an existing signing key.
+The downloadable version is configured separately.
+[How to enable downloads in Telegram](docs/android-app-download.md).
+
 On Android the official FURAI Mini App can open the FURAI VPN 0.9.0 home screen,
 country-filtered servers, usage history or connection check without sharing the subscription link.
 On your return, the Mini App checks whether the shop issued new settings. Check the VPN
@@ -162,7 +173,7 @@ Start with the **Needs attention** queue. Open orders awaiting delivery, servers
 | Area | What you can do |
 | --- | --- |
 | Quick search | Press `Ctrl+K` or tap the magnifier to search by section, `@username` or `#order`. Results respect staff permissions. |
-| Orders | Check the amount, payment method and status, find pending deliveries and open a customer profile. |
+| Orders | Filter by exact status or order number. Check the amount in the original currency, payment reference and delivery state. Return from a customer profile to the same list. |
 | Users | Search by name or ID, filter by subscription status, grant access manually and export customers. |
 | Analytics | Compare acquisition sources, plans and payment methods. Track paid conversions, renewals, churn and lifetime value. |
 | Mobile | Open the dashboard from Telegram, check sales, find orders and review server health. |
@@ -194,7 +205,9 @@ Start with the **Needs attention** queue. Open orders awaiting delivery, servers
 
 <p align="center"><em>Purchases and expiry　·　Usage by location　·　Personal offers</em></p>
 
-The profile brings together the plan, payments, savings, loyalty tier, acquisition source, devices and import times. Review previous events, compare daily usage across locations, add a private staff note or open the conversation.
+The profile shows lifetime payments by currency and counts orders awaiting delivery or being processed. Review the plan, savings, loyalty tier, acquisition source, devices, import times and data usage.
+
+Note and message drafts stay in memory in the current tab for each customer. If another operator edits the note first, compare both versions before saving. Check the customer's name and ID before confirming a block or resetting devices.
 
 **When a customer replaces a phone**, an operator can check for a free slot, help unlink the previous device and check whether the new client fetched its settings. Owners can adjust expiry and limits, retry synchronisation, block access or make a personal offer.
 
@@ -434,7 +447,21 @@ Customers can view their balance and earnings, spend credit on a subscription or
 
 [Referral rules](docs/guide.en.md#referral-program) · [Payout dashboard](docs/gallery.en.md#referral-settings-and-payouts)
 
+## Reviews and photos
+
+Tap a star row to filter by rating. You can also turn on **With photos**. The average and chart always reflect all published reviews. Open a photo and swipe or use the arrow keys to browse photos in the loaded list.
+
+The current tab keeps the text and rating until you submit or discard the draft. Attach your photo again after reopening the form. Check for subscription links, QR codes and personal details before uploading. Moderators can publish text independently of the photo.
+
 ## Support and staff
+
+Use **Load earlier messages** at the top of the chat to read the previous 50 messages. After a lost connection the app checks whether the server received your question. **Retry** sends the original question with the same ID and leaves your next draft intact. If the server rejects a message after you have started typing another one, **Restore** switches between the two drafts without sending either.
+
+The **Support** inbox refreshes every 15 seconds while visible and idle. Use the draft shortcuts above it to return to unfinished replies. Operator drafts stay in tab memory until reload or logout.
+
+A conversation opens with the latest 200 messages. **Load earlier messages** adds another page. Use the search icon to find text across all loaded messages. Press Enter or Shift+Enter to move between matches.
+
+If the customer writes again during delivery of a reply, their follow-up stays in the queue. If newer messages exist when you try to reply or resolve a conversation, the panel refreshes the thread. Review the new messages before sending or selecting **Resolved** again.
 
 **Open Support from Home in the Mini App.** Type a question or select a suggested topic and add details. An unsent draft stays in the current tab. If the AI helper answers first, tap “Ask for a person” and send the prepared request.
 

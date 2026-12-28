@@ -425,6 +425,14 @@ def s9_update_from_github(d: Path):
     check("s9 updater units", f"ExecStart=/bin/bash {d}/install.sh update --from-panel" in unit
           and f"PathExists={d}/data/update.request" in path, unit + path)
     check("s9 previous code archive removed", not (d / "data" / "update-prev.tgz").exists())
+    # A failed backup must leave the working code and service unchanged.
+    make_tarball("good", "9.9.1")
+    code, out = run_plain(["bash", str(d / "install.sh"), "update"], dict(env, FAKE_BACKUP_FAIL="1"))
+    save_output("s9-backup-failed", out)
+    st = json.loads((d / "data" / "update.status").read_text())
+    check("s9 failed backup stops update", code != 0 and st["state"] == "failed"
+          and (d / "VERSION").read_text().strip() == "9.9.0" and "обновление остановлено" in out, out[-600:])
+    check("s9 shop still answers after failed backup", health_version() == "9.9.0", health_version())
     # a version that does not start: the previous one comes back by itself
     make_tarball("broken", "9.9.1", broken=True)
     code, out = run_plain(["bash", str(d / "install.sh"), "update"], env)

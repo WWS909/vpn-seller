@@ -304,6 +304,10 @@ def audit(db: Session, action: str, actor: str = "system", details: str = "",
 TEXTS: dict[str, dict[str, str]] = {
     "terms_changed": {"ru": "Условия изменились. Проверьте новый расчёт перед оплатой.",
                       "en": "The plan changed. Review the updated total before paying."},
+    "purchase_preparing": {"ru": "Подписка уже оформлена. Дождитесь активации. Повторно оплачивать её не нужно.",
+                           "en": "Your subscription is being activated. Please wait. You don’t need to pay again."},
+    "balance_changed": {"ru": "Баланс изменился. По этому заказу списания не было. Обновите счёт перед оплатой.",
+                        "en": "Your balance changed. You weren’t charged for this order. Refresh your balance before paying."},
     "plan_not_found": {"ru": "Тариф не найден", "en": "Plan not found"},
     "trial_used": {"ru": "Пробный период уже использован", "en": "The free trial has already been used"},
     "no_subscription": {"ru": "Нет активной подписки", "en": "No active subscription"},
@@ -344,6 +348,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "review_customers": {"ru": "Отзыв могут оставить только клиенты сервиса",
                          "en": "Only customers can leave a review"},
     "review_short": {"ru": "Напишите хотя бы пару слов", "en": "Write at least a few words"},
+    "review_photo": {"ru": "Фото должно быть JPEG, PNG или WebP до 2 МБ и 12 Мп",
+                     "en": "Use a JPEG, PNG or WebP image up to 2 MB and 12 MP"},
     "device_not_found": {"ru": "Устройство не найдено", "en": "Device not found"},
     "devices_full": {"ru": "Все места заняты — сначала отвяжите другое устройство или докупите место",
                      "en": "All slots are taken — remove another device or buy one more slot"},
@@ -398,6 +404,12 @@ TEXTS: dict[str, dict[str, str]] = {
                        "en": "Backup of {brand} · {date}\nCustomers: {users}, subscribed: {active}"},
     "support_off": {"ru": "Чат поддержки выключен", "en": "Support chat is off"},
     "support_empty": {"ru": "Напишите сообщение", "en": "Write a message"},
+    "support_conflict": {"ru": "Другое сообщение уже отправлено с этим номером. Проверьте историю чата.",
+                         "en": "A different message was sent with this ID. Check the chat history."},
+    "sup_short_header": {"ru": "<b>Поддержка</b> · ID: <code>{tg}</code>",
+                         "en": "<b>Support</b> · ID: <code>{tg}</code>"},
+    "sup_unconfirmed": {"ru": "Telegram не подтвердил доставку ответа.",
+                        "en": "Telegram did not confirm delivery of the reply."},
     "sup_header": {"ru": "<b>Поддержка</b> · {name}{uname}\nID: <code>{tg}</code> · подписка {state}\n"
                          "Ответьте на это сообщение — ответ уйдёт клиенту от имени бота.",
                    "en": "<b>Support</b> · {name}{uname}\nID: <code>{tg}</code> · subscription {state}\n"
@@ -427,9 +439,9 @@ TEXTS: dict[str, dict[str, str]] = {
                              "the button works after that."},
     "upd_owner_only": {"ru": "Обновлять может только владелец", "en": "Only the owner can update"},
     "upd_done": {"ru": "✅ <b>Магазин обновлён до {to}</b>", "en": "✅ <b>The shop is updated to {to}</b>"},
-    "upd_failed": {"ru": "⚠️ <b>Обновление до {to} не удалось</b>\nМагазин вернулся на версию {back} и работает.\n"
+    "upd_failed": {"ru": "⚠️ <b>Обновление до {to} не удалось</b>\nСейчас работает версия {back}.\n"
                          "Причина: {reason}\nПодробности: vpn-seller → «Журнал».",
-                   "en": "⚠️ <b>The update to {to} failed</b>\nThe shop went back to {back} and works.\n"
+                   "en": "⚠️ <b>The update to {to} failed</b>\nThe shop is running version {back}.\n"
                          "Reason: {reason}\nDetails: vpn-seller → Logs."},
     "db_done": {"ru": "✅ <b>Магазин перешёл на PostgreSQL</b>\nПеренесено клиентов: {users}. Всё работает как раньше.",
                 "en": "✅ <b>The shop moved to PostgreSQL</b>\nCustomers moved: {users}. Everything works as before."},

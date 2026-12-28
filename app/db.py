@@ -45,8 +45,16 @@ def init_engine(url: str | None = None):
 
 def contains_text(db, column, term: str):
     """Literal case-insensitive matches for customer names and message text."""
-    if db.get_bind().dialect.name == "sqlite":
+    dialect = db.get_bind().dialect.name
+    if dialect == "sqlite":
         return func.instr(func.text_fold(column), term.casefold()) > 0
+    if dialect == "postgresql":
+        # C-locale clusters only lower ASCII. Map the Cyrillic letters in the
+        # search term explicitly. strpos also treats %, _ and / literally.
+        letters = "".join(sorted({ch.upper() for ch in term if "\u0400" <= ch <= "\u04ff"}))
+        if letters:
+            folded = func.lower(func.translate(column, letters, letters.lower()))
+            return func.strpos(folded, term.lower()) > 0
     return column.icontains(term, autoescape=True)
 
 

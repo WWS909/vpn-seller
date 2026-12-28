@@ -1,5 +1,39 @@
 # Release notes
 
+## 1.5.0 — 2026-12-29
+
+- Daily usage shows the last 7 or 30 calendar days. Select a bar to see locations, jump to peak usage and return to your allowance calculator. Gaps mean no increase was recorded. These measurements combine all packs and follow server time.
+- Before making schema changes on an existing shop, the new app creates and verifies a local archive, even on the first upgrade from 1.4.0. Download a separate verified copy before starting with an older installer.
+- Owners can create, verify and download a local backup from Updates without sending it to Telegram. The installer reports each step from backup to health check. Updates, restores and PostgreSQL moves share a lock. Automatic updates pause after a failed version check.
+- The Mini App bell opens reminders for expiry, data usage and outstanding invoices, plus the latest support reply, purchases, rewards and withdrawal decisions. Open a related screen or filter to unread events. Read status is stored separately per account on this device.
+- Data usage now separates the main and extra allowances, remaining data and overages. Incomplete counters prompt a refresh and hide the purchase action.
+- Customer profiles have section navigation, lifetime totals per currency and delivery counts. Note and message drafts stay in the current tab. Conflicting note edits show both versions to the second operator.
+- Compare plans for a minimum number of devices, including extra slots and automatic discounts. Sort by total, daily price or term. The shop rechecks promo codes after selection. Expired plans no longer promise free renewal of extra slots.
+- Each invoice shows the order number, total and a manual status check. Checks resume on reconnection. A late response leaves the current support chat and newer selections untouched. An order being fulfilled no longer shows a payment link.
+- The Mini App declines a new subscription checkout while an earlier subscription awaits delivery. Balance checkout checks the displayed balance in the debit itself. A changed balance requires confirmation again. Previously paid orders and provider notifications still go through the delivery queue.
+- Search personal purchases by exact order number, product and delivery state across all pages. Returning from a receipt detail restores the list. The admin order desk shows exact statuses and the original currency, preserves the list when opening a customer and offers retry after a read failure.
+- Search and sort connected and unlinked devices together. If a change loses its response, refresh the list to verify the outcome. Setup remembers the preferred client by account and platform on the device.
+- Customer, conversation and review searches match Cyrillic case variants on PostgreSQL with the C locale. The previous composer stops accepting input as soon as a conversation closes. An incomplete server response leaves the operator’s draft intact.
+- Mini App links to support, connection setup and gift redemption survive a failed first load. Reconnecting retries reads. Navigating elsewhere cancels the pending destination.
+- Customers can read older messages, continue drafting and retry a send after a lost acknowledgment. The server recognises retries via the new `support_messages.request_id` field and a unique index scoped to each customer.
+- Operators can switch between drafts, load history in groups of 200 and search across all loaded messages. The visible queue refreshes automatically. Telegram receives questions and replies of up to 4,000 characters in full.
+- Customer follow-ups stay in the queue even if they arrive during Telegram delivery. A stale resolve request refreshes the conversation. If a send is rejected, both participants can recover their original text while keeping a newer draft.
+- Select a rating in the review chart, combine it with the photo filter and swipe through published images. The tab saves review text and stars. Choose the photo again after reopening the form.
+- FURAI Island builds geometry without an intermediate copy of the entire model, suspends rendering at zero size and adjusts rotational inertia for frame timing.
+
+- FURAI: Mini App minimization and OS visibility independently pause and resume scenery and 3D rendering. Seasonal effects use elapsed time and do not accumulate resize handlers. Long review and loyalty sheets keep the close button visible; failed photo loads can be retried; star selection preserves focus and uses a subtle animation.
+- FURAI Island: 21 handcrafted vector icons in regular icon mode, additional country illustrations and a device drawing. Palette, branding, navigation and existing settings are preserved. Faster tab and sheet transitions, unchanged dashboard blocks retain their DOM, and scenery pauses behind sheets and off the active screen. The 3D island avoids redundant framebuffer resets and smoothly continues from a two-finger pinch into a one-finger drag.
+- New backups also check the file manifest and row counts for every table; incomplete exports are rejected even with valid ZIP CRCs. Older formats remain readable.
+- My reviews now shows your submitted text and separate photo publication status; the public list selects only the fields it displays, not the entire customer record.
+
+- FURAI Island: subtle island animation respecting motion settings; original theme, colours and appearance retained.
+- Compatible mobile Telegram clients can open fullscreen with safe areas and an exit control.
+- An accessible loyalty card, including for VIP when loyalty is enabled, preserves existing tiers and discount rules.
+- Reviews: separate rating composer, sorting, photo filter, pagination, personal moderation status and a separate approval for public photos. Review publication, bonus days and the once-only reward marker are committed atomically. The admin review queue has exact status counts, search, rating/photo filters, sorting, pagination and undo-to-pending. People staff can moderate without opening system settings.
+- The owner can activate an already signed Android APK in the Telegram bot; customers can request the file from the bot or Mini App. An official HTTPS release URL can serve as a fallback. The download action recovers after a temporary Telegram identity lookup failure, including for custom-named shops. The owner sees document registration and Mini App availability, can refresh status without losing a draft, open the bot and copy the publish caption.
+- Backups: validate ZIP before publishing the archive, use one SQLite snapshot for the database and portable JSON, track Telegram delivery separately, and verify archives from the admin panel. A local pre-update copy no longer suppresses the scheduled Telegram delivery; missing or undelivered archives are flagged.
+- Updates stop before downloading code if the database or previous-code backup fails. Concurrent updates are blocked; the actual running version is checked. Incomplete archives cannot be restored.
+
 ## 1.4.0 — 2026-12-23
 
 - VPN Seller Node now supports an optional VLESS WebSocket entry with TLS on your own domain. The panel prepares a Caddy configuration and Xray listens on loopback.

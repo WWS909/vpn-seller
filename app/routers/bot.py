@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from .. import access, botadmin, core, emergency, notify
+from .. import access, android_release, botadmin, core, emergency, notify
 from ..config import settings as env
 from ..db import get_db
 from ..models import User
@@ -117,6 +117,8 @@ def _handle(db: Session, upd: dict) -> None:
         if str(cq.get("data", "")).startswith("fma:"):
             from .. import mobile_bot
             mobile_bot.callback(db, cq)
+        elif cq.get("data") == "android:download":
+            android_release.callback(db, cq)
         elif str(cq.get("data", "")).startswith("cap:"):
             _captcha_answer(db, cq)
         elif str(cq.get("data", "")).startswith("sup:"):
@@ -150,7 +152,7 @@ def _handle(db: Session, upd: dict) -> None:
         return
 
     from .. import mobile_bot
-    if mobile_bot.start(db, msg) or mobile_bot.sessions_command(db, msg):
+    if mobile_bot.start(db, msg) or mobile_bot.sessions_command(db, msg) or android_release.handle(db, msg):
         return
 
     # Admin commands (/admin, /stats, ...) — only from ADMIN_TELEGRAM_IDS.
@@ -204,6 +206,9 @@ def _plain(db: Session, sender: dict) -> None:
         rows.append([{"text": core.t(lang, "open_app"), "web_app": {"url": notify.app_url()}}])
     if on:
         rows.append([{"text": core.t(lang, "sup_write"), "callback_data": "sup:open"}])
+    download = android_release.row_button(db, lang)
+    if download:
+        rows.append(download)
     payload = {"chat_id": uid, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if rows:
         payload["reply_markup"] = {"inline_keyboard": rows}
@@ -290,7 +295,8 @@ def _start(db: Session, sender: dict, param: str) -> None:
         return                  # the captcha went out first; the app button follows it
     text += emergency.bot_line(db, lang)
     try:
-        notify.send(sender["id"], text, core.t(lang, "open_app"), query)
+        notify.send(sender["id"], text, core.t(lang, "open_app"), query,
+                    extra_row=android_release.row_button(db, lang))
     except notify.Blocked:
         pass
 
@@ -324,6 +330,7 @@ def _captcha_answer(db: Session, cq: dict) -> None:
     brand = core.get(db, "brand_name")
     text = core.get(db, f"welcome_{lang}") or core.t(lang, "welcome", brand=brand)
     try:
-        notify.send(sender["id"], text, core.t(lang, "open_app"))
+        notify.send(sender["id"], text, core.t(lang, "open_app"),
+                    extra_row=android_release.row_button(db, lang))
     except notify.Blocked:
         pass

@@ -6,9 +6,9 @@ import secrets
 import time
 import uuid as uuidlib
 
-from sqlalchemy import (BigInteger, Boolean, Column, Float, ForeignKey, Integer,
+from sqlalchemy import (BigInteger, Boolean, Column, Float, ForeignKey, Index, Integer,
                         String, Text, UniqueConstraint)
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import deferred, relationship
 
 from .db import Base
 
@@ -399,6 +399,16 @@ class SupportMessage(Base):
     admin_tg = Column(BigInteger, nullable=True)     # who answered
     refs = Column(String(1024), default="")          # ",chat:msg,chat:msg," — the copies admins got
     at = Column(Integer, default=now, index=True)
+    request_id = Column(String(64), nullable=True)   # optional Mini App send identifier
+
+
+# Never deduplicate the bot, old clients or deliberate resends with a fresh ID.
+# The partial index also leaves pre-upgrade history out of the lookup.
+support_request_index = Index(
+    "uq_support_user_request", SupportMessage.user_id, SupportMessage.request_id, unique=True,
+    sqlite_where=SupportMessage.request_id.is_not(None),
+    postgresql_where=SupportMessage.request_id.is_not(None),
+)
 
 
 class Review(Base):
@@ -410,6 +420,9 @@ class Review(Base):
     text = Column(Text, default="")
     status = Column(String(16), default="pending")   # pending | published | rejected
     created_at = Column(Integer, default=now)
+    # Normalized JPEG as text keeps portable JSON backups and PostgreSQL imports compatible.
+    photo = deferred(Column(Text, default=""))
+    photo_published = Column(Boolean, default=False)
 
     user = relationship("User", lazy="joined")
 

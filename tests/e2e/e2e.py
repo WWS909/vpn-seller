@@ -671,9 +671,11 @@ def run_app(browser, base, http, adm, uid, shots):
 
     # ---- a review from a customer goes to moderation
     page.evaluate("sheetReviews()")
+    page.click("#rvCompose")
     page.wait_for_selector("#rvText", timeout=5000)
+    page.click("#rvStars button:nth-child(5)")
     page.fill("#rvText", "Подключилось за минуту, всё летает")
-    page.click(".sheet .btn.pri")
+    page.click("#rvSubmit")
     page.wait_for_timeout(600)
     check("review sent for moderation", "после проверки" in page.text_content("#toast"),
           page.text_content("#toast"))
@@ -887,6 +889,7 @@ def run_extras(browser, base, http, adm, uid, shots):
     shot(page, shots, "60-app-pay-names")
     page.click(".nav button:nth-child(1)")
     page.evaluate("sheetReviews()")
+    page.click("#rvCompose")
     page.wait_for_timeout(700)
     check("the review sheet promises the reward", "7 дней" in page.text_content(".sheet"))
     shot(page, shots, "61-app-review-reward")

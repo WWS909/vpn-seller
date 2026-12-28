@@ -150,7 +150,7 @@ def description(db: Session, tx: Transaction) -> str:
     return f"{brand} — {what} #{tx.id}"
 
 
-def start(db: Session, tx: Transaction, user: User) -> dict:
+def start(db: Session, tx: Transaction, user: User, *, expected_balance: float | None = None) -> dict:
     """
     Prepare the payment. Returns one of
       {"type": "invoice", "link": ...}  — Telegram Stars, open with tg.openInvoice
@@ -172,7 +172,7 @@ def start(db: Session, tx: Transaction, user: User) -> dict:
     if tx.method == "balance":
         # The referral balance: no gateway, the money is already in the shop.
         from .. import referral
-        return referral.pay_with_balance(db, tx, user)
+        return referral.pay_with_balance(db, tx, user, expected_balance=expected_balance)
 
     gw = gateway_for(tx.method)
     if gw is None:

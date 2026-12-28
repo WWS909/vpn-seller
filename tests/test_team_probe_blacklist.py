@@ -361,6 +361,13 @@ def test_team_cannot_add_an_owner_and_members_cannot_manage_the_team(client, adm
     h = {"Authorization": "Bearer " + _member_token(client, 7600002).json()["token"]}
     assert client.get("/api/admin/settings", headers=h).status_code == 200
     assert client.post("/api/admin/team", headers=h, json={"tg_id": 7600003, "sections": ["system"]}).status_code == 403
+    # Registering a public download is reserved to the owner even when a
+    # team member has every delegated section.
+    assert client.get("/api/admin/android-release", headers=admin).status_code == 200
+    assert client.get("/api/admin/android-release", headers=h).status_code == 403
+    assert client.post("/api/admin/android-release", headers=h,
+                       json={"version":"0.8.0","url":"https://downloads.example.com/app.apk"}).status_code == 403
+    assert client.delete("/api/admin/android-release", headers=h).status_code == 403
 
 
 def test_support_questions_reach_support_members(client, db, admin):
@@ -380,5 +387,8 @@ def test_every_admin_route_has_a_section():
     from app import team
     src = "".join((ROOT / "app" / "routers" / f).read_text() for f in ("admin_api.py", "export.py"))
     firsts = set(_re.findall(r'@router\.(?:get|post|put|delete|patch)\("/([a-z0-9_-]+)', src))
-    owner_only = {"team", "login", "tg-login", "logout", "payments", "updates", "database", "import"}   # payment keys, updates, the database, moving customers in (gives days): the owner only
+    # Registering a public APK is deliberately owner-only, like payment
+    # keys, updates, database moves and importing subscription days.
+    owner_only = {"team", "login", "tg-login", "logout", "payments", "updates", "database", "import", "android-release"}
+    assert team.section_of("/api/admin/android-release") == "owner"
     assert sorted(firsts - set(team.SECTION_OF) - owner_only) == []

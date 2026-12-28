@@ -414,3 +414,33 @@ def test_island_tilt_requires_permission_and_resets(client, admin, mobile):
     page.reload()
     expect(page.locator("#flowActions .pri")).to_be_visible()
     assert not page.evaluate("gardenTilt")
+
+
+def test_island_pinch_to_drag_stays_in_scene(client, admin, mobile):
+    from playwright.sync_api import expect
+
+    page=mobile
+    errors=[]
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _with_island(client, admin, page)
+    page.goto("http://shop.test/app?preview=1&lang=ru")
+    page.locator("#windOpen").click()
+    expect(page.locator("#windScreen")).to_be_visible()
+    expect(page.locator("#wEnter")).to_be_visible()
+    session=page.context.new_cdp_session(page)
+    session.send("Emulation.setTouchEmulationEnabled", {"enabled":True})
+    def touch(kind, points):
+        session.send("Input.dispatchTouchEvent", {"type":kind, "touchPoints":[
+            {"id":i,"x":x,"y":y} for i,x,y in points]})
+    touch("touchStart",[(1,145,410),(2,240,410)])
+    touch("touchMove",[(1,100,410),(2,288,410)])
+    touch("touchEnd",[(1,100,410)])
+    touch("touchMove",[(1,127,418)])
+    touch("touchEnd",[])
+    expect(page.locator("#windScreen")).to_be_visible()
+    page.locator("#wReplay").click()
+    expect(page.locator('[data-route="locs"]')).to_be_visible()
+    page.locator('[data-route="locs"]').press("Enter")
+    expect(page.locator("#s-locs")).to_be_visible()
+    expect(page.locator("#windScreen")).to_be_hidden()
+    assert not errors

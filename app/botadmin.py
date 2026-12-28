@@ -1028,6 +1028,9 @@ def setup_commands(lang_default: str) -> None:
             cmds = [{"command": c, "description": d} for c, d in (
                 ("admin", "Меню управления" if lang == "ru" else "Admin menu"),
                 ("theme", "Темы мини-приложения" if lang == "ru" else "Mini app themes"),
+                ("android_app", "Скачать Android" if lang == "ru" else "Download Android"),
+                ("apk_publish", "Активировать подписанный APK" if lang == "ru" else "Activate signed APK"),
+                ("apk_off", "Отключить APK" if lang == "ru" else "Disable APK download"),
                 ("stats", "Статистика" if lang == "ru" else "Stats"),
                 ("report", "Итоги за сутки" if lang == "ru" else "The last 24 hours"),
                 ("user", "Клиент по ID или @username" if lang == "ru" else "Customer by ID or @username"),

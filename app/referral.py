@@ -423,7 +423,7 @@ def _mask_details(d: str) -> str:
 # ---------------------------------------------------------------------------
 #  Paying for an order from the balance
 # ---------------------------------------------------------------------------
-def pay_with_balance(db: Session, tx: Transaction, user: User) -> dict:
+def pay_with_balance(db: Session, tx: Transaction, user: User, *, expected_balance: float | None = None) -> dict:
     """
     The order is paid from the referral balance: the money leaves the
     balance and the order becomes "paid" in one commit, then it is granted
@@ -435,14 +435,29 @@ def pay_with_balance(db: Session, tx: Transaction, user: User) -> dict:
     if core.get(db, "ref_balance_pay") != "1":
         raise OrderError("balance_off")
     amount = round(float(tx.amount), 2)
-    taken = db.execute(update(User).where(User.id == user.id, User.ref_balance + _EPS >= amount)
-                       .values(ref_balance=User.ref_balance - amount)).rowcount
-    if not taken:
+    debit = update(User).where(User.id == user.id, User.ref_balance + _EPS >= amount)
+    if expected_balance is not None:
+        # Compare the displayed balance in the write itself. A concurrent
+        # purchase or payout can leave enough for another unintended debit.
+        debit = debit.where(User.ref_balance >= expected_balance - _EPS,
+                            User.ref_balance <= expected_balance + _EPS)
+    taken = db.execute(debit.values(ref_balance=User.ref_balance - amount)).rowcount
+    refusal = None
+    if not taken and expected_balance is not None:
+        # Only classify the failed write. Never retry it using the new balance.
+        current = db.query(User.ref_balance).filter(User.id == user.id).scalar()
+        if current is None or abs(current - expected_balance) > _EPS:
+            refusal = "balance_changed"
+    # A successful UPDATE locks this customer's row until commit. Two older
+    # clients may both have passed the initial check before either one paid.
+    if not refusal and tx.kind == "purchase" and billing.preparing_purchase(db, user) is not None:
+        refusal = "purchase_preparing"
+    if refusal or not taken:
         db.rollback()
         db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.status == "pending")
-                   .values(status="cancelled", error="not enough balance"))
+                   .values(status="cancelled", error=refusal or "not enough balance"))
         db.commit()
-        raise OrderError("balance_low")
+        raise OrderError(refusal or "balance_low")
     moved = db.execute(update(Transaction).where(Transaction.id == tx.id, Transaction.status == "pending")
                        .values(status="paid", gateway="balance", external_id=f"balance:{tx.id}")).rowcount
     if not moved:

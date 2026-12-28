@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+import base64
 import re
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func
-from sqlalchemy.orm import Session
+from sqlalchemy import BigInteger, case, func, literal
+from sqlalchemy.orm import Session, load_only, raiseload
 
-from .. import access, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
+from .. import access, android_release, billing, channel, clients, core, emergency, fleet, legal, loyalty, marketing, payments, referral, support, support_ai, theme
+from .. import reviews as reviews_mod
 from ..auth import tg_user
 from ..config import settings as env
 from ..db import get_db
-from ..models import Device, Gift, Payout, Plan, Receipt, Review, Server, Transaction, User, now
+from ..models import Device, Gift, Payout, Plan, Receipt, RefReward, Review, Server, SupportMessage, Transaction, User, now
 from . import android_links
 
 router = APIRouter(prefix="/api/app", tags=["mini app"])
@@ -122,6 +124,7 @@ def config(db: Session = Depends(get_db), source: str = ""):
         "source_offer": sources.offer(db, source) if source else None,
         "brand": theme.app_name(db),
         "furai_android": android_links.enabled(),
+        "android_release": android_release.public(db),
         "server_time": now(),
         "currency": env.currency,
         "symbol": env.currency_symbol,
@@ -203,14 +206,7 @@ def profile_out(db: Session, user: User, tg: dict | None = None, *, vpn_only: bo
         core.log.exception("vip: could not set the owner's access")
         is_vip = vip.is_vip(user)
     plan = user.plan
-    preparing = db.query(Transaction).filter(
-        Transaction.user_id == user.id, Transaction.kind == "purchase",
-        Transaction.status.in_(("paid", "processing")),
-        (Transaction.method == "gift") | (
-            (Transaction.amount > 0) & Transaction.gateway.is_distinct_from("test") &
-            ((Transaction.status == "paid") | (Transaction.money_at > 0) | (Transaction.gateway == "balance"))
-        ),
-    ).order_by(Transaction.id.desc()).first()
+    preparing = billing.preparing_purchase(db, user)
     if not user.app_opened_at:
         user.app_opened_at = now()              # the funnel: the app was opened
         db.commit()
@@ -301,16 +297,26 @@ def _offer_out(db: Session, user: User) -> dict | None:
 
 class SupportBody(BaseModel):
     text: str = Field(..., min_length=1, max_length=4000)
+    request_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+
+def _support_window(db: Session, user: User, before_id: int | None = None) -> dict:
+    messages = support.history(db, user, 51, before_id=before_id, include_request_ids=True)
+    result = {"messages": messages[-50:]}
+    if before_id is not None or len(messages) > 50:
+        result["has_more"] = len(messages) > 50
+    return result
 
 
 @router.get("/support")
-def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db), last_id: int | None = None):
+def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db), last_id: int | None = None,
+                    before_id: int | None = Query(None, gt=0, le=2**63 - 1)):
     user = current_user(db, tg)
     if not support.enabled(db):
         return {"enabled": False, "messages": []}
-    if support.unchanged(db, user, last_id):
+    if before_id is None and support.unchanged(db, user, last_id):
         return {"enabled": True, "unchanged": True}
-    return {"enabled": True, "messages": support.history(db, user, 50)}
+    return {"enabled": True, **_support_window(db, user, before_id)}
 
 
 @router.post("/support")
@@ -321,10 +327,17 @@ def support_write(body: SupportBody, tg: dict = Depends(tg_user), db: Session = 
         fail(user, "support_off", 404)
     if not body.text.strip():
         fail(user, "support_empty")
-    entry = support.incoming(db, user, text=body.text, source="app")
+    try:
+        entry = support.incoming(db, user, text=body.text, source="app", request_id=body.request_id)
+    except support.RequestConflict:
+        fail(user, "support_conflict", 409)
     if entry is None:
         fail(user, "sup_slow", 429)
-    return {"ok": True, "messages": support.history(db, user, 50)}
+    result = {"ok": True, **_support_window(db, user)}
+    if body.request_id is not None:
+        # A delayed retry can acknowledge a message older than the history window.
+        result["message_id"] = entry.id
+    return result
 
 
 class LangBody(BaseModel):
@@ -353,6 +366,7 @@ class ExpectedTerms(BaseModel):
 
 class OrderBody(BaseModel):
     expected: ExpectedTerms | None = None
+    expected_balance: float | None = Field(None, ge=0, allow_inf_nan=False)
     kind: str = "purchase"              # purchase | gift | devices | traffic | bypass
     plan_id: int | None = None
     devices: int = 0
@@ -418,6 +432,8 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
         fail(user, "channel_required", 403)
     if plan and plan.is_trial and body.kind == "purchase" and channel.gate(db, user, "trial"):
         fail(user, "channel_trial", 403)
+    if body.kind == "purchase" and billing.preparing_purchase(db, user) is not None:
+        fail(user, "purchase_preparing", 409)
     # the usual four, and a second card / crypto gateway by its name; an
     # unconfigured one is refused further on ("method_unavailable")
     method = body.method
@@ -430,9 +446,13 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
                                qty=body.qty, gb=body.gb, promo_code=body.promo,
                                expected=body.expected.model_dump() if body.expected else None)
         tx.checkout_promo = (body.promo or "").strip().upper()[:64]
-        pay = payments.start(db, tx, user)
+        if method == "balance":
+            pay = payments.start(db, tx, user, expected_balance=body.expected_balance)
+        else:
+            pay = payments.start(db, tx, user)
     except billing.OrderError as e:
-        order_error(user, e, 409 if e.args[0] == "terms_changed" else 400)
+        conflicts = ("terms_changed", "balance_changed", "purchase_preparing")
+        order_error(user, e, 409 if e.args[0] in conflicts else 400)
     except payments.PaymentError as e:
         fail(user, e.args[0], 502)
     except access.AccessError:
@@ -443,17 +463,90 @@ def order(body: OrderBody, tg: dict = Depends(tg_user), db: Session = Depends(ge
 
 
 @router.get("/orders")
-def my_orders(before: int = Query(0, ge=0, le=2**63 - 1), tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+def my_orders(before: int = Query(0, ge=0, le=2**63 - 1),
+              order_id: int | None = Query(None, gt=0, le=2**63 - 1),
+              kind: str | None = Query(None, pattern="^(purchase|gift|devices|traffic|bypass)$"),
+              status: str | None = Query(None, pattern="^(success|waiting)$"),
+              tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
     """Read-only purchase history. Browsing it never polls a payment provider."""
     user = current_user(db, tg)
+    # Waiting means delivery after payment. An unpaid checkout is never history.
+    statuses = {None: ("success", "paid", "processing"), "success": ("success",),
+                "waiting": ("paid", "processing")}[status]
     q = (db.query(Transaction, Receipt.uuid).outerjoin(Receipt, (Receipt.tx_id == Transaction.id) &
                                                      (Receipt.status == "sent")).filter(
-             Transaction.user_id == user.id, Transaction.status.in_(("success", "paid", "processing"))))
+             Transaction.user_id == user.id, Transaction.status.in_(statuses)))
+    if order_id is not None:
+        # The API accepts 64-bit input. Bind it as such even on PostgreSQL
+        # installations where the order primary key is still INTEGER.
+        q = q.filter(Transaction.id == literal(order_id, BigInteger()))
+    if kind is not None:
+        q = q.filter(Transaction.kind == kind)
     if before:
-        q = q.filter(Transaction.id < before)
+        q = q.filter(Transaction.id < literal(before, BigInteger()))
     rows = q.order_by(Transaction.id.desc()).limit(21).all()
     return {"items": [_order_out(tx, receipt_id) for tx, receipt_id in rows[:20]],
             "next_before": rows[19][0].id if len(rows) > 20 else None}
+
+
+@router.get("/usage")
+def usage_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """The signed-in customer's measured changes, separate from current quota counters."""
+    from .. import monitor
+    uid = db.query(User.id).filter(User.tg_id == tg["id"]).scalar()
+    return {"tg_id": tg["id"], **monitor.personal_history(db, uid)}
+
+
+@router.get("/activity")
+def activity(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Recent personal events, without registering a customer or updating their profile."""
+    uid = db.query(User.id).filter(User.tg_id == tg["id"]).scalar()
+    if uid is None:
+        return {"items": [], "has_more": False}
+    end = now()
+    start = end - 30 * 86400
+    limit = 30
+    items = []
+    # Each source is sorted as in the merged feed. Its first 31 rows suffice
+    # for both the visible events and the overflow flag, even on a busy account.
+    delivered = func.coalesce(func.nullif(Transaction.paid_at, 0), Transaction.created_at)
+    orders = (db.query(Transaction, Receipt.uuid, delivered)
+              .options(raiseload("*"), load_only(
+                  Transaction.id, Transaction.kind, Transaction.status, Transaction.gateway, Transaction.stars,
+                  Transaction.amount, Transaction.currency, Transaction.method, Transaction.created_at,
+                  Transaction.paid_at, Transaction.days, Transaction.bonus_days, Transaction.devices,
+                  Transaction.traffic_gb, Transaction.bypass_gb, Transaction.qty, Transaction.gb, raiseload=True))
+              .outerjoin(Receipt, (Receipt.tx_id == Transaction.id) & (Receipt.status == "sent"))
+              .filter(Transaction.user_id == uid, Transaction.status == "success", delivered.between(start, end))
+              .order_by(delivered.desc(), Transaction.id.desc()).limit(limit + 1))
+    for tx, receipt_id, at in orders:
+        items.append({"type": "order", "id": tx.id, "at": at, "order": _order_out(tx, receipt_id)})
+
+    if support.enabled(db):
+        reply = (db.query(SupportMessage.id, SupportMessage.at)
+                 .filter(SupportMessage.user_id == uid, SupportMessage.from_admin.is_(True),
+                         SupportMessage.at.between(start, end))
+                 .order_by(SupportMessage.at.desc(), SupportMessage.id.desc()).first())
+        if reply:
+            items.append({"type": "reply", "id": reply.id, "at": reply.at})
+
+    rewards = (db.query(RefReward.id, RefReward.created_at, RefReward.days, RefReward.money)
+               .filter(RefReward.referrer_id == uid, RefReward.created_at.between(start, end))
+               .order_by(RefReward.created_at.desc(), RefReward.id.desc()).limit(limit + 1))
+    for row in rewards:
+        items.append({"type": "reward", "id": row.id, "at": row.created_at,
+                      "days": row.days or 0, "money": row.money or 0})
+
+    payouts = (db.query(Payout.id, Payout.done_at, Payout.amount, Payout.currency, Payout.status)
+               .filter(Payout.user_id == uid, Payout.status.in_(("paid", "rejected", "cancelled")),
+                       Payout.done_at.between(start, end))
+               .order_by(Payout.done_at.desc(), Payout.id.desc()).limit(limit + 1))
+    for row in payouts:
+        items.append({"type": "payout", "id": row.id, "at": row.done_at, "amount": row.amount,
+                      "currency": row.currency, "status": row.status})
+
+    items.sort(key=lambda item: (-item["at"], item["type"], -item["id"]))
+    return {"items": items[:limit], "has_more": len(items) > limit}
 
 
 @router.get("/order/{order_id}")
@@ -725,23 +818,81 @@ def any_code(body: CodeBody, tg: dict = Depends(tg_user), db: Session = Depends(
 class ReviewBody(BaseModel):
     stars: int = 5
     text: str = Field("", max_length=1000)
+    photo: str = Field("", max_length=reviews_mod.MAX_PHOTO_B64)
 
 
 @router.get("/reviews")
-def reviews(db: Session = Depends(get_db)):
+def reviews(sort: str = Query("recent", pattern="^(recent|highest|lowest)$"),
+            photos: bool = False, limit: int = Query(50, ge=1, le=50),
+            offset: int = Query(0, ge=0, le=1_000_000), rating: int | None = Query(None, ge=1, le=5),
+            db: Session = Depends(get_db)):
     if core.get(db, "reviews_enabled") != "1":
-        return {"average": 0, "count": 0, "items": []}
-    return _reviews_summary(db)
+        return {"average": 0, "count": 0, "items": [], "ratings": [0] * 5,
+                "matching": 0, "next_offset": None}
+    return _reviews_summary(db, limit=limit, offset=offset, sort=sort, photos=photos, rating=rating)
 
 
-def _reviews_summary(db: Session, limit: int = 50) -> dict:
-    rows = (db.query(Review).filter(Review.status == "published")
-            .order_by(Review.id.desc()).limit(limit).all())
-    total = db.query(Review).filter(Review.status == "published").count()
-    stars = db.query(func.avg(Review.stars)).filter(Review.status == "published").scalar()
-    return {"average": round(float(stars), 1) if stars else 0, "count": total,
-            "items": [{"name": (r.user.first_name or r.user.username or "—")[:32],
-                       "stars": r.stars, "text": r.text, "at": r.created_at} for r in rows]}
+def _reviews_summary(db: Session, limit: int = 50, offset: int = 0,
+                     sort: str = "recent", photos: bool = False, rating: int | None = None) -> dict:
+    # Keep the histogram global and narrow. It already gives the matching
+    # count for every filter except photos, without reading image data.
+    q = db.query(Review.id).filter(Review.status == "published")
+    counts = dict(q.with_entities(Review.stars, func.count(Review.id)).group_by(Review.stars).all())
+    total = sum(counts.values())
+    matching = total
+    if rating is not None:
+        q = q.filter(Review.stars == rating)
+        matching = counts.get(rating, 0)
+    public_photo = Review.photo_published.is_(True) & (func.coalesce(Review.photo, "") != "")
+    if photos:
+        q = q.filter(public_photo)
+        if matching:
+            matching = q.count()
+    order = {"highest": (Review.stars.desc(), Review.id.desc()),
+             "lowest": (Review.stars.asc(), Review.id.desc()),
+             "recent": (Review.id.desc(),)}["recent" if rating is not None else sort]
+    # Do not materialize the customer record or the photo in a public listing.
+    rows = []
+    if offset < matching:
+        rows = (q.add_columns(Review.stars, Review.text, Review.created_at,
+                              User.first_name, public_photo.label("public_photo"))
+                .outerjoin(User, User.id == Review.user_id)
+                .order_by(*order).offset(offset).limit(limit).all())
+    stars = sum(n * rank for rank, n in counts.items()) / total if total else 0
+    return {"average": round(stars, 1), "count": total,
+            "ratings": [counts.get(rank, 0) for rank in range(1, 6)],
+            "matching": matching,
+            "next_offset": offset + len(rows) if rows and offset + len(rows) < matching else None,
+            "items": [{"id": r.id, "name": (r.first_name or "—")[:32],
+                       "stars": r.stars, "text": r.text, "at": r.created_at,
+                       "photo_id": r.id if r.public_photo else None}
+                      for r in rows]}
+
+
+@router.get("/reviews/mine")
+def my_reviews(tg: dict = Depends(tg_user), db: Session = Depends(get_db)):
+    """Only the author sees their submission and its moderation status."""
+    user = current_user(db, tg)
+    if core.get(db, "reviews_enabled") != "1":
+        return {"items": []}
+    rows = (db.query(Review.id, Review.stars, Review.status, Review.created_at, Review.text,
+                     (func.coalesce(Review.photo, "") != "").label("has_photo"), Review.photo_published)
+            .filter(Review.user_id == user.id).order_by(Review.id.desc()).limit(5).all())
+    return {"items": [{"id": r.id, "stars": r.stars, "status": r.status,
+                       "at": r.created_at, "text": r.text,
+                       "has_photo": bool(r.has_photo),
+                       "photo_published": bool(r.has_photo and r.status == "published" and r.photo_published)}
+                      for r in rows]}
+
+
+@router.get("/reviews/{review_id}/photo")
+def review_photo(review_id: int, db: Session = Depends(get_db)):
+    r = db.get(Review, review_id)
+    if (core.get(db, "reviews_enabled") != "1" or not r or
+            r.status != "published" or not r.photo_published or not r.photo):
+        raise HTTPException(404, "photo not found")
+    return Response(base64.b64decode(r.photo), media_type="image/jpeg",
+                    headers={"Cache-Control": "no-store"})
 
 
 def _review_bonus(db: Session, user: User) -> int:
@@ -764,7 +915,11 @@ def add_review(body: ReviewBody, tg: dict = Depends(tg_user), db: Session = Depe
                                       Review.created_at > now() - 86400).count())
     if recent >= 3:
         fail(user, "too_many", 429)
+    try:
+        photo = reviews_mod.normalize_photo(body.photo)
+    except ValueError:
+        fail(user, "review_photo")
     db.add(Review(user_id=user.id, stars=max(1, min(5, int(body.stars))),
-                  text=body.text.strip()[:1000]))
+                  text=body.text.strip()[:1000], photo=photo))
     db.commit()
     return {"ok": True, "status": "pending"}

@@ -289,6 +289,6 @@ def _work(user_id: int, entry_id: int) -> None:
             # Said to the customer, but the thread still waits for a person.
             support.answer(db, user, text=text, source="ai", answered=False)
             return
-        support.answer(db, user, text=reply, source="ai")
+        support.answer(db, user, text=reply, source="ai", last_id=entry.id)
     finally:
         db.close()
