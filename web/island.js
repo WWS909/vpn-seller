@@ -6,11 +6,12 @@ window.createWindIsland = function(canvas, anchors, options) {
   const gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:"low-power"});
   if (!gl) return null;
   const program=gl.createProgram();
+  if(!program)return null;
   function attach(type, source){
     const s=gl.createShader(type);
+    if(!s){gl.deleteProgram(program);throw Error("WebGL shader unavailable");}
     gl.shaderSource(s,source);
     gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
     gl.attachShader(program,s);
     gl.deleteShader(s);
   }
@@ -48,11 +49,37 @@ window.createWindIsland = function(canvas, anchors, options) {
     varying lowp vec3 tint;
     void main(){gl_FragColor=vec4(tint,1.);}
   `);
+  // Let the driver compile and link while the CPU builds the island. Checking
+  // each shader immediately would force a round trip before any geometry work.
   gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  gl.enable(gl.DEPTH_TEST);
-  const verts=[],edges=[], {sin,cos,PI,sqrt,hypot}=Math, turn=2*PI;
+  // The largest scene has over a million components. Write float32 pages
+  // directly, without growing, concatenating and converting arrays of doubles.
+  // Pages always contain whole vertices, with strokes uploaded after faces.
+  const stride=7, bytesPerVertex=stride*Float32Array.BYTES_PER_ELEMENT;
+  function vertexStream(pageSize){
+    const pages=[];
+    let page,offset=0,count=0;
+    return {
+      add(p,c,m){
+        if(!page || offset===page.length){
+          page=new Float32Array(stride*pageSize);pages.push(page);offset=0;
+        }
+        page[offset++]=p[0];page[offset++]=p[1];page[offset++]=p[2];
+        page[offset++]=c[0];page[offset++]=c[1];page[offset++]=c[2];
+        page[offset++]=m;count++;
+      },
+      get count(){return count;},
+      upload(start){
+        for(const part of pages){
+          const data=part===page?part.subarray(0,offset):part;
+          gl.bufferSubData(gl.ARRAY_BUFFER,start,data);
+          start+=data.byteLength;
+        }
+        pages.length=0;page=null;
+      }
+    };
+  }
+  const verts=vertexStream(16384),edges=vertexStream(2048), {sin,cos,PI,hypot}=Math, turn=2*PI;
   let seed=423831;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const pick=arr=>arr[Math.floor(rand()*arr.length)];
@@ -68,14 +95,16 @@ window.createWindIsland = function(canvas, anchors, options) {
     gilt=0xffbb3a, shade=0x32735b, water=0x39d2d1, foam=0xf5ffed;
   function tri(a,b,c,col,k=1,m=0){
     const clr=rgb(col,k);
-    for(const pt of [a,b,c]) verts.push(...pt,...clr,m);
+    verts.add(a,clr,m);verts.add(b,clr,m);verts.add(c,clr,m);
   }
   function quad(a,b,c,d,col,k=1,m=0){
-    tri(a,b,c,col,k,m); tri(a,c,d,col,k,m);
+    const clr=rgb(col,k);
+    verts.add(a,clr,m);verts.add(b,clr,m);verts.add(c,clr,m);
+    verts.add(a,clr,m);verts.add(c,clr,m);verts.add(d,clr,m);
   }
   function line(a,b,col=ink,m=0){
     const c=rgb(col);
-    edges.push(...a,...c,m,...b,...c,m);
+    edges.add(a,c,m);edges.add(b,c,m);
   }
   function ring(x,y,z,rx,rz,n,offset=0,tip=0){
     return Array.from({length:n},(_,i)=>{
@@ -411,14 +440,22 @@ window.createWindIsland = function(canvas, anchors, options) {
     }
     tri([x-.43,y,z+.033],[x-.14,y+.03,z-.035],[x+.28,y,z],cream,1,5);
   }
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    const message=gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw Error(message||"WebGL program unavailable");
+  }
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
   const mesh=gl.createBuffer();
+  if(!mesh){gl.deleteProgram(program);return null;}
   gl.bindBuffer(gl.ARRAY_BUFFER,mesh);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts.concat(edges)),gl.STATIC_DRAW);
-  const count=verts.length/7, strokes=edges.length/7;
-  verts.length=edges.length=0;
+  const count=verts.count, strokes=edges.count;
+  gl.bufferData(gl.ARRAY_BUFFER,(count+strokes)*bytesPerVertex,gl.STATIC_DRAW);
+  verts.upload(0);edges.upload(count*bytesPerVertex);
   for(const [key,n,p] of [["point",3,0],["paint",3,12],["mode",1,24]]){
     const a=gl.getAttribLocation(program,key);
-    gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,28,p);
+    gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,bytesPerVertex,p);
   }
   const loc=name=>gl.getUniformLocation(program,name);
   const angle=loc("angle"),scale=loc("scale"),pan=loc("pan"),clock=loc("clock"),dusk=loc("dusk");
@@ -432,16 +469,27 @@ window.createWindIsland = function(canvas, anchors, options) {
     {id:"devs",x:0,y:.84,z:2.66,center:.48,r:.78}
   ];
   const pointers=new Map();
-  let yaw=-.07, pitch=.37, dest=.37, spin=0, zoom=1, goal=1;
+  let yaw=-.07, remainingYaw=0, pitch=.37, dest=.37, spin=0, zoom=1, goal=1;
   let last=0,frame=0,elapsed=0,hold=0,lastMove=0;
   let night=options.night?1:0,dark=night, W=0,H=0, base=0, closed=false;
   let moved=false, down=null, targets=[], span=0, pin=null, pending=null;
   const events=new AbortController();
   const listen=(el,key,fn)=>el.addEventListener(key,fn,{signal:events.signal});
+  function pause(){
+    cancelAnimationFrame(frame);frame=0;last=0;spin=0;pending=null;
+    pointers.clear();down=null;pin=null;
+  }
   function resize(){
     if(closed)return;
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h||suspended())return;
+    // A collapsed WebView can remain visible to the document. Stop work,
+    // discard any half-finished tap and force a redraw when its size returns.
+    if(!w||!h){
+      W=H=base=0;pause();targets=[];
+      for(const button of Object.values(anchors))button.hidden=true;
+      return;
+    }
+    if(suspended())return;
     const dpr=Math.min(2.5,window.devicePixelRatio||1,1480/Math.max(w,h));
     const pixelsWide=Math.round(w*dpr),pixelsHigh=Math.round(h*dpr);
     // A native fullscreen/safe-area event can repeat without changing the
@@ -449,8 +497,8 @@ window.createWindIsland = function(canvas, anchors, options) {
     if(W===w && H===h && canvas.width===pixelsWide && canvas.height===pixelsHigh)return;
     W=w; H=h;
     base=Math.min(W*.089,H*.045,62);
-    canvas.width=pixelsWide;
-    canvas.height=pixelsHigh;
+    if(canvas.width!==pixelsWide)canvas.width=pixelsWide;
+    if(canvas.height!==pixelsHigh)canvas.height=pixelsHigh;
     gl.viewport(0,0,canvas.width,canvas.height);
     // Resizing clears the canvas. Draw once in this same turn.
     cancelAnimationFrame(frame);frame=0;last=0;
@@ -464,12 +512,17 @@ window.createWindIsland = function(canvas, anchors, options) {
     if(closed||suspended()||W<=0||H<=0){last=0;return;}
     const dt=last?clamp((now-last)/1000,0,.082):0;
     last=now;elapsed+=dt;
+    const approach=still?1:1-Math.exp(-13*dt);
     if(!pointers.size){
-      yaw+=spin*dt;
-      spin*=Math.exp(-4.35*dt);
+      // Integrate the easing curve over this frame so a fling travels the
+      // same distance on slower WebViews and high-refresh phone displays.
+      const damping=Math.exp(-4.35*dt);
+      yaw+=spin*(1-damping)/4.35;
+      spin*=damping;
+      const step=Math.abs(remainingYaw)<.001?remainingYaw:remainingYaw*approach;
+      yaw+=step;remainingYaw-=step;
       if(!gentle && elapsed>hold)yaw+=.021*Math.sin(elapsed*.43+1)*dt;
     }
-    const approach=still?1:1-Math.exp(-13*dt);
     pitch+=(dest-pitch)*approach;
     zoom+=(goal-zoom)*approach;
     night+=(dark-night)*(gentle?1:1-Math.exp(-4.7*dt));
@@ -510,7 +563,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     for(const [id,el] of Object.entries(anchors)){
       const hidden=!active.has(id);if(el.hidden!==hidden)el.hidden=hidden;
     }
-    if(!gentle || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001) request();
+    if(!gentle || remainingYaw || Math.abs(pitch-dest)+Math.abs(zoom-goal)>.001 || Math.abs(spin)>.001) request();
     else last=0;
   }
   function distance(){
@@ -527,7 +580,7 @@ window.createWindIsland = function(canvas, anchors, options) {
     if(pointers.size===2){span=distance();moved=true;pin=null;spin=0;}
     else{down=p;moved=false;}
     lastMove=e.timeStamp;
-    spin=0;hold=elapsed+4;
+    spin=remainingYaw=0;hold=elapsed+4;
     request();
   }
   function move(e){
@@ -543,8 +596,11 @@ window.createWindIsland = function(canvas, anchors, options) {
       if(moved){
         const shift=dx/(base*2.68*zoom);
         yaw+=shift;
-        const velocity=shift*1000/Math.max(12,e.timeStamp-lastMove);
-        if(!gentle)spin=clamp(velocity*.56+spin*.44,-4,4);
+        if(!gentle){
+          const seconds=clamp((e.timeStamp-lastMove)/1000,1/240,.12);
+          const weight=1-Math.exp(-49*seconds);
+          spin=clamp(spin+(shift/seconds-spin)*weight,-4,4);
+        }
         dest=clamp(dest+dy/(base*5.7),.035,1.12);
       }
     }
@@ -586,16 +642,26 @@ window.createWindIsland = function(canvas, anchors, options) {
   listen(canvas,"pointerdown",start);listen(canvas,"pointermove",move);
   for(const k of ["pointerup","pointercancel","lostpointercapture"])listen(canvas,k,up);
   listen(canvas,"wheel",e=>{e.preventDefault();if(suspended())return;goal=clamp(goal-e.deltaY*.0015,.72,1.64);request();});
+  function reset(){
+    yaw=-.07;pitch=dest=.37;spin=remainingYaw=0;zoom=goal=1;hold=elapsed+2;request();
+  }
+  // Complete left/right rotation from the dialog with keyboard alternatives
+  // for vertical dragging and pinch zoom. Leave browser zoom shortcuts alone.
+  listen(canvas.parentElement,"keydown",e=>{
+    if(suspended() || pointers.size || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey)return;
+    if(e.key==="ArrowUp" || e.key==="ArrowDown")dest=clamp(dest+(e.key==="ArrowUp"?-.12:.12),.035,1.12);
+    else if(e.key==="+" || e.key==="=" || e.key==="-")goal=clamp(goal+(e.key==="-"?-.12:.12),.72,1.64);
+    else if(e.key==="Home")reset();
+    else return;
+    e.preventDefault();spin=0;hold=elapsed+4;request();
+  });
   listen(window,"resize",resize);
   // Telegram may resize the canvas's parent without a window resize event.
   const canvasObserver=window.ResizeObserver?new ResizeObserver(resize):null;
   canvasObserver?.observe(canvas);
   function syncPlayback(){
     last=0;
-    if(suspended()){
-      cancelAnimationFrame(frame);frame=0;spin=0;pending=null;pointers.clear();down=null;pin=null;
-      return;
-    }
+    if(suspended()){pause();return;}
     resize();request();
   }
   listen(document,"visibilitychange",syncPlayback);
@@ -608,11 +674,15 @@ window.createWindIsland = function(canvas, anchors, options) {
       if(gentle)spin=0;last=0;request();
     },
     lighting(value){dark=value?1:0;request();},
-    rotate(step){yaw+=step;hold=elapsed+4;request();},
-    reset(){yaw=-.07;pitch=dest=.37;spin=0;zoom=goal=1;hold=elapsed+2;request();},
+    rotate(step){
+      if(suspended() || pointers.size)return;
+      spin=0;remainingYaw+=step;hold=elapsed+4;request();
+    },
+    reset,
     dispose(){
+      if(closed)return;
       closed=true;events.abort();canvasObserver?.disconnect();
-      cancelAnimationFrame(frame);
+      pause();
       gl.deleteBuffer(mesh);gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }

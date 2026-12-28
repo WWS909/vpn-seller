@@ -304,16 +304,26 @@ def _offer_out(db: Session, user: User) -> dict | None:
 
 class SupportBody(BaseModel):
     text: str = Field(..., min_length=1, max_length=4000)
+    request_id: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+
+def _support_window(db: Session, user: User, before_id: int | None = None) -> dict:
+    messages = support.history(db, user, 51, before_id=before_id, include_request_ids=True)
+    result = {"messages": messages[-50:]}
+    if before_id is not None or len(messages) > 50:
+        result["has_more"] = len(messages) > 50
+    return result
 
 
 @router.get("/support")
-def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db), last_id: int | None = None):
+def support_history(tg: dict = Depends(tg_user), db: Session = Depends(get_db), last_id: int | None = None,
+                    before_id: int | None = Query(None, gt=0, le=2**63 - 1)):
     user = current_user(db, tg)
     if not support.enabled(db):
         return {"enabled": False, "messages": []}
-    if support.unchanged(db, user, last_id):
+    if before_id is None and support.unchanged(db, user, last_id):
         return {"enabled": True, "unchanged": True}
-    return {"enabled": True, "messages": support.history(db, user, 50)}
+    return {"enabled": True, **_support_window(db, user, before_id)}
 
 
 @router.post("/support")
@@ -324,10 +334,17 @@ def support_write(body: SupportBody, tg: dict = Depends(tg_user), db: Session = 
         fail(user, "support_off", 404)
     if not body.text.strip():
         fail(user, "support_empty")
-    entry = support.incoming(db, user, text=body.text, source="app")
+    try:
+        entry = support.incoming(db, user, text=body.text, source="app", request_id=body.request_id)
+    except support.RequestConflict:
+        fail(user, "support_conflict", 409)
     if entry is None:
         fail(user, "sup_slow", 429)
-    return {"ok": True, "messages": support.history(db, user, 50)}
+    result = {"ok": True, **_support_window(db, user)}
+    if body.request_id is not None:
+        # A delayed retry can acknowledge a message older than the history window.
+        result["message_id"] = entry.id
+    return result
 
 
 class LangBody(BaseModel):
@@ -734,31 +751,40 @@ class ReviewBody(BaseModel):
 @router.get("/reviews")
 def reviews(sort: str = Query("recent", pattern="^(recent|highest|lowest)$"),
             photos: bool = False, limit: int = Query(50, ge=1, le=50),
-            offset: int = Query(0, ge=0, le=1_000_000), db: Session = Depends(get_db)):
+            offset: int = Query(0, ge=0, le=1_000_000), rating: int | None = Query(None, ge=1, le=5),
+            db: Session = Depends(get_db)):
     if core.get(db, "reviews_enabled") != "1":
         return {"average": 0, "count": 0, "items": [], "ratings": [0] * 5,
                 "matching": 0, "next_offset": None}
-    return _reviews_summary(db, limit=limit, offset=offset, sort=sort, photos=photos)
+    return _reviews_summary(db, limit=limit, offset=offset, sort=sort, photos=photos, rating=rating)
 
 
 def _reviews_summary(db: Session, limit: int = 50, offset: int = 0,
-                     sort: str = "recent", photos: bool = False) -> dict:
-    has_photo = func.coalesce(Review.photo, "") != ""
-    # Do not materialize the customer record or the photo in a public listing.
-    # Calculate the count from the narrow review query.
+                     sort: str = "recent", photos: bool = False, rating: int | None = None) -> dict:
+    # Keep the histogram global and narrow. It already gives the matching
+    # count for every filter except photos, without reading image data.
     q = db.query(Review.id).filter(Review.status == "published")
-    if photos:
-        q = q.filter(Review.photo_published.is_(True), has_photo)
-    matching = q.count()
-    order = {"highest": (Review.stars.desc(), Review.id.desc()),
-             "lowest": (Review.stars.asc(), Review.id.desc())}.get(sort, (Review.id.desc(),))
-    rows = (q.add_columns(Review.stars, Review.text, Review.created_at,
-                          User.first_name, has_photo.label("has_photo"), Review.photo_published)
-            .outerjoin(User, User.id == Review.user_id)
-            .order_by(*order).offset(offset).limit(limit).all())
-    counts = dict(db.query(Review.stars, func.count(Review.id))
-                  .filter(Review.status == "published").group_by(Review.stars).all())
+    counts = dict(q.with_entities(Review.stars, func.count(Review.id)).group_by(Review.stars).all())
     total = sum(counts.values())
+    matching = total
+    if rating is not None:
+        q = q.filter(Review.stars == rating)
+        matching = counts.get(rating, 0)
+    public_photo = Review.photo_published.is_(True) & (func.coalesce(Review.photo, "") != "")
+    if photos:
+        q = q.filter(public_photo)
+        if matching:
+            matching = q.count()
+    order = {"highest": (Review.stars.desc(), Review.id.desc()),
+             "lowest": (Review.stars.asc(), Review.id.desc()),
+             "recent": (Review.id.desc(),)}["recent" if rating is not None else sort]
+    # Do not materialize the customer record or the photo in a public listing.
+    rows = []
+    if offset < matching:
+        rows = (q.add_columns(Review.stars, Review.text, Review.created_at,
+                              User.first_name, public_photo.label("public_photo"))
+                .outerjoin(User, User.id == Review.user_id)
+                .order_by(*order).offset(offset).limit(limit).all())
     stars = sum(n * rank for rank, n in counts.items()) / total if total else 0
     return {"average": round(stars, 1), "count": total,
             "ratings": [counts.get(rank, 0) for rank in range(1, 6)],
@@ -766,7 +792,7 @@ def _reviews_summary(db: Session, limit: int = 50, offset: int = 0,
             "next_offset": offset + len(rows) if rows and offset + len(rows) < matching else None,
             "items": [{"id": r.id, "name": (r.first_name or "—")[:32],
                        "stars": r.stars, "text": r.text, "at": r.created_at,
-                       "photo_id": r.id if r.has_photo and r.photo_published else None}
+                       "photo_id": r.id if r.public_photo else None}
                       for r in rows]}
 
 

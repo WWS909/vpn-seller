@@ -412,8 +412,12 @@ def support_thread(tg_id: int, db: Session = Depends(get_db), _=A, last_id: int 
 def support_reply(tg_id: int, body: SupportReply, db: Session = Depends(get_db), admin: str = A):
     from .. import support
     user = _support_user(db, tg_id)
+    if not body.text.strip():
+        raise HTTPException(400, "empty message")
     if not support.answer(db, user, text=body.text, source="panel"):
-        raise HTTPException(409, "not delivered: the customer blocked the bot")
+        if user.bot_blocked:
+            raise HTTPException(409, "not delivered: the customer blocked the bot")
+        raise HTTPException(502, "delivery_failed")
     core.audit(db, "Support answer", admin, f"tg:{tg_id}")
     return {"ok": True, "messages": support.history(db, user, 200)}
 

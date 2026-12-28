@@ -1,7 +1,7 @@
 """Regression for the complete legacy 1.4 shop schema during 1.5 migration.
 
-Only the two review columns changed at this version; the rest of the schema
-must remain untouched. All records here are synthetic and local.
+The new review photos and support request IDs must leave pre-existing
+records untouched. All records here are synthetic and local.
 """
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -32,12 +32,13 @@ def test_140_to_150_preserves_existing_shop(tmp_path):
             old.commit()
             expected_customer=(user.expires_at,user.ref_balance,user.plan_id,user.sub_token,user.trial_used)
             expected_tx={t.external_id:(t.status,t.amount,t.paid_at,t.money_at,t.tries) for t in old.query(Transaction)}
-        # Reproduce the previous Review table without image fields; SQLite
-        # 1.4 data already exists before the 1.5 startup migration.
+        # Reproduce the previous schema with the 1.4 data already in place.
         with engine.begin() as conn:
             conn.execute(text('ALTER TABLE reviews DROP COLUMN photo'))
             conn.execute(text('ALTER TABLE reviews DROP COLUMN photo_published'))
-        assert set(migrate.run(engine))=={'reviews.photo','reviews.photo_published'}
+            conn.execute(text('DROP INDEX uq_support_user_request'))
+            conn.execute(text('ALTER TABLE support_messages DROP COLUMN request_id'))
+        assert set(migrate.run(engine))=={'reviews.photo','reviews.photo_published','support_messages.request_id'}
         assert migrate.run(engine)==[]
         with Session(engine) as upgraded:
             seed(upgraded)
@@ -51,7 +52,8 @@ def test_140_to_150_preserves_existing_shop(tmp_path):
             assert {t.external_id:(t.status,t.amount,t.paid_at,t.money_at,t.tries) for t in upgraded.query(Transaction)}==expected_tx
             r=upgraded.query(Review).one()
             assert r.text=='Legacy review' and r.status=='published' and not r.photo and not r.photo_published
-            assert upgraded.query(SupportMessage).one().text=='Legacy support conversation'
+            message=upgraded.query(SupportMessage).one()
+            assert message.text=='Legacy support conversation' and message.request_id is None
             assert upgraded.query(Device).one().nickname=='Saved device'
     finally:
         engine.dispose()

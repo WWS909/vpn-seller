@@ -440,7 +440,17 @@ Customers can view their balance and earnings, spend credit on a subscription or
 
 [Referral rules](docs/guide.en.md#referral-program) · [Payout dashboard](docs/gallery.en.md#referral-settings-and-payouts)
 
+## Reviews and photos
+
+Tap a star row to filter by rating. You can also turn on **With photos**. The average and chart always reflect all published reviews. Open a photo and swipe or use the arrow keys to browse photos in the loaded list.
+
+The current tab keeps the text and rating until you submit or discard the draft. Attach your photo again after reopening the form. Check for subscription links, QR codes and personal details before uploading. Moderators can publish text independently of the photo.
+
 ## Support and staff
+
+Use **Load earlier messages** at the top of the chat to read the previous 50 messages. After a lost connection the app checks whether the server received your question. **Retry** sends the original question with the same ID and leaves your next draft intact.
+
+The **Support** inbox refreshes every 15 seconds while visible and idle. Use the draft shortcuts above it to return to unfinished replies. Operator drafts stay in tab memory until reload or logout. In a conversation, use the search icon to find text in the latest 200 messages. Press Enter or Shift+Enter to move between matches.
 
 **Open Support from Home in the Mini App.** Type a question or select a suggested topic and add details. An unsent draft stays in the current tab. If the AI helper answers first, tap “Ask for a person” and send the prepared request.
 

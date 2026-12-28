@@ -21,6 +21,7 @@ from __future__ import annotations
 import html
 
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import core, notify
@@ -94,8 +95,19 @@ def _too_many(db: Session, user: User) -> bool:
     return (n or 0) >= MAX_PER_HOUR
 
 
+class RequestConflict(Exception):
+    """A client reused the identifier of a different message."""
+
+
+def _previous(db: Session, user_id: int, request_id: str, text: str) -> SupportMessage | None:
+    entry = db.query(SupportMessage).filter_by(user_id=user_id, request_id=request_id).one_or_none()
+    if entry is not None and entry.text != text:
+        raise RequestConflict
+    return entry
+
+
 def incoming(db: Session, user: User, *, text: str = "", msg: dict | None = None,
-             source: str = "bot") -> SupportMessage | None:
+             source: str = "bot", request_id: str | None = None) -> SupportMessage | None:
     """A customer's message: store it and pass it to the admins."""
     msg = msg or {}
     media = _media_of(msg)
@@ -103,19 +115,36 @@ def incoming(db: Session, user: User, *, text: str = "", msg: dict | None = None
     if not text and not media:
         return None
     lang = user.lang or env.default_lang
-    if _too_many(db, user):
+    limited = _too_many(db, user)
+    # An acknowledgement may have been lost on the final allowed send.
+    # Check after counting so a concurrent last-slot commit is visible too.
+    if request_id is not None:
+        previous = _previous(db, user.id, request_id, text)
+        if previous is not None:
+            return previous
+    if limited:
         if source == "bot":
             notify.send_safe(db, user, core.t(lang, "sup_slow"), button_key="")
         return None
     last = user.support_at or 0
     entry = SupportMessage(user_id=user.id, from_admin=False, text=text, media=media, at=now(),
-                           source=source)
+                           source=source, request_id=request_id)
     db.add(entry)
     # A new question can arrive in the same second as the last answer.
     # Keep the unread marker ordered even with second-resolution timestamps.
     user.support_at = max(entry.at, (user.support_answered_at or 0) + 1)
     user.support_open_until = max(user.support_open_until or 0, entry.at + SESSION)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent retry can win the unique index race. Only the winner
+        # updates the inbox, invokes the helper or forwards to Telegram.
+        db.rollback()
+        if request_id is not None:
+            previous = _previous(db, user.id, request_id, text)
+            if previous is not None:
+                return previous
+        raise
     from . import support_ai
     if support_ai.take(db, user, entry):
         return entry                # the AI helper answers; people get it if it hands off
@@ -130,15 +159,19 @@ def forward(db: Session, user: User, entry: SupportMessage, *, msg: dict | None 
     """Pass a customer's message to every admin, with the customer's card."""
     msg = msg or {}
     text, media = entry.text or "", entry.media or ""
-    # Cut before escaping: a cut through "&amp;" would make Telegram refuse it.
-    body = _header(db, user) + ("\n<i>" + html.escape(note) + "</i>" if note else "") + "\n\n" \
-        + (html.escape(text[:3500]) if text else f"[{media}]")
+    # Telegram counts the text after parsing entities. For long questions keep
+    # the full message and the card button, shortening only the heading.
+    heading = _header(db, user)
+    if len(heading) + len(note) + len(text) + 3 > 4096:
+        heading = core.t(env.default_lang, "sup_short_header", tg=user.tg_id)
+    body = heading + ("\n<i>" + html.escape(note) + "</i>" if note else "") + "\n\n" \
+        + (html.escape(text) if text else f"[{media}]")
     refs = []
     from . import team
     for admin in team.support_ids(db):
         if admin == user.tg_id and entry.source == "bot":
             continue
-        res = notify.call("sendMessage", {"chat_id": admin, "text": body[:4096], "parse_mode": "HTML",
+        res = notify.call("sendMessage", {"chat_id": admin, "text": body, "parse_mode": "HTML",
                                           "disable_web_page_preview": True,
                                           "reply_markup": _card_button(user)})
         if _mid(res):
@@ -188,12 +221,13 @@ def answer(db: Session, user: User, *, text: str = "", admin_id: int = 0, msg: d
     elif source == "ai":
         name = (core.get(db, "ai_name") or "").strip()[:40] or core.t(lang, "ai_default_name")
         ok = notify.send_safe(db, user, core.t(lang, "ai_reply", name=html.escape(name),
-                                               text=html.escape(text[:3500])), button_key="")
+                                               text=html.escape(text)), button_key="")
     else:
-        ok = notify.send_safe(db, user, core.t(lang, "sup_reply", text=html.escape(text[:3500])),
+        ok = notify.send_safe(db, user, core.t(lang, "sup_reply", text=html.escape(text)),
                               button_key="")
     if not ok:
         return False
+    user.bot_blocked = False
     entry = SupportMessage(user_id=user.id, from_admin=True, text=text, media=media, at=now(),
                            admin_tg=admin_id or None, source=source)
     db.add(entry)
@@ -223,8 +257,9 @@ def handle_bot_message(db: Session, msg: dict) -> bool:
             user = db.get(User, entry.user_id)
             lang = botadmin._lang(sender)
             ok = user and answer(db, user, admin_id=sender["id"], msg=msg)
+            failure = "sup_undelivered" if user and user.bot_blocked else "sup_unconfirmed"
             notify.call("sendMessage", {"chat_id": chat["id"], "reply_to_message_id": msg.get("message_id"),
-                                        "text": core.t(lang, "sup_delivered" if ok else "sup_undelivered")})
+                                        "text": core.t(lang, "sup_delivered" if ok else failure)})
             return True
     if text.startswith("/") or not enabled(db):
         return False
@@ -267,7 +302,7 @@ def threads(db: Session, limit: int = 100, *, offset: int = 0, search: str = "",
     for m, u, n in rows:
         out.append({"tg_id": u.tg_id, "name": u.first_name or "", "username": u.username or "",
                     "last": m.text or (f"[{m.media}]" if m.media else ""), "at": m.at,
-                    "from_admin": bool(m.from_admin), "count": int(n),
+                    "from_admin": bool(m.from_admin), "source": m.source or "", "count": int(n),
                     "waiting": (u.support_at or 0) > (u.support_answered_at or 0)})
     return out
 
@@ -284,11 +319,20 @@ def unchanged(db: Session, user: User, last_id: int | None) -> bool:
     return (latest or 0) == last_id
 
 
-def history(db: Session, user: User, limit: int = 100) -> list[dict]:
-    rows = (db.query(SupportMessage).filter(SupportMessage.user_id == user.id)
-            .order_by(SupportMessage.id.desc()).limit(limit).all())
-    return [{"id": m.id, "from_admin": bool(m.from_admin), "text": m.text or "", "media": m.media or "",
-             "at": m.at, "source": m.source or ""} for m in reversed(rows)]
+def history(db: Session, user: User, limit: int = 100, *, before_id: int | None = None,
+            include_request_ids: bool = False) -> list[dict]:
+    query = db.query(SupportMessage).filter(SupportMessage.user_id == user.id)
+    if before_id is not None:
+        query = query.filter(SupportMessage.id < before_id)
+    rows = query.order_by(SupportMessage.id.desc()).limit(limit).all()
+    messages = []
+    for m in reversed(rows):
+        item = {"id": m.id, "from_admin": bool(m.from_admin), "text": m.text or "", "media": m.media or "",
+                "at": m.at, "source": m.source or ""}
+        if include_request_ids and m.request_id and not m.from_admin:
+            item["request_id"] = m.request_id
+        messages.append(item)
+    return messages
 
 
 def close(db: Session, user: User) -> None:

@@ -2,6 +2,12 @@
 
 ## 1.5.0 — 2026-12-25
 
+- Mini App links to support, connection setup and gift redemption survive a failed first load. Reconnecting retries reads. Navigating elsewhere cancels the pending destination.
+- Customers can read older messages, continue drafting and retry a send after a lost acknowledgment. The server recognises retries via the new `support_messages.request_id` field and a unique index scoped to each customer.
+- Operators can switch between drafts and search the latest 200 messages. The visible queue refreshes automatically. Telegram receives questions and replies of up to 4,000 characters in full.
+- Select a rating in the review chart, combine it with the photo filter and swipe through published images. The tab saves review text and stars. Choose the photo again after reopening the form.
+- FURAI Island builds geometry without an intermediate copy of the entire model, suspends rendering at zero size and adjusts rotational inertia for frame timing.
+
 - FURAI: Mini App minimization and OS visibility independently pause and resume scenery and 3D rendering. Seasonal effects use elapsed time and do not accumulate resize handlers. Long review and loyalty sheets keep the close button visible; failed photo loads can be retried; star selection preserves focus and uses a subtle animation.
 - FURAI Island: 21 handcrafted vector icons in regular icon mode, additional country illustrations and a device drawing. Palette, branding, navigation and existing settings are preserved. Faster tab and sheet transitions, unchanged dashboard blocks retain their DOM, and scenery pauses behind sheets and off the active screen. The 3D island avoids redundant framebuffer resets and smoothly continues from a two-finger pinch into a one-finger drag.
 - New backups also check the file manifest and row counts for every table; incomplete exports are rejected even with valid ZIP CRCs. Older formats remain readable.

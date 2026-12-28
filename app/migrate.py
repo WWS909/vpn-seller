@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 
 from sqlalchemy import inspect, text
+from sqlalchemy.schema import CreateIndex
 
 from .db import Base
 
@@ -35,7 +36,7 @@ def _default_sql(column, dialect) -> str:
 
 
 def run(engine) -> list[str]:
-    from . import models  # noqa: F401 — registers tables
+    from . import models
     added = []
     insp = inspect(engine)
     dialect = engine.dialect.name
@@ -62,6 +63,10 @@ def run(engine) -> list[str]:
                        f"{_default_sql(column, dialect)}")
                 conn.execute(text(sql))
                 added.append(f"{table.name}.{column.name}")
+            if table.name == "support_messages":
+                # create_all skips indexes on existing tables. Also repair
+                # installs interrupted between ADD COLUMN and CREATE INDEX.
+                conn.execute(CreateIndex(models.support_request_index, if_not_exists=True))
             if table.name == "transactions" and "receipt_hold" not in have:
                 # Earlier versions did not record whether the owner or the
                 # gateway confirmed an undelivered sale. Keep its receipt for review.

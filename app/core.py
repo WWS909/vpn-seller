@@ -400,6 +400,12 @@ TEXTS: dict[str, dict[str, str]] = {
                        "en": "Backup of {brand} · {date}\nCustomers: {users}, subscribed: {active}"},
     "support_off": {"ru": "Чат поддержки выключен", "en": "Support chat is off"},
     "support_empty": {"ru": "Напишите сообщение", "en": "Write a message"},
+    "support_conflict": {"ru": "Другое сообщение уже отправлено с этим номером. Проверьте историю чата.",
+                         "en": "A different message was sent with this ID. Check the chat history."},
+    "sup_short_header": {"ru": "<b>Поддержка</b> · ID: <code>{tg}</code>",
+                         "en": "<b>Support</b> · ID: <code>{tg}</code>"},
+    "sup_unconfirmed": {"ru": "Telegram не подтвердил доставку ответа.",
+                        "en": "Telegram did not confirm delivery of the reply."},
     "sup_header": {"ru": "<b>Поддержка</b> · {name}{uname}\nID: <code>{tg}</code> · подписка {state}\n"
                          "Ответьте на это сообщение — ответ уйдёт клиенту от имени бота.",
                    "en": "<b>Support</b> · {name}{uname}\nID: <code>{tg}</code> · subscription {state}\n"

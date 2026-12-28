@@ -1007,8 +1007,14 @@ textarea.field{resize:none;min-height:96px}
 .rv-summary{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;margin:14px 0}
 .rv-score{display:grid;text-align:center;gap:4px;color:var(--txt-2);font-size:12px}
 .rv-score strong{font-size:34px;color:var(--txt);line-height:1}
-.rv-distribution{display:grid;gap:4px;color:var(--txt-2);font-size:12px}
-.rv-distribution > div{display:grid;grid-template-columns:22px 1fr 30px;align-items:center;gap:6px}
+.rv-distribution{display:grid;gap:1px;color:var(--txt-2);font-size:12px}
+.rv-distribution button{display:grid;grid-template-columns:auto minmax(18px,1fr) auto;align-items:center;gap:8px;
+  min-height:32px;border-radius:9px;padding:0 8px;text-align:left;font-size:inherit;color:inherit;font-variant-numeric:tabular-nums}
+.rv-distribution button > span:last-child{min-width:2ch;text-align:right}
+.rv-distribution button[aria-pressed=true]{background:var(--card-2);color:var(--sig-txt);box-shadow:inset 0 0 0 1px currentColor}
+.rv-distribution button:disabled{opacity:.6}
+.rv-distribution button:focus-visible,.rv-gallery button:focus-visible{outline:2px solid currentColor}
+.rv-score button{font-size:12px;color:var(--sig-txt);font-weight:600;min-height:34px}
 .rv-distribution i{height:6px;border-radius:4px;background:var(--line-soft);overflow:hidden}
 .rv-distribution i span{display:block;height:100%;background:var(--sig);border-radius:4px}
 .rv-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -1020,7 +1026,9 @@ textarea.field{resize:none;min-height:96px}
 .rv-own .rv-own-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
 .rv-own .rv-own-photo{display:block;font-size:12px}
 .rv-viewer .rv-note{color:var(--txt-2);text-align:center;max-width:290px}
-.rv-count{text-align:right;margin:4px 0 12px}
+.rv-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;min-height:38px}
+.rv-draft button{min-height:36px;font-size:12px;color:var(--sig-txt);font-weight:600}
+.rv-count{text-align:right;margin:4px 0 4px auto}
 .rv-photo-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
 .rv-note{line-height:1.5;margin:6px 0}
 #rvStars button{min-width:40px;min-height:40px}
@@ -1052,9 +1060,25 @@ textarea.field{resize:none;min-height:96px}
 #rvWrite .rv-bonus{padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0;line-height:1.45;font-size:13px}
 #rvWrite textarea{min-height:96px;width:100%;resize:vertical}
 #rvWriteStatus:not(:empty){border-radius:9px;margin:8px 0;padding:8px;background:var(--line-soft);color:var(--txt)}
-.rv-viewer{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:12px;background:var(--ground);overflow:auto}
-.rv-viewer img{max-width:100%;max-height:70vh;min-height:0;object-fit:contain}
-@media(max-width:350px){.rv-summary{grid-template-columns:70px minmax(0,1fr);gap:8px}.rv-distribution>div{grid-template-columns:20px minmax(0,1fr) 24px;gap:3px}#rvStars{gap:4px}#rvStars button{min-width:40px}.rv-filter{gap:6px}.rv-filter .chip{padding:8px 10px}}
+.rv-viewer{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:12px;
+  border:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;color:var(--txt);
+  padding:calc(12px + var(--sa-top)) calc(12px + var(--sa-right)) calc(12px + max(var(--sa-bot),env(safe-area-inset-bottom))) calc(12px + var(--sa-left));
+  background:var(--ground);overflow:auto;overscroll-behavior:contain}
+.rv-viewer::backdrop{background:var(--ground)}
+.rv-viewer #rvViewerClose{align-self:flex-end;min-height:44px}
+#rvStage{width:100%;min-height:90px;flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.rv-viewer img{max-width:100%;max-height:100%;min-height:0;object-fit:contain}
+.rv-gallery{display:flex;align-items:center;gap:22px;min-height:48px;font-size:14px;font-variant-numeric:tabular-nums}
+.rv-gallery button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--card-2);color:var(--txt)}
+.rv-gallery button[aria-disabled=true]{opacity:.32}
+#rvPrev svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion="lively"] .rv-viewer img:not([hidden]){animation:rv-reveal .22s ease-out both}
+  [data-motion="lively"] .rv-distribution button{transition:box-shadow .16s,background .16s}
+}
+@keyframes rv-reveal{from{opacity:.5;transform:translateX(var(--rv-shift,0px))}to{opacity:1;transform:none}}
+@media(max-width:350px){.rv-summary{grid-template-columns:70px minmax(0,1fr);gap:8px}.rv-distribution button{padding-inline:5px;gap:5px}#rvStars{gap:4px}#rvStars button{min-width:40px}.rv-filter{gap:6px}.rv-filter .chip{padding:8px 10px}}
 
 @media(min-width:380px){#rvStars button{min-width:44px;min-height:44px}}
 
@@ -4277,6 +4301,20 @@ body.resolve .screen.on #quickRows>.row:nth-child(n+3){animation-delay:.22s}
 #chatBox .mt b{font-weight:620;color:var(--sig-txt)}
 #chatBox .mt time{margin-left:auto}
 #chatBox .chat-day{align-self:center;font-size:12px;font-weight:550;margin:8px 0 6px;color:var(--txt-2)}
+#chatOlder{display:flex;align-items:center;align-self:center;gap:7px;font-size:13px;font-weight:600;
+  min-height:40px;padding:0 14px;border-radius:20px;background:var(--card);color:var(--sig-txt);border:1px solid var(--line-soft)}
+#chatOlder:disabled{opacity:.66}
+#chatDelivery:not([hidden]){display:flex;align-items:center;gap:4px;margin:0 0 8px;padding-left:10px;
+  background:var(--ground);border-radius:var(--r-m);border-left:3px solid var(--sig-txt);font-size:12px}
+#chatDelivery>div{min-width:0;flex:1;padding-block:6px;line-height:1.3}
+#chatDelivery small{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt-2)}
+#chatDelivery button{flex:none;min-height:40px;min-width:38px;color:var(--sig-txt);font-size:13px;font-weight:640}
+#chatDelivery button:last-child{display:grid;place-items:center;color:var(--txt-2)}
+#chatDelivery button:focus-visible,#chatOlder:focus-visible{outline:2px solid var(--sig-txt);outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-furai-ui][data-motion="lively"] #chatBox .chat-arrived{animation:chat-arrive .22s var(--fr-ease) both}
+}
+@keyframes chat-arrive{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
 .chat-media{display:block;font-size:13px;font-style:italic;color:var(--txt-2)}
 .chat-welcome{width:min(100%,320px);margin:auto;text-align:center;padding:12px 0}
 .chat-welcome .garden-model{width:128px;height:115px;margin:0 auto 15px}
@@ -5996,7 +6034,9 @@ function banner(text, retry, warn){
 let sourceOfferOpened = false;
 let loading = false, ready = false, firstPaint = true;
 let loadRequest=null,lastAccountTime=0;
-let deviceRevision=0;
+let profileRevision=0, navigationRevision=0;
+let startPending=true, sessionExpired=false;
+let retryAfterLoad=false;
 // Use the shop clock for expiring network observations, including after device clock changes.
 let serverClock=null, networkTimer=0;
 const observationTime=()=>serverClock?serverClock.epoch+(performance.now()-serverClock.mark)/1000:Date.now()/1000;
@@ -6014,12 +6054,24 @@ function scheduleNetworkExpiry(){
 }
 
 function loadAll(){
-  if(!loadRequest)loadRequest=fetchShop().finally(()=>{loadRequest=null;});
+  if(!loadRequest)loadRequest=fetchShop().finally(()=>{
+    loadRequest=null;
+    const reconnect=retryAfterLoad;
+    retryAfterLoad=false;
+    if(reconnect)recoverShop();
+  });
   return loadRequest;
+}
+// Several connectivity signals can arrive before a request from the old
+// network fails. Coalesce those signals and retry only the failed reads.
+function recoverShop(){
+  if(PREVIEW || !tg?.initData || sessionExpired || visualSuspended())return;
+  if(loadRequest){retryAfterLoad=true;return;}
+  if(!API.live)return loadAll();
 }
 async function fetchShop(){
   loading = true;
-  let deviceSnapshot=deviceRevision;
+  let profileSnapshot=profileRevision;
   const previousUrl=ME?.sub_url,previousOwner=ME?.tg_id;
   $("btnSync").classList.add("spin");
   try {
@@ -6033,11 +6085,11 @@ async function fetchShop(){
     let profile=await meP;
     const {config,mark,error}=await configP;
     if(error)throw error;
-    // A rename, removal or restore finished while the profile or shop config was
+    // A profile change finished while the profile or shop config was
     // in flight. Read the same account again without replaying the write.
-    while(deviceSnapshot!==deviceRevision && previousOwner!=null &&
+    while(profileSnapshot!==profileRevision && previousOwner!=null &&
           profile?.tg_id===previousOwner && ME?.tg_id===previousOwner){
-      deviceSnapshot=deviceRevision;
+      profileSnapshot=profileRevision;
       profile=await API.call("/api/app/me");
     }
     if(!Array.isArray(config?.servers)||!Array.isArray(config?.plans)||(meP && !Array.isArray(profile?.devices)))throw Error(t("checkFailed"));
@@ -6055,7 +6107,7 @@ async function fetchShop(){
       ME = profile;
       lastAccountTime=Date.now()/1000;
       if (ME.lang && ME.lang !== LANG && !langChosenHere){ LANG = ME.lang; applyStaticTexts(); }
-      API.live = true;
+      API.live = true; sessionExpired=false;
       banner(CFG.test_mode ? t("testMode") : "", false, true);
     } else {
       ME = null;
@@ -6064,7 +6116,7 @@ async function fetchShop(){
   } catch (e){
     API.live = false;
     if(e?.status===401 || e?.status===403){
-      ME=null;lastAccountTime=0;
+      ME=null;lastAccountTime=0;sessionExpired=true;startPending=false;
       if(sheetOpen())closeSheet();
       $("sheet").replaceChildren();
       banner(uiText("Сеанс истёк. Откройте магазин заново из Telegram.","Session expired. Reopen the shop in Telegram."),false);
@@ -6090,9 +6142,14 @@ async function fetchShop(){
       setTimeout(() => document.body.classList.remove("resolve"), 900);
       if (MOTION() === "lively") document.querySelectorAll(".screen.on [data-count]").forEach(el => countUp(el, 950, 120));
     }
+    // Finish the splash even on failure. Consume the requested destination
+    // only once a profile can open it and the user has not navigated away.
+    if (startPending && API.live && ME && !ME.gate && !PREVIEW){
+      startPending=false;
+      openStartParam();
+    }
     if (firstPaint){
       firstPaint = false;
-      openStartParam();
       if (windPending()) autoWind().finally(finishWindStart);
       else hideSplash();
     }
@@ -6119,7 +6176,16 @@ async function syncNow(){
 function openStartParam(){
   const url = new URLSearchParams(location.search);
   // A bot button can navigate, never submit a purchase, send a message or issue keys.
-  if (ME && !ME.gate && !PREVIEW && !url.has("gift")){
+  const raw = (url.get("gift") || (START.startsWith("gift") ? START.slice(4) : ""))
+    .toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (raw.length===8){
+    const owner=ME.tg_id, revision=navigationRevision;
+    setTimeout(() => {
+      if(revision!==navigationRevision || ME?.tg_id!==owner || ME.gate || sheetOpen())return;
+      sheetRedeem();
+      $("rcode").value=raw.slice(0,4)+"-"+raw.slice(4);
+    },350);
+  } else if (!url.has("gift")){
     switch (url.get("go")){
       case "sub": go("sub"); break;
       case "devs": go("devs"); break;
@@ -6129,14 +6195,6 @@ function openStartParam(){
       case "support": sheetSupport(); break;
     }
   }
-  const raw = (url.get("gift") || (START.startsWith("gift") ? START.slice(4) : ""))
-    .toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (raw.length !== 8 || !ME) return;
-  setTimeout(() => {
-    sheetRedeem();
-    const f = $("rcode");
-    if (f) f.value = raw.slice(0, 4) + "-" + raw.slice(4);
-  }, 350);
 }
 
 /* ============================ navigation ============================ */
@@ -6149,6 +6207,7 @@ const TABS = [
 let tab = "home";
 
 function go(id){
+  startPending=false; ++navigationRevision;
   if ($("windScreen").open)closeWind();
   if (id !== tab && !isGarden()) tap("select");
   if (id==="home" && isGarden() && CFG)drawFlowNetwork();
@@ -6295,6 +6354,7 @@ function syncVisualLifecycle(){
 function miniAppActivity(active){
   telegramInactive=!active;
   syncVisualLifecycle();
+  if (sheetOpen() && $("chatBox")) resumeSupport();
 }
 document.addEventListener("visibilitychange",syncVisualLifecycle);
 function gardenPick(group,value,b){
@@ -6656,6 +6716,7 @@ sheetView.addEventListener("scroll",()=>{
 },{passive:true});
 window.addEventListener("resize",measureSheetHeading,{passive:true});
 function openSheet(html, conversation = false){
+  startPending=false; ++navigationRevision;
   if ($("windScreen").open)closeWind();
   const sh = $("sheet");
   if (!sh.classList.contains("on")){
@@ -7002,7 +7063,7 @@ function fujiPlan(left){
 }
 /* Island theme navigation and account. */
 /* Opt-in island entrance. Returning customers and direct shop links go straight through. */
-const windScript="/assets/island.js?v=7";
+const windScript="/assets/island.js?v=8";
 let windScene=null, windTurn=0, windLoader=null, windDeadline;
 const windPending=()=>document.documentElement.classList.contains("wind-start");
 function finishWindStart(){
@@ -7110,6 +7171,7 @@ async function autoWind(){
 async function openWind(automatic=false,stage=gardenStage(),previewLabel=""){
   const turn=++windTurn, el=$("windScreen");
   if(ME?.gate || sheetOpen())return;
+  if(!automatic){startPending=false; ++navigationRevision;}
   if(!el.showModal){if(!automatic)toast(uiText("Обновите браузер для 3D","Update your browser for 3D"));return;}
   if(el.open){
     windScene?.reset();
@@ -8689,7 +8751,7 @@ function editDevice(id){
     try {
       const result=await API.call(`/api/app/devices/${id}/name`,{method:"PUT",body:{name:input.value.trim()}});
       if(!ME || ME.tg_id!==owner)return;
-      ++deviceRevision;
+      ++profileRevision;
       const current=find();
       if(current)current.nickname=result.nickname;
       drawAll();
@@ -8755,7 +8817,7 @@ async function changeDeviceAccess(id,restore){
     if(!current())return;
     await rowOut(document.querySelector(`#${restore?"devRemoved":"devList"} [data-dev="${id}"]`));
     if(!current())return;
-    ++deviceRevision;
+    ++profileRevision;
     ME.devices=r.devices;
     ME.removed_devices=r.removed_devices;
     drawAll();
@@ -9579,11 +9641,16 @@ function sheetRedeem(){
     <button class="btn pri wide" style="margin-top:10px" onclick="redeem()">${esc(t("activate"))}</button>`);
 }
 async function redeem(){
-  const v = ($("rcode").value || "").trim();
+  const field=$("rcode"), owner=ME?.tg_id;
+  if(!field || !sheetOpen() || field.disabled)return;
+  const v = field.value.trim(), button=field.nextElementSibling;
   if (!v) return toast(t("code8"), "bad");
+  const current=()=>sheetOpen() && $("rcode")===field && ME?.tg_id===owner;
+  field.disabled=button.disabled=true;
   try {
     const r = await API.call("/api/app/code", { method:"POST", body:{ code:v }});
     if (r.kind === "promo"){
+      if(!current())return;
       // a promo code works on the plans screen: it is spent only when paid
       promoDraft = pick.promo = r.promo.code; pick.quote = null;
       closeSheet(); go("sub");
@@ -9591,16 +9658,20 @@ async function redeem(){
       toast(t("promoPicked", { c:r.promo.code }));
       return;
     }
-    await loadAll();
+    if(ME?.tg_id!==owner)return;
+    await reload();
+    if(!current())return;
     closeSheet();
     toast(r.status && r.status !== "success" ? t("giftReserved") : t("activated", { p:planName(r.plan) }));
     go("home");
-  } catch (e){ toast(apiError(e), "bad"); }
+  } catch (e){ if(current())toast(apiError(e), "bad"); }
+  finally {field.disabled=button.disabled=false;}
 }
 
 /* ============================ reviews ============================ */
 let reviewStars = 0, reviewPhoto = "", reviewPhotoToken = 0, reviewPhotoLoading = false;
 let reviewView = null;
+const reviewSubmissions = new Set();
 const rvText = (ru,en) => esc(uiText(ru,en));
 function sheetReviews(){
   reviewStars = 0; reviewPhoto = ""; reviewPhotoLoading = false; ++reviewPhotoToken;
@@ -9633,7 +9704,11 @@ function sheetReviews(){
         <p id="rvRatingText" aria-live="polite"></p>
         <label for="rvText">${rvText("Ваш отзыв","Your review")}</label>
         <textarea class="field" id="rvText" maxlength="1000" oninput="rvLength()" placeholder="${esc(t("reviewPh"))}"></textarea>
-        <p class="rv-count" id="rvCount">0 / 1000</p>
+        <div class="rv-draft">
+          <button id="rvDiscard" type="button" hidden onclick="discardReviewDraft()">${rvText("Удалить черновик","Discard draft")}</button>
+          <p class="rv-count" id="rvCount">0 / 1000</p>
+        </div>
+        <p class="rv-note" id="rvPhotoHint" role="status" hidden>${rvText("В черновике сохранены только текст и оценка. Выберите фото заново или отправьте отзыв без него.","Only text and rating are saved. Choose the photo again or submit without it.")}</p>
         <div class="rv-photo-controls">
           <button class="btn" type="button" onclick="$('rvFile').click()">${rvText("Добавить фото","Add photo")}</button>
           <button class="btn" type="button" id="rvRemove" hidden onclick="clearReviewPhoto()">${rvText("Убрать","Remove")}</button>
@@ -9644,16 +9719,35 @@ function sheetReviews(){
         <p id="rvWriteStatus" class="rv-note" aria-live="polite"></p>
         <button class="btn pri wide" type="button" id="rvSubmit" onclick="sendReview()">${rvText("Отправить отзыв","Submit review")}</button>
       </section>` : ""}
-      <div id="rvViewer" class="rv-viewer" hidden role="dialog" aria-modal="true" aria-label="${rvText("Фото к отзыву","Review photo")}">
+      <dialog id="rvViewer" class="rv-viewer" hidden role="dialog" aria-modal="true" aria-label="${rvText("Фото к отзыву","Review photo")}">
         <button id="rvViewerClose" class="btn" type="button" onclick="closeReviewImage()">${esc(t("close"))}</button>
-        <p id="rvViewerStatus" class="rv-note" role="status"></p>
-        <img id="rvViewerImage" alt="${rvText("Фото к отзыву","Review photo")}" hidden>
-        <button id="rvViewerRetry" class="btn" type="button" hidden onclick="retryReviewImage()">${esc(t("retry"))}</button>
-      </div>
+        <div id="rvStage">
+          <p id="rvViewerStatus" class="rv-note" role="status"></p>
+          <img id="rvViewerImage" draggable="false" alt="${rvText("Фото к отзыву","Review photo")}" hidden>
+          <button id="rvViewerRetry" class="btn" type="button" hidden onclick="retryReviewImage()">${esc(t("retry"))}</button>
+        </div>
+        <div id="rvGallery" class="rv-gallery" hidden>
+          <button id="rvPrev" type="button" onclick="moveReviewPhoto(-1)" aria-label="${rvText("Предыдущее фото","Previous photo")}">${svg("i-chev",21)}</button>
+          <span id="rvPosition" role="status"></span>
+          <button id="rvNext" type="button" onclick="moveReviewPhoto(1)" aria-label="${rvText("Следующее фото","Next photo")}">${svg("i-chev",21)}</button>
+        </div>
+      </dialog>
     </div>`);
-  const view={panel:$("rvPanel"), seq:0, mineSeq:0, sort:"recent", photos:false, next:0, ids:new Set(), writing:false, viewer:false, opener:null, sending:false};
+  const view={panel:$("rvPanel"), seq:0, mineSeq:0, sort:"recent", photos:false, rating:0, next:0, ids:new Set(), writing:false, viewer:false, opener:null, sending:false};
   reviewView=view;
-  onSheetClose=()=>{ if(reviewView===view){ reviewView=null; ++reviewPhotoToken; } };
+  if(eligible){
+    view.key="vpn.review."+ME.tg_id;
+    restoreReviewDraft(view);
+  }
+  setupReviewGallery(view);
+  onSheetClose=()=>{
+    if(reviewView!==view)return;
+    if($("rvViewer")?.open)$("rvViewer").close();
+    $("rvViewerImage")?.removeAttribute("src");
+    reviewView=null; ++reviewPhotoToken; reviewPhoto=""; reviewPhotoLoading=false;
+    $("rvImage")?.removeAttribute("src");
+    if($("rvFile"))$("rvFile").value="";
+  };
   onSheetBack=()=>{if(view.viewer)closeReviewImage();else if(view.writing)showReviewComposer(false);else closeSheet();};
   drawStars();
   loadReviews();loadMineReviews();
@@ -9661,14 +9755,34 @@ function sheetReviews(){
 function reviewViewLive(view){ return !!view && view===reviewView && view.panel===$("rvPanel") && $("sheet").classList.contains("on"); }
 function showReviewComposer(on){
   const v=reviewView;
-  if(!reviewViewLive(v)||!$("rvWrite")||v.sending)return;
+  if(!reviewViewLive(v)||!$("rvWrite")||v.sending||reviewSubmissions.has(v.key))return;
   v.writing=!!on; $("rvWrite").hidden=!on; $("rvRead").hidden=!!on;
   $("sheet").scrollTop=0;
-  (on?$("rvStars")?.querySelector('[aria-pressed="true"],button'):$("rvCompose"))?.focus({preventScroll:true});
+  (on?($("rvStars").querySelector('[aria-pressed="true"]')||$("rvStars").firstElementChild):$("rvCompose"))?.focus({preventScroll:true});
 }
 function reviewStarsText(value,max=5){
   const n=Math.max(0,Math.min(max,Math.round(Number(value)||0)));
   return "★".repeat(n)+"☆".repeat(max-n);
+}
+function selectReviewRating(rank){
+  const view=reviewView;
+  if(!reviewViewLive(view))return;
+  const previous=view.rating, resetFocused=document.activeElement===$("rvAllStars");
+  view.rating=view.rating===rank?0:rank;
+  updateReviewRating(view);
+  if(resetFocused){
+    const back=$("rvSummary").querySelector('[data-rank="'+previous+'"]:not(:disabled)');
+    (back || $("rvOnlyPhotos")).focus({preventScroll:true});
+  }
+  refreshReviewList();
+}
+function updateReviewRating(view){
+  const summary=$("rvSummary");
+  summary.querySelectorAll("[data-rank]").forEach(b=>{
+    b.setAttribute("aria-pressed",String(Number(b.dataset.rank)===view.rating));
+  });
+  const reset=$("rvAllStars");
+  if(reset)reset.hidden=!view.rating;
 }
 function reviewSummary(data){
   const count=Number(data.count)||0;
@@ -9676,10 +9790,13 @@ function reviewSummary(data){
   const ratings=Array.isArray(data.ratings)?data.ratings:[];
   return `<div class="rv-summary">
     <div class="rv-score"><strong>${esc(String(data.average))}</strong><span aria-hidden="true">${reviewStarsText(data.average)}</span>
-      <span>${esc(count+" "+pl(count,"reviewsN2"))}</span></div>
+      <span>${esc(count+" "+pl(count,"reviewsN2"))}</span>
+      <button id="rvAllStars" hidden onclick="selectReviewRating(0)">${rvText("Все оценки","All ratings")}</button></div>
     <div class="rv-distribution">${[5,4,3,2,1].map(rank=>{
       const n=Math.max(0,Number(ratings[rank-1])||0);
-      return `<div><span>${rank} ★</span><i><span style="width:${Math.min(100,n/count*100)}%"></span></i><span>${n}</span></div>`;
+      return `<button type="button" data-rank="${rank}" onclick="selectReviewRating(${rank})" ${n?"":"disabled"}
+        aria-label="${rank} ${rvText("из 5","of 5")} · ${n} ${esc(pl(n,"reviewsN2"))}"><span>${rank} ★</span>
+        <i><span style="width:${Math.min(100,n/count*100)}%"></span></i><span>${n}</span></button>`;
     }).join("")}</div></div>`;
 }
 function reviewCard(r){
@@ -9687,7 +9804,7 @@ function reviewCard(r){
   return `<article class="review">
     <div class="rv-heading"><div><b>${esc(r.name)}</b><span class="s" aria-label="${Number(r.stars)||0} ${rvText("из 5","of 5")}">${reviewStarsText(r.stars)}</span></div>
     <small>${r.at?esc(dateStr(r.at)):""}</small></div><p>${esc(r.text)}</p>
-    ${Number.isSafeInteger(id)&&id>0?`<button type="button" class="rv-thumb" onclick="openReviewImage(${id},this)" aria-label="${rvText("Открыть фото","Open photo")}">
+    ${Number.isSafeInteger(id)&&id>0?`<button type="button" class="rv-thumb" data-photo="${id}" onclick="openReviewImage(${id},this)" aria-label="${rvText("Открыть фото","Open photo")}">
       <img class="rv-photo" src="/api/app/reviews/${id}/photo" loading="lazy" decoding="async" alt="${rvText("Фото к отзыву","Review photo")}">
       <span>${rvText("Увеличить фото","Enlarge photo")}</span></button>`:""}</article>`;
 }
@@ -9705,18 +9822,33 @@ async function loadReviews(append=false){
   const v=reviewView;if(!reviewViewLive(v)||append&&v.next===null)return;
   const seq=++v.seq, list=$("rvList"), more=$("rvMore"), results=$("rvResults");
   const offset=append?v.next:0;
+  const follow=append && document.activeElement===more;
+  const previous=list.lastElementChild;
   list.setAttribute("aria-busy","true");more.disabled=true;
   if(!append){v.ids.clear();list.replaceChildren();more.hidden=true;results.textContent=uiText("Загружаем отзывы…","Loading reviews…");}
   if(PREVIEW){list.setAttribute("aria-busy","false");results.textContent=uiText("Отзывы появятся в действующем магазине.","Reviews appear in the live shop.");return;}
   try{
     const params=new URLSearchParams({sort:v.sort,photos:String(v.photos),limit:"12",offset:String(offset)});
+    if(v.rating)params.set("rating",String(v.rating));
     const data=await API.call("/api/app/reviews?"+params.toString());
     if(!reviewViewLive(v)||seq!==v.seq)return;
-    const items=Array.isArray(data.items)?data.items:[];
-    $("rvSummary").innerHTML=reviewSummary(data);
-    results.textContent=data.count ? (v.photos?uiText("С фото: ","With photos: ")+Number(data.matching||0):uiText("Отзывы клиентов","Customer reviews")) : "";
+    if(!Array.isArray(data.items))throw Error(t("checkFailed"));
+    const items=data.items, summary=reviewSummary(data);
+    // Keep the filter controls focused when only the matching rows changed.
+    if(summary!==v.summary){
+      const focused=document.activeElement?.dataset.rank;
+      v.summary=summary;$("rvSummary").innerHTML=summary;
+      if(focused)$("rvSummary").querySelector('[data-rank="'+focused+'"]')?.focus({preventScroll:true});
+    }
+    updateReviewRating(v);
+    const amount=Number(data.matching||0);
+    results.textContent=data.count ? (v.rating?v.rating+" ★ · ":"")+
+      (v.photos?uiText("С фото: ","With photos: ")+amount:v.rating?uiText("Найдено: ","Found: ")+amount:
+      uiText("Отзывы клиентов","Customer reviews")) : "";
     if(!append&&!items.length){
-      list.innerHTML=`<div class="empty">${svg("i-star",26)}<b>${esc(v.photos?uiText("Пока нет отзывов с фото","No reviews with photos yet"):t("noReviews"))}</b></div>`;
+      const label=v.rating?uiText("Нет отзывов с такими фильтрами","No reviews match these filters"):
+        v.photos?uiText("Пока нет отзывов с фото","No reviews with photos yet"):t("noReviews");
+      list.innerHTML=`<div class="empty">${svg("i-star",26)}<b>${esc(label)}</b></div>`;
     }else{
       const fresh=items.filter(r=>!v.ids.has(r.id));
       for(const row of fresh){v.ids.add(row.id);}
@@ -9725,6 +9857,12 @@ async function loadReviews(append=false){
     v.next=Number.isSafeInteger(data.next_offset)&&data.next_offset>offset?data.next_offset:null;
     more.hidden=v.next===null;
     more.textContent=uiText("Показать ещё","Show more");
+    if(follow && document.activeElement===document.body && previous?.nextElementSibling){
+      const next=previous.nextElementSibling;
+      next.tabIndex=-1;
+      next.focus({preventScroll:true});
+      next.scrollIntoView({block:"nearest"});
+    }
   }catch(e){
     if(!reviewViewLive(v)||seq!==v.seq)return;
     results.textContent=uiText("Не удалось загрузить отзывы.","Could not load reviews.");
@@ -9748,10 +9886,47 @@ async function loadMineReviews(){
     if(reviewViewLive(v)&&seq===v.mineSeq)$("rvMine").innerHTML=`<p class="rv-note">${rvText("Не удалось получить статус ваших отзывов.","Could not load your review status.")} <button type="button" class="chip" onclick="loadMineReviews()">${esc(t("retry"))}</button></p>`;
   }
 }
+function setupReviewGallery(view){
+  const viewer=$("rvViewer"),stage=$("rvStage");
+  viewer.oncancel=e=>{e.preventDefault();closeReviewImage();};
+  viewer.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();moveReviewPhoto(e.key==="ArrowRight"?1:-1);
+  };
+  stage.onpointerdown=e=>{
+    view.drag=null;
+    if(!e.isPrimary || e.button!==0 || e.target.closest("button"))return;
+    view.drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+    try{stage.setPointerCapture(e.pointerId);}catch{}
+  };
+  stage.onpointercancel=()=>{view.drag=null;};
+  stage.onpointerup=e=>{
+    const start=view.drag;view.drag=null;
+    if(!start || start.id!==e.pointerId || !view.viewer || window.visualViewport?.scale>1.01)return;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.6)moveReviewPhoto(dx<0?1:-1);
+  };
+}
+function moveReviewPhoto(step){
+  const v=reviewView;
+  if(!reviewViewLive(v)||!v.viewer)return;
+  const id=v.gallery[v.gallery.indexOf(v.imageId)+step];
+  if(!id)return;
+  v.imageId=id;
+  $("rvStage").style.setProperty("--rv-shift",(step*10)+"px");
+  retryReviewImage();tap("select");
+}
 function openReviewImage(id,opener){
   const v=reviewView;if(!reviewViewLive(v)||!Number.isSafeInteger(id)||id<1)return;
+  v.gallery=Array.from($("rvList").querySelectorAll(".rv-thumb"),b=>Number(b.dataset.photo));
+  if(!v.gallery.includes(id))return;
   v.viewer=true;v.opener=opener;v.imageId=id;
-  $("rvRead").inert=true;$("rvViewer").hidden=false;
+  const viewer=$("rvViewer");
+  $("rvRead").inert=true;viewer.hidden=false;
+  $("rvStage").style.removeProperty("--rv-shift");
+  // Native top layer keeps photos inside the viewport even when the sheet
+  // is scrolled or still animating, including on small Telegram screens.
+  if(viewer.showModal && !viewer.open)viewer.showModal();
   v.viewerHeader=$("sheet").querySelector(".sheet-heading")||$("sheet").querySelector(".sheet-x");
   if(v.viewerHeader)v.viewerHeader.inert=true;
   retryReviewImage();
@@ -9761,6 +9936,12 @@ function retryReviewImage(){
   const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
   const img=$("rvViewerImage"), status=$("rvViewerStatus"),retry=$("rvViewerRetry");
   const token=v.imageToken=(v.imageToken||0)+1;
+  const index=v.gallery.indexOf(v.imageId);
+  $("rvGallery").hidden=v.gallery.length<2;
+  $("rvPosition").textContent=(index+1)+" / "+v.gallery.length;
+  $("rvPrev").setAttribute("aria-disabled",String(index===0));
+  $("rvNext").setAttribute("aria-disabled",String(index===v.gallery.length-1));
+  if(document.activeElement===retry)$("rvViewerClose").focus({preventScroll:true});
   img.hidden=true;retry.hidden=true;status.textContent=uiText("Загружаем фото…","Loading photo…");
   const live=()=>reviewViewLive(v)&&v.viewer&&v.imageToken===token&&$("rvViewerImage")===img;
   img.onload=()=>{if(live()){img.hidden=false;status.textContent="";}};
@@ -9775,12 +9956,52 @@ function retryReviewImage(){
 function closeReviewImage(){
   const v=reviewView;if(!reviewViewLive(v)||!v.viewer)return;
   v.viewer=false;v.imageToken=(v.imageToken||0)+1;
-  $("rvViewer").hidden=true;
+  if($("rvViewer").open)$("rvViewer").close();
+  $("rvViewer").hidden=true;v.drag=null;
   const img=$("rvViewerImage");img.onload=img.onerror=null;img.removeAttribute("src");
   $("rvRead").inert=false;if(v.viewerHeader)v.viewerHeader.inert=false;
   v.opener?.focus({preventScroll:true});v.opener=null;
 }
-function rvLength(){ if($("rvCount")&&$("rvText")) $("rvCount").textContent=$("rvText").value.length+" / 1000"; }
+// Session-scoped like chat drafts. Never serialize an image or file name.
+function restoreReviewDraft(view){
+  try {
+    const saved=JSON.parse(readDraft(view.key));
+    if(saved && typeof saved.text==="string" && saved.text.length<=1000 &&
+      Number.isInteger(saved.stars) && saved.stars>=0 && saved.stars<=5){
+      $("rvText").value=saved.text;
+      reviewStars=saved.stars;
+      $("rvPhotoHint").hidden=!saved.attached;
+    }
+  } catch {}
+  $("rvCompose").disabled=reviewSubmissions.has(view.key);
+  rvLength();
+}
+function rvLength(){
+  const v=reviewView;
+  if(!reviewViewLive(v) || !v.key || !$("rvText"))return;
+  const text=$("rvText").value, attached=!!reviewPhoto || !$("rvPhotoHint").hidden;
+  const changed=!!(text.length || reviewStars || attached);
+  $("rvCount").textContent=text.length+" / 1000";
+  $("rvDiscard").hidden=!changed;
+  $("rvCompose").textContent=reviewSubmissions.has(v.key)?uiText("Отправляем отзыв…","Submitting review…"):
+    changed?uiText("Продолжить отзыв","Continue review"):t("writeReview");
+  rememberDraft(v.key, changed?JSON.stringify({text,stars:reviewStars,attached}):"");
+}
+function clearReviewDraft(){
+  clearReviewPhoto();
+  $("rvPhotoHint").hidden=true;
+  $("rvText").value="";reviewStars=0;
+  $("rvWriteStatus").textContent="";
+  rvLength();drawStars();
+}
+function discardReviewDraft(){
+  const v=reviewView;
+  if(!reviewViewLive(v)||v.sending)return;
+  confirmAsk(uiText("Удалить текст, оценку и выбранное фото?","Discard the text, rating and selected photo?"),()=>{
+    if(!reviewViewLive(v)||v.sending)return;
+    clearReviewDraft();showReviewComposer(false);
+  });
+}
 function drawStars(){
   const box = $("rvStars"); if (!box) return;
   // Do not replace the five controls on every tap. Keep keyboard focus,
@@ -9797,7 +10018,7 @@ function drawStars(){
 }
 function pickReviewStars(n){
   if(reviewView?.sending || !Number.isInteger(n) || n<1 || n>5 || reviewStars===n)return;
-  reviewStars=n;drawStars();tap("select");
+  reviewStars=n;drawStars();rvLength();tap("select");
 }
 function clearReviewPhoto(){
   if(reviewView?.sending)return;
@@ -9806,6 +10027,7 @@ function clearReviewPhoto(){
   if($("rvImage")){ $("rvImage").removeAttribute("src"); $("rvImage").hidden=true; }
   if($("rvRemove")) $("rvRemove").hidden=true;
   if($("rvSubmit")) $("rvSubmit").disabled=false;
+  rvLength();
 }
 function readReviewPhoto(input){
   const file=input.files?.[0];
@@ -9827,6 +10049,7 @@ function readReviewPhoto(input){
     if(!value) return failed();
     reviewPhoto=value; reviewPhotoLoading=false; image.src=String(reader.result);
     image.hidden=false; $("rvRemove").hidden=false; $("rvSubmit").disabled=false;
+    $("rvPhotoHint").hidden=true;rvLength();
   };
   reader.readAsDataURL(file);
 }
@@ -9836,14 +10059,29 @@ async function sendReview(){
   if(!reviewStars){toast(uiText("Выберите оценку","Choose a rating"),"bad");$("rvStars")?.querySelector("button")?.focus();return;}
   const text=(field.value||"").trim();
   if(text.length<3){ toast(uiText("Напишите хотя бы пару слов","Write at least a few words"),"bad");field.focus();return; }
-  view.sending=true; $("rvWrite").inert=true;btn.disabled=true; $("rvWriteStatus").textContent=uiText("Отправляем отзыв…","Submitting review…");
+  if(reviewSubmissions.has(view.key))return;
+  reviewSubmissions.add(view.key);
+  view.sending=true; $("rvWrite").inert=true;btn.disabled=true;
+  $("rvWriteStatus").textContent=uiText("Отправляем отзыв…","Submitting review…");
+  let failure=null;
   try {
-    await API.call("/api/app/reviews", { method:"POST", body:{ stars:reviewStars, text, photo:reviewPhoto }});
-    if(!reviewViewLive(view)||$("rvSubmit")!==btn)return;
-    view.sending=false;$("rvWrite").inert=false;clearReviewPhoto();field.value="";$("rvWriteStatus").textContent="";rvLength();reviewStars=0;drawStars();showReviewComposer(false);
+    const result=await API.call("/api/app/reviews", {method:"POST",body:{stars:reviewStars,text,photo:reviewPhoto}});
+    if(!result.ok)throw Error(t("checkFailed"));
+    rememberDraft(view.key,"");
+  } catch(e){failure=apiError(e);}
+  finally {reviewSubmissions.delete(view.key);}
+  // The sheet may have been closed, reopened or replaced while uploading.
+  const current=reviewView;
+  if(!reviewViewLive(current)||current.key!==view.key)return;
+  current.sending=false;
+  $("rvWrite").inert=false;$("rvSubmit").disabled=false;$("rvCompose").disabled=false;
+  if(failure){
+    rvLength();$("rvWriteStatus").textContent=failure;toast(failure,"bad");
+  }else{
+    clearReviewDraft();
+    if(current.writing)showReviewComposer(false);
     loadMineReviews();toast(t("reviewSent"));
-  } catch (e){ if(reviewViewLive(view)&&$("rvSubmit")===btn){$("rvWriteStatus").textContent=apiError(e);toast(apiError(e),"bad");} }
-  finally {if(reviewViewLive(view)&&$("rvSubmit")===btn){view.sending=false;$("rvWrite").inert=false;btn.disabled=false;}}
+  }
 }
 
 /* ============================ profile ============================ */
@@ -10237,8 +10475,8 @@ async function checkChannel(btn, inSheet){
     const r = await API.call("/api/app/channel/check", { method:"POST" });
     if (r.ok){
       toast(t("thanksSub"));
-      if (inSheet) closeSheet();
-      await loadAll();
+      if (inSheet && btn.isConnected && sheetOpen()) closeSheet();
+      await reload();
     } else toast(t("notYet"), "bad");
   } catch (e){ toast(apiError(e), "bad"); }
   finally { btn.disabled = false; }
@@ -10337,16 +10575,49 @@ function supportUrl(){
    bot chat, so the person sees them even with the app closed. */
 let supportTimer = null, chatRequest = 0, fastPolls = 0, sendingMessage = false;
 // Keep drafts local to this tab and customer. Never persist preview data.
-const chatDrafts = new Map();
+const tabDrafts = new Map();
 function readDraft(key){
-  if (chatDrafts.has(key)) return chatDrafts.get(key);
+  if (tabDrafts.has(key)) return tabDrafts.get(key);
   try { return PREVIEW ? "" : sessionStorage.getItem(key) || ""; } catch { return ""; }
 }
 function rememberDraft(key, value){
-  chatDrafts.set(key, value);
+  tabDrafts.set(key, value);
   if (!PREVIEW) try {
     if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key);
   } catch {}
+}
+// Save the exact outgoing message separately. A timeout need not mean the
+// server lost it, and the person can already be typing their next question.
+function pendingChat(key){
+  try {
+    const item = JSON.parse(readDraft(key+".pending"));
+    if (/^[a-f0-9]{32}$/.test(item?.id) && typeof item.raw==="string" &&
+        item.raw.trim() && item.raw.length<=4000) return item;
+  } catch {}
+  return null;
+}
+function showChatDelivery(){
+  const field = $("chatIn");
+  if (!field || !sheetOpen()) return;
+  const pending = pendingChat(field.dataset.key);
+  $("chatDelivery").hidden = !pending || sendingMessage;
+  $("chatPendingText").textContent = pending?.raw || "";
+}
+function confirmChat(key, item){
+  if (pendingChat(key)?.id !== item.id) return;
+  rememberDraft(key+".pending", "");
+  if (readDraft(key) === item.raw) rememberDraft(key, "");
+  const field = $("chatIn");
+  if (!field || field.dataset.key !== key) return;
+  if (field.value === item.raw) field.value = "";
+  showChatDelivery();
+  sizeChat();
+}
+function matchChatDelivery(messages){
+  const key = $("chatIn")?.dataset.key;
+  const pending = key && pendingChat(key);
+  if (pending && messages.some(m=>!m.from_admin && m.request_id===pending.id))
+    confirmChat(key, pending);
 }
 function nearChatEnd(box){ return box.scrollHeight - box.clientHeight - box.scrollTop < 36; }
 function sizeChat(){
@@ -10360,7 +10631,9 @@ function sizeChat(){
   field.style.height = "auto";
   field.style.height = (field.scrollHeight + 2) + "px";
   if (follow && box.querySelector(".m")) box.scrollTop = box.scrollHeight;
-  $("chatBtn").disabled = sendingMessage || !field.value.trim();
+  const pending = pendingChat(field.dataset.key);
+  $("chatBtn").disabled = sendingMessage || !field.value.trim() ||
+    !!(pending && pending.raw.trim() !== field.value.trim());
   $("chatBtn").setAttribute("aria-busy", String(sendingMessage));
 }
 function insertQuestion(key){
@@ -10394,6 +10667,11 @@ function sheetSupport(report = ""){
       </div>
       <div class="chat-foot">
         ${CFG.support_ai ? `<button id="chatHuman" onclick="insertQuestion('chatPerson')">${svg("i-user",16)}${esc(t("chatHuman"))}</button>` : ""}
+        <div id="chatDelivery" hidden>
+          <div role="status">${uiText("Отправка не подтверждена","Delivery unconfirmed")}<small dir="auto" id="chatPendingText"></small></div>
+          <button id="chatResend" onclick="sendSupport(true)">${esc(t("retry"))}</button>
+          <button id="chatForget" aria-label="${uiText("Не повторять отправку","Dismiss retry")}">${svg("i-close",16)}</button>
+        </div>
         <div class="chat-in"><textarea rows="1" class="field" id="chatIn" maxlength="4000" aria-label="${esc(t("chatPh"))}" placeholder="${esc(t("chatPh"))}"></textarea>
           <button class="btn pri" id="chatBtn" onclick="sendSupport()" aria-label="${esc(t("chatSend"))}">${svg("i-send",21)}</button></div>
       </div>`, true);
@@ -10412,16 +10690,24 @@ function sheetSupport(report = ""){
     field.onkeydown = e => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing){ e.preventDefault(); sendSupport(); }
     };
-    const resume = () => { if (!document.hidden) loadSupport(); else clearTimeout(supportTimer); };
+    $("chatForget").onclick = () => {
+      rememberDraft(key+".pending", "");
+      showChatDelivery();
+      sizeChat();
+      field.focus({preventScroll:true});
+    };
+    showChatDelivery();
     viewport.addEventListener("resize", sizeChat);
     viewport.addEventListener("scroll", sizeChat);
-    document.addEventListener("visibilitychange", resume);
+    document.addEventListener("visibilitychange", resumeSupport);
+    window.addEventListener("online", resumeSupport);
     onSheetClose = () => {
       ++chatRequest;
       clearTimeout(supportTimer);
       viewport.removeEventListener("resize", sizeChat);
       viewport.removeEventListener("scroll", sizeChat);
-      document.removeEventListener("visibilitychange", resume);
+      document.removeEventListener("visibilitychange", resumeSupport);
+      window.removeEventListener("online", resumeSupport);
     };
     fastPolls = 8;
     sizeChat();
@@ -10439,22 +10725,31 @@ function sheetSupport(report = ""){
     $("sheet").append(copy);
   }
 }
+function resumeSupport(){
+  if (visualSuspended()){
+    clearTimeout(supportTimer);
+    ++chatRequest;
+  } else loadSupport();
+}
 function chatRefresh(){
   clearTimeout(supportTimer);
-  if (sheetOpen() && $("chatBox") && !document.hidden && !PREVIEW)
+  if (sheetOpen() && $("chatBox") && !visualSuspended() && !PREVIEW)
     supportTimer = setTimeout(loadSupport, fastPolls-- > 0 ? 3000 : 12000);
 }
 async function loadSupport(){
   clearTimeout(supportTimer);
   const request = ++chatRequest, box = $("chatBox");
-  if (!box || !sheetOpen() || sendingMessage) return;
+  if (!box || !sheetOpen() || sendingMessage || visualSuspended()) return;
   const active = () => request === chatRequest && box.isConnected && sheetOpen();
   try {
     const suffix = box.dataset.last ? "?last_id=" + box.dataset.last : "";
     const r = await API.call("/api/app/support" + suffix);
     if (!active()) return;
     if (r.enabled === false){ CFG.support_chat = false; sheetSupportLink(); return; }
-    if (!r.unchanged) drawChat(r.messages || []);
+    if (!r.unchanged){
+      if (!Array.isArray(r.messages)) throw Error(t("loadChatFailed"));
+      drawChat(r.messages, false, r.has_more);
+    }
     else if ($("chatUpdate").onclick === loadSupport) $("chatUpdate").hidden = true;
   } catch (e){
     if (!active()) return;
@@ -10476,11 +10771,11 @@ function chatWelcome(){
     ${topics.map(([icon,k])=>`<button onclick="insertQuestion('ask${k}')">${svg(icon,19)}${esc(t("topic"+k))}${svg("i-chev",16)}</button>`).join("")}
   </div>`;
 }
-function chatMessages(list){
+function chatMessages(list, previous){
   const locale = LANG === "ru" ? "ru-RU" : "en-GB";
   const today = new Date(), yesterday = new Date();
   yesterday.setDate(today.getDate()-1);
-  let day;
+  let day = previous ? new Date(previous.at * 1000).toDateString() : "";
   return list.map(m => {
     const date = new Date(m.at * 1000), stamp = date.toDateString();
     let divider = "";
@@ -10498,17 +10793,64 @@ function chatMessages(list){
         <time>${esc(date.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"}))}</time></span></div>`;
   }).join("");
 }
-function drawChat(list, sent=false){
+function olderMessagesButton(box){
+  const b = document.createElement("button");
+  b.id = "chatOlder";
+  b.textContent = uiText("Показать предыдущие","Load earlier messages");
+  box.prepend(b);
+  b.onclick = async () => {
+    const first = box._chat[0];
+    b.disabled = true;
+    b.textContent = t("loading");
+    try {
+      const page = await API.call("/api/app/support?before_id="+first.id);
+      // A concurrent live refresh can append answers, or replace the thread.
+      if (!b.isConnected || !sheetOpen() || first!==box._chat[0]) return;
+      if (page.enabled===false){ CFG.support_chat=false; sheetSupportLink(); return; }
+      if (!Array.isArray(page.messages)) throw Error(t("loadChatFailed"));
+      const older = page.messages.filter(m=>m.id<first.id);
+      matchChatDelivery(older);
+      const anchor = box.querySelector(".m"), offset = anchor.offsetTop - box.scrollTop;
+      if (older.length){
+        // Redraw the boundary divider only. Keep all previously read messages in place.
+        if (anchor.previousElementSibling?.classList.contains("chat-day"))
+          anchor.previousElementSibling.remove();
+        const fragment = document.createElement("template");
+        fragment.innerHTML = chatMessages([...older,first]);
+        fragment.content.lastElementChild.remove();
+        anchor.before(fragment.content);
+        box._chat = older.concat(box._chat);
+      }
+      if (!page.has_more || !older.length) b.remove();
+      else b.textContent = uiText("Показать предыдущие","Load earlier messages");
+      box.scrollTop = anchor.offsetTop - offset;
+      box.dataset.follow = String(nearChatEnd(box));
+    } catch {
+      if (b.isConnected) b.textContent = uiText("Не загрузилось. Повторить","Couldn’t load. Retry");
+    } finally { b.disabled = false; }
+  };
+}
+function drawChat(list, sent=false, hasMore=false){
   const box = $("chatBox"); if (!box) return;
+  matchChatDelivery(list);
   const update = $("chatUpdate"), top = box.scrollTop;
   const follow = sent || !box.querySelector(".m") || nearChatEnd(box);
-  // A full window drops old messages at its top. Keep the first visible one in place.
-  const anchor = !follow && [...box.querySelectorAll(".m")].find(el => el.offsetTop + el.offsetHeight > top);
-  const offset = anchor && anchor.offsetTop - top;
-  box.dataset.last = String(list[list.length-1]?.id || 0);
-  box.innerHTML = list.length ? chatMessages(list) : chatWelcome();
-  const match = anchor && [...box.querySelectorAll(".m")].find(el => el.dataset.mid === anchor.dataset.mid);
-  box.scrollTop = !list.length ? 0 : follow ? box.scrollHeight : match ? match.offsetTop - offset : top;
+  const last = box._chat?.at(-1);
+  const overlap = last?.id ? list.findIndex(m=>m.id === last.id) : -1;
+  if (overlap >= 0){
+    // The rolling API window normally overlaps. Append only the new replies,
+    // retaining older pages, active selections, scroll position and focus.
+    const fresh = list.slice(overlap+1);
+    box.insertAdjacentHTML("beforeend", chatMessages(fresh,last));
+    box._chat.push(...fresh);
+    if (follow && fresh.length) box.lastElementChild.classList.add("chat-arrived");
+  } else {
+    box._chat = list.slice();
+    box.innerHTML = list.length ? chatMessages(list) : chatWelcome();
+    if (hasMore && list.length) olderMessagesButton(box);
+  }
+  box.dataset.last = String(list.at(-1)?.id || 0);
+  box.scrollTop = !list.length ? 0 : follow ? box.scrollHeight : top;
   box.dataset.follow = String(follow || nearChatEnd(box));
   const bottom = () => { box.scrollTop = box.scrollHeight; update.hidden = true; };
   update.hidden = follow || nearChatEnd(box);
@@ -10519,27 +10861,38 @@ function drawChat(list, sent=false){
     if (nearChatEnd(box) && update.onclick === bottom) update.hidden = true;
   };
 }
-async function sendSupport(){
+async function sendSupport(retry=false){
   const inp = $("chatIn");
   if (!inp || !sheetOpen() || sendingMessage) return;
-  const raw = inp.value, text = raw.trim(), key = inp.dataset.key;
-  if (!text) return;
+  const key = inp.dataset.key, pending = pendingChat(key);
+  if (retry && !pending) return;
+  if (!retry && (!inp.value.trim() || (pending && pending.raw.trim()!==inp.value.trim()))) return;
+  const item = pending || {raw:inp.value, id:Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    x=>x.toString(16).padStart(2,"0")).join("")};
   ++chatRequest; clearTimeout(supportTimer);
   sendingMessage = true;
+  rememberDraft(key+".pending", JSON.stringify(item));
+  showChatDelivery();
   sizeChat();
   try {
-    const r = await API.call("/api/app/support", { method:"POST", body:{ text } });
-    if (readDraft(key) === raw) rememberDraft(key, "");
+    const r = await API.call("/api/app/support", {method:"POST",body:{text:item.raw.trim(),request_id:item.id}});
+    if (!Array.isArray(r.messages) || !r.messages.length || r.ok===false)
+      throw Error(t("loadChatFailed"));
+    confirmChat(key, item);
     fastPolls = 15;
     if (!sheetOpen() || $("chatIn")?.dataset.key !== key) return;
-    if ($("chatIn").value === raw) $("chatIn").value = "";
-    drawChat(r.messages || [],true); tap("select");
+    drawChat(r.messages,true,r.has_more); tap("select");
   } catch (e){
-    if (sheetOpen() && $("chatIn")?.dataset.key === key) toast(apiError(e), "bad");
+    // Client errors explicitly reject this message. Leave the draft editable.
+    if (PREVIEW || [400,401,403,404,409,422,429].includes(e?.status)){
+      rememberDraft(key+".pending","");
+      if (sheetOpen() && $("chatIn")?.dataset.key===key) toast(apiError(e),"bad");
+    }
   } finally {
     sendingMessage = false;
+    showChatDelivery();
     sizeChat();
-    if (!inp.isConnected) loadSupport(); else chatRefresh();
+    if (!inp.isConnected || pendingChat(key)) loadSupport(); else chatRefresh();
   }
 }
 function fmtTime(ts){
@@ -10927,7 +11280,7 @@ function sheetConnect(){
     <div id="connBody"></div>
     <p class="import-privacy" id="importPrivacy">${esc(t("importSecret"))}</p>
     <button class="btn gho wide" onclick="connectionHelp()">${esc(t("needHelp"))}</button>
-    ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
+    ${ME.has_subscription ? `<button class="btn gho wide quiet" style="margin-top:12px" id="resetSubscription" onclick="resetLink()">${svg("i-ref", 16)} ${esc(t("resetLink"))}</button>` : ""}`);
   $("importState")._started=performance.now();
   onSheetClose = () => {
     resetHandoff();
@@ -11039,15 +11392,29 @@ function importSub(){
   beginHandoff();
   toast(t("opening"));
 }
+let reissuing=false;
 function resetLink(){
+  const owner=ME?.tg_id, panel=$("connBody");
+  const current=()=>panel && panel===$("connBody") && sheetOpen() && owner===ME?.tg_id;
+  if(reissuing || !current())return;
   confirmAsk(t("resetQ"), async () => {
+    if(reissuing || !current())return;
+    const button=$("resetSubscription");
+    reissuing=true;
+    if(button)button.disabled=true;
     try {
       const r = await API.call("/api/app/reissue", { method:"POST" });
+      if(!ME || ME.tg_id!==owner)return;
+      if(!r.sub_url)throw Error(t("checkFailed"));
+      ++profileRevision;
       ME.sub_url = r.sub_url;
-      await loadAll();
-      sheetConnect();
+      // Immediately remove any old QR from the open connection screen. Do
+      // not take over a different sheet if the customer has navigated away.
+      if (sheetOpen() && $("connBody"))sheetConnect();
       toast(t(r.partial ? "resetPartial" : "resetDone"));
-    } catch (e){ toast(apiError(e), "bad"); }
+      await loadAll();
+    } catch (e){ if(current())toast(apiError(e), "bad"); }
+    finally{reissuing=false;if(button)button.disabled=false;}
   });
 }
 
@@ -11147,7 +11514,8 @@ if (urlLang === "ru" || urlLang === "en"){ LANG = urlLang; langChosenHere = true
 /* Back from a payment page, the bot or a channel: re-read the state. */
 let lastSync = Date.now();
 async function backAgain(event){
-  if (document.visibilityState === "hidden"){markImportAway();return;}
+  if (visualSuspended()){markImportAway();return;}
+  if (sessionExpired)return;
   // Telegram's activated callback can arrive without a matching deactivated.
   // Ordinary DOM focus events count only after the WebView actually lost focus.
   const activation=!(event instanceof Event);
@@ -11155,12 +11523,12 @@ async function backAgain(event){
       importHandoff.state.isConnected && sheetOpen()){
     return checkReturnedImport(importHandoff);
   }
-  if (loading) return;
+  if (loading || (!API.live && tg?.initData && !PREVIEW))return recoverShop();
   if (Date.now() - lastSync < 4000) return;
   lastSync = Date.now();
-  const was = ME && ME.active;
+  const was = ME && ME.active, owner=ME?.tg_id, revision=navigationRevision;
   await loadAll();
-  if (!was && ME?.active && !sheetOpen()){
+  if (!was && ME?.active && owner===ME.tg_id && revision===navigationRevision && !sheetOpen()){
     if (!ME.first_import_at) sheetConnect();
     else celebrate(t("doneTitle"), t("subActive"));
   }
@@ -11168,14 +11536,12 @@ async function backAgain(event){
 document.addEventListener("visibilitychange", backAgain);
 window.addEventListener("blur", markImportAway);
 window.addEventListener("focus", backAgain);
-window.addEventListener("online",()=>{
-  if(!PREVIEW && !API.live && tg?.initData && !document.hidden)loadAll();
-});
+window.addEventListener("online",recoverShop);
 /* Without a subscription the state is looked at now and then by itself:
    access given by the bot, the admin or a late payment shows up without
    a manual refresh. */
 setInterval(() => {
-  if (document.visibilityState !== "visible" || loading || PREVIEW || !ME) return;
+  if (visualSuspended() || loading || PREVIEW || !ME) return;
   if (sheetOpen()){
     const state=$("importState");
     if (state?.dataset.waiting === "1" && performance.now()-state._started<120000) loadAll();
