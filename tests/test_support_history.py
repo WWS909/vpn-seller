@@ -199,3 +199,19 @@ def test_dismiss_retry_preserves_text_and_rejected_sends_remain_editable(client,
     expect(p.locator("#chatDelivery")).to_be_hidden()
     expect(field).to_have_value("Question")
     assert not Fake.sent("sendMessage")
+
+
+def test_inbox_literal_cyrillic_search_is_independent_of_db_locale(client, db, admin):
+    from app.models import User, SupportMessage
+
+    for i, (name, message) in enumerate([("Алёна", "VPN 100%_СЕТЬ"), ("Мария", "VPN 100XXСеть")]):
+        person = User(tg_id=81000+i, first_name=name)
+        db.add(person)
+        db.flush()
+        db.add(SupportMessage(user_id=person.id, text=message))
+    db.commit()
+
+    for query in ("АЛЁНА", "алЁна", "vpn 100%_сеть", "100%_СеТь"):
+        result = client.get("/api/admin/support", params={"q": query}, headers=admin)
+        assert result.is_success
+        assert [r["tg_id"] for r in result.json()["threads"]] == [81000]

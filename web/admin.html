@@ -2745,8 +2745,20 @@ window.addEventListener("hashchange", route);
 /* modal / drawer */
 function openModal(html){ $("modal").innerHTML = html; $("modal").classList.add("show"); $("ovl").classList.add("show");
   const f = $("modal").querySelector("input,textarea,select"); if (f) f.focus(); }
-function openDrawer(html){ $("drawer").innerHTML = html; $("drawer").classList.add("show"); $("ovl").classList.add("show"); }
-function closeAll(){ if($("nWsKey")) $("nWsKey").textContent=""; ++drawerSeq; ["modal", "drawer", "ovl"].forEach(id => $(id).classList.remove("show")); }
+function openDrawer(html){
+  const drawer=$("drawer");
+  drawer.innerHTML=html;
+  drawer.inert=false;
+  drawer.classList.add("show");
+  $("ovl").classList.add("show");
+}
+function closeAll(){
+  if($("nWsKey")) $("nWsKey").textContent="";
+  ++drawerSeq;
+  // Off-screen forms must stop accepting input at the start of the slide.
+  $("drawer").inert=true;
+  ["modal", "drawer", "ovl"].forEach(id => $(id).classList.remove("show"));
+}
 let drawerSeq = 0;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 /* Inside Telegram the panel is a mini app, where window.confirm may not show
@@ -4949,7 +4961,10 @@ async function loadThreads(quiet=false){
   if (!quiet) box.setAttribute("aria-busy","true");
   const q = new URLSearchParams({limit:inboxPageSize,offset:inbox.offset,unanswered:inbox.waiting,q:inbox.q});
   let d;
-  try { d = await api("/support?"+q); }
+  try {
+    d = await api("/support?"+q);
+    if (!Array.isArray(d?.threads) || !d.ai) throw Error(t("error"));
+  }
   catch (e){
     if(seq!==supportListSeq || !box.isConnected) return;
     inbox.loading = false;
@@ -5084,8 +5099,15 @@ function showAISettings(d){
 }
 async function supportThread(tgId){
   const seq = ++drawerSeq;
+  const drawer=$("drawer");
+  // A new conversation can load before the old drawer finishes animating.
+  // Retain the draft in memory, never a live textarea for the old recipient.
+  if (drawer.inert && $("supIn")) drawer.replaceChildren();
   let d;
-  try { d = await api(`/support/${tgId}`); } catch (e){ if (seq === drawerSeq) fail(e); return; }
+  try {
+    d = await api(`/support/${tgId}`);
+    if (String(d?.user?.tg_id)!==String(tgId) || !Array.isArray(d.messages)) throw Error(t("error"));
+  } catch (e){ if (seq === drawerSeq) fail(e); return; }
   if (seq !== drawerSeq) return;
   const u = d.user;
   openDrawer(`${mh(u.name || String(u.tg_id), (u.username ? "@" + u.username + " · " : "") + u.tg_id)}
@@ -5263,6 +5285,7 @@ async function supSend(){
   button.disabled = $("supDone").disabled = true;
   try {
     const r = await api(`/support/${input.dataset.recipient}`, { method:"POST", body:{ text } });
+    if (!Array.isArray(r?.messages) || r.ok===false) throw Error("delivery_failed");
     const pending = supportDrafts.get(target);
     if (pending?.text === draft){ supportDrafts.delete(target); showDrafts(); }
     else if (pending?.warning){ delete pending.warning; showDrafts(); }

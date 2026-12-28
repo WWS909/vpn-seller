@@ -182,8 +182,9 @@ def test_late_delivery_warning_belongs_to_the_original_draft(db, mobile):
     p.locator("#supReply").click()
     expect(p.locator("#supDone")).to_be_disabled()
     p.keyboard.press("Escape")
+    assert p.locator("#drawer").evaluate("d => d.inert")
     p.locator('[data-thread="87032"]').click()
-    p.locator("#supIn").fill("Другое сообщение")
+    p.locator('#supIn[data-recipient="87032"]').fill("Другое сообщение")
     p.evaluate("rejectReply()")
     expect(p.locator("#supDelivery")).to_be_hidden()
     expect(p.locator("#supIn")).to_have_value("Другое сообщение")
@@ -196,3 +197,21 @@ def test_late_delivery_warning_belongs_to_the_original_draft(db, mobile):
     expect(p.locator("#supDelivery")).to_be_hidden()
     expect(p.locator('[data-draft="87031"]')).to_have_count(0)
     expect(p.locator('[data-draft="87032"]')).to_have_count(1)
+
+
+def test_incomplete_success_response_does_not_clear_answer(db, mobile):
+    from playwright.sync_api import expect
+
+    _customer(db, 87555, "Диана", "Не работает подключение")
+    p = mobile
+    owner(p, "support")
+    p.locator('[data-thread="87555"]').click()
+    p.locator("#supIn").fill("С какого устройства подключаетесь?")
+    p.route("**/api/admin/support/87555", lambda r: r.fulfill(status=200, body="<html>offline</html>"), times=1)
+    p.locator("#supReply").click()
+    expect(p.locator("#supDelivery")).to_be_visible()
+    expect(p.locator("#supIn")).to_have_value("С какого устройства подключаетесь?")
+    expect(p.locator("#supDone")).to_be_enabled()
+    p.keyboard.press("Escape")
+    p.locator('[data-draft="87555"]').click()
+    expect(p.locator("#supDelivery")).to_be_visible()

@@ -2,6 +2,7 @@
 
 ## 1.5.0 — 2026-12-25
 
+- Customer, conversation and review searches match Cyrillic case variants on PostgreSQL with the C locale. The previous composer stops accepting input as soon as a conversation closes. An incomplete server response leaves the operator’s draft intact.
 - Mini App links to support, connection setup and gift redemption survive a failed first load. Reconnecting retries reads. Navigating elsewhere cancels the pending destination.
 - Customers can read older messages, continue drafting and retry a send after a lost acknowledgment. The server recognises retries via the new `support_messages.request_id` field and a unique index scoped to each customer.
 - Operators can switch between drafts and search the latest 200 messages. The visible queue refreshes automatically. Telegram receives questions and replies of up to 4,000 characters in full.
